@@ -1,0 +1,22 @@
+{
+  "name": "bedrock-toolkit-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bedrock Toolkit as a desktop app: the toolkit, Farm Schematics and World Viewer in one window, offline.",
+  "main": "src/main.js",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.0"
+  },
+  "scripts": {
+    "stage:personal": "node scripts/stage.js personal",
+    "stage:public": "node scripts/stage.js public",
+    "start": "node scripts/stage.js personal && electron .",
+    "start:public": "node scripts/stage.js public && electron .",
+    "dist:personal": "node scripts/stage.js personal && electron-builder --config electron-builder.config.js --win",
+    "dist:public": "node scripts/stage.js public && electron-builder --config electron-builder.config.js --win",
+    "test": "node test/smoke.js"
+  }
+}

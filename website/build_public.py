@@ -19,6 +19,7 @@ The original toolkit file is never changed.
 Usage:
   python3 build_public.py                     # free address not chosen yet
   python3 build_public.py --url https://x.pages.dev   # adds link-preview image, canonical, sitemap, pretty links
+  python3 build_public.py --out DIR           # write somewhere else (the desktop app's public build uses this)
 
 Every replacement must match, and the output must not contain any of
 PRIVATE_STRINGS, or the build stops without writing anything.
@@ -506,6 +507,8 @@ def build(url):
             sys.exit(f"build stopped: private data still in {page}: {leaks}")
 
     if OUT.exists():
+        if any(OUT.iterdir()) and not (OUT / "index.html").exists():
+            sys.exit(f"build stopped: {OUT} has files but no index.html, so it isn't an old build; pick an empty folder")
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     digest = hashlib.sha1()
@@ -542,5 +545,8 @@ def build(url):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", help="the site's address, like https://bedrock-toolkit.pages.dev")
+    ap.add_argument("--out", help="folder to write to instead of website/site/")
     args = ap.parse_args()
+    if args.out:
+        OUT = Path(args.out).resolve()
     build(args.url.rstrip("/") if args.url else None)
