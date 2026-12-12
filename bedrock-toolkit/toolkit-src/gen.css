@@ -1,0 +1,27 @@
+/* City and maze generator */
+.gen{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);gap:22px;align-items:start}
+.gen-out{display:grid;gap:12px;min-width:0}
+.gmix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.gmix label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:.85rem}
+.gmix label i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+.gmix label b{font-variant-numeric:tabular-nums;font-size:.8rem;color:var(--muted);min-width:1.4em;text-align:right}
+.gmix input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.gchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.gstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:62px}
+.gstats div{background:var(--sunk);border-radius:3px;padding:8px 10px;display:grid;gap:2px;min-width:0}
+.gstats span{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.gstats b{font-family:var(--f-display);font-size:1.25rem;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gview-bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:end}
+.gview-bar .seg{min-width:220px}
+.gcut input{width:100%;accent-color:var(--accent);padding:0}
+.gcanvas{position:relative}
+#gPlan,#g3d{display:block;width:100%;aspect-ratio:1;max-height:72vh;border:1px solid var(--line);border-radius:3px;background:var(--map-bg);touch-action:none}
+#gPlan{cursor:grab}
+#gPlan.grabbing{cursor:grabbing}
+#g3d{background:#B9D1EA}
+.g3d-btns{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.g3d-btns .btn{background:var(--surface)}
+#gMats{max-height:320px;overflow:auto}
+.gpart-note{font-size:.82rem;color:var(--muted)}
+@media (max-width:860px){ .gen{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:520px){ .gstats{grid-template-columns:repeat(2,minmax(0,1fr))} .gview-bar{grid-template-columns:minmax(0,1fr)} .gview-bar .seg{min-width:0} .gmix,.gchecks{grid-template-columns:minmax(0,1fr)} }

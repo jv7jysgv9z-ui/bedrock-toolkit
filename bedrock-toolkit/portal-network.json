@@ -1,0 +1,34 @@
+{
+  "app": "bedrock-toolkit",
+  "kind": "portals",
+  "version": 2,
+  "portals": [
+    {
+      "name": "Secret base",
+      "ow": {
+        "x": -337,
+        "y": 0,
+        "z": -331
+      },
+      "ne": null
+    },
+    {
+      "name": "Secret base farm",
+      "ow": {
+        "x": -272,
+        "y": -3,
+        "z": -374
+      },
+      "ne": null
+    },
+    {
+      "name": "Creeper farm",
+      "ow": {
+        "x": 413,
+        "y": 63,
+        "z": -395
+      },
+      "ne": null
+    }
+  ]
+}

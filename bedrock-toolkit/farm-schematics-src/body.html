@@ -1,0 +1,127 @@
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <div class="brand-text">
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Plans</p>
+        <h1>Farm and redstone schematics</h1>
+      </div>
+      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+    </div>
+    <p class="lede">Block-by-block plans for automatic farms, a fishing hut for enchanted books, redstone builds (hidden doors including a Jeb door that works in Bedrock, a 3x3 piston door and a vault door, a code lock, an item sorter, auto-crafters, a water elevator, a flying machine and a TNT tunnel bore) and two TNT weapons (a railgun and a TNT fishing rod), all for Bedrock. Step through the layers from the bottom up, turn the 3D view, and tick off materials and steps as you build.</p>
+    <p class="callout">These plans follow Bedrock's rules from the Minecraft Wiki, and a water, redstone or TNT flight simulation checked every one. They haven't been built in a real world yet, so build each one in a creative copy of your world first.</p>
+  </header>
+
+  <div id="pickers">
+    <h2 class="pickh">Farms</h2>
+    <nav class="picker" role="tablist" aria-label="Farms" id="picker"></nav>
+    <h2 class="pickh">Redstone builds</h2>
+    <nav class="picker" role="tablist" aria-label="Redstone builds" id="picker2"></nav>
+    <h2 class="pickh">TNT weapons</h2>
+    <nav class="picker" role="tablist" aria-label="TNT weapons" id="picker3"></nav>
+  </div>
+
+  <section class="pane" aria-labelledby="fName">
+    <div class="fhead"><h2 id="fName"></h2><span class="tag" id="fLevel"></span></div>
+    <div class="facts">
+      <div><span id="fMakesL">Makes</span><b id="fMakes"></b></div>
+      <div><span id="fRateL">How much</span><b id="fRate"></b></div>
+      <div><span>Size</span><b id="fSize"></b></div>
+      <div><span>Iron needed</span><b id="fIron"></b></div>
+    </div>
+    <p id="fHow"></p>
+    <p class="hint"><b>Where to build it:</b> <span id="fWhere"></span></p>
+    <div class="opts" id="fOpts"></div>
+  </section>
+
+  <section class="pane" aria-label="Layer viewer">
+    <div class="vbar">
+      <button type="button" class="btn icon" id="lyPrev" aria-label="Layer below">◀</button>
+      <div class="lyr"><b id="lyNum"></b><span id="lyName"></span></div>
+      <button type="button" class="btn icon" id="lyNext" aria-label="Layer above">▶</button>
+    </div>
+    <input type="range" id="lyRange" min="0" max="0" value="0" aria-label="Layer">
+    <div class="vtools">
+      <label class="check"><input type="checkbox" id="ghost" checked> Show the layer below, faded</label>
+      <label class="check"><input type="checkbox" id="texOn" checked> Block textures</label>
+      <div class="row-btns"><button type="button" class="btn small" id="printBtn">Print the plans</button><span class="mini" id="printHint" hidden>If no print window opens, open this file in your browser and print from there.</span></div>
+    </div>
+    <div class="vgrid">
+      <div class="view">
+        <h3>From above <span class="mini">· north is up</span></h3>
+        <svg id="plan" role="img" tabindex="0" aria-label="Top-down plan of this layer"></svg>
+        <p class="cellinfo" id="cellInfo" aria-live="polite">Tap a block to see what it is and where it goes.</p>
+      </div>
+      <div class="view">
+        <h3>3D <span class="mini">· everything up to this layer</span></h3>
+        <canvas id="iso" role="img" aria-label="3D view of the build up to this layer. Drag to turn it."></canvas>
+        <div class="row-btns"><button type="button" class="btn small" data-rot="-1">⟲ Turn</button><button type="button" class="btn small" data-rot="1">Turn ⟳</button><span class="mini" id="isoFace"></span></div>
+      </div>
+    </div>
+    <ul class="legend" id="legend" aria-label="Blocks in this layer"></ul>
+  </section>
+
+  <section class="pane" id="cmdPane" aria-labelledby="cmdH" hidden>
+    <h2 id="cmdH">Commands</h2>
+    <p class="hint">Type or paste one command into each command block, in order along the row. On a PC, Copy puts it on the clipboard and Ctrl+V pastes it into the block's command box.</p>
+    <ol class="cmds" id="cmds"></ol>
+  </section>
+
+  <div class="grid2">
+    <section class="pane" aria-labelledby="matH">
+      <h2 id="matH">Materials</h2>
+      <p class="hint">Everything for the whole build. Tick things off as you gather them.</p>
+      <table class="mats"><tbody id="mats"></tbody></table>
+      <div class="raw" id="raw"></div>
+    </section>
+    <section class="pane" aria-labelledby="stepH">
+      <h2 id="stepH">Build it</h2>
+      <p class="prog" id="prog"></p>
+      <ol class="steps" id="steps"></ol>
+      <div class="row-btns"><button type="button" class="btn small ghost" id="stepReset">Clear the ticks</button></div>
+    </section>
+  </div>
+
+  <section class="pane" aria-labelledby="noteH">
+    <h2 id="noteH">Good to know</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <section class="pane skip" aria-labelledby="skipH">
+    <h2 id="skipH">What isn't here (yet)</h2>
+    <dl>
+      <dt>Gold and XP farm</dt><dd>Bedrock gold farms are built on the Nether roof or around portals and work differently from Java's. The designs are big and fussy, and none could be checked well enough to draw block by block.</dd>
+      <dt>AFK fishing machine</dt><dd>No AFK fishing build is confirmed to work in Bedrock 26.x. The Minecraft Wiki says the Java designs (note block, trapdoor, tripwire) don't work in Bedrock and that Mojang doesn't want AFK fishing there, and earlier Bedrock tricks leaned on bugs that later got fixed. The fishing hut is the fastest way to fish for books by hand, and it keeps you safe while you do.</dd>
+      <dt>Raid farm</dt><dd>Bedrock raid farms depend on exact raid spawning rules that change between versions.</dd>
+      <dt>3x3 piston door</dt><dd>Its middle block has to move two spaces, which takes a double piston extender with exact timing. Java designs rely on sticky pistons dropping their block, which Bedrock pistons never do, and the simulation here isn't precise enough about Bedrock piston timing to draw one you could trust. The 2x2 door is the biggest door on this page.</dd>
+      <dt>Auto-crafter for mixed recipes (TNT, cake, rails)</dt><dd>A hopper puts each item in the first empty open slot, and once every slot has something, on the smallest stack of the same item. It can't aim an item at a slot, so a recipe that mixes items falls apart the first time a slot runs empty. For those, fill the crafter by hand with full stacks in the right pattern and press a button next to it once for each craft.</dd>
+      <dt>Java TNT railguns and the survival orbital strike cannon</dt><dd>Java railguns and orbital strike cannons run on TNT duplication and exact tick tricks. Bedrock has no TNT duplication, so those builds fail here. The TNT railgun on this page is a Bedrock water cannon instead, and the TNT fishing rod does the orbital strike with command blocks.</dd>
+      <dt>Guardian farm</dt><dd>It needs an ocean monument drained and rebuilt, which is a huge project. Follow a recent Bedrock video for this one.</dd>
+    </dl>
+    <p class="fine">Once a farm is running, the Farms tab in the toolkit turns your kills or plant count into items and XP per hour.</p>
+  </section>
+
+  <section class="pane" aria-labelledby="srcH">
+    <h2 id="srcH">Where the rules come from</h2>
+    <ul class="src">
+      <li><a href="https://minecraft.wiki/w/Tutorial:Iron_Golem_farming" target="_blank" rel="noopener">Minecraft Wiki: iron golem farming</a> and <a href="https://minecraft.wiki/w/Iron_Golem" target="_blank" rel="noopener">Iron Golem</a> (Bedrock spawn box, 20 beds, the 35 second timer, water as a spawn spot)</li>
+      <li><a href="https://minecraft.wiki/w/Village_mechanics" target="_blank" rel="noopener">Village mechanics</a> (the village center is a bed pillow, villagers must reach their beds)</li>
+      <li><a href="https://minecraft.wiki/w/Tutorial:Mob_farm" target="_blank" rel="noopener">Mob farm</a> and <a href="https://minecraft.wiki/w/Tutorial:Mob_grinder" target="_blank" rel="noopener">Mob grinder</a> (channels exactly 8 long, 2-high rooms, fall heights)</li>
+      <li><a href="https://minecraft.wiki/w/Sugar_Cane" target="_blank" rel="noopener">Sugar Cane</a>, <a href="https://minecraft.wiki/w/Pumpkin" target="_blank" rel="noopener">Pumpkin</a> and <a href="https://minecraft.wiki/w/Minecart_with_Hopper" target="_blank" rel="noopener">Minecart with Hopper</a> (pistons break them, minecarts pick up through a block)</li>
+      <li><a href="https://minecraft.wiki/w/Bone_Meal" target="_blank" rel="noopener">Bone Meal</a>, <a href="https://minecraft.wiki/w/Tutorial:Flower_farming" target="_blank" rel="noopener">Flower farming</a> and <a href="https://minecraft.wiki/w/Composter" target="_blank" rel="noopener">Composter</a> (Bedrock flowers spread with bone meal, flowers compost 65% of the time, 7 layers make bone meal)</li>
+      <li><a href="https://minecraft.wiki/w/Piston" target="_blank" rel="noopener">Piston</a> and <a href="https://minecraft.wiki/w/Hopper" target="_blank" rel="noopener">Hopper</a> (Bedrock has no quasi-connectivity, sticky pistons never drop their block, hopper speeds and locking)</li>
+      <li><a href="https://minecraft.wiki/w/Copper_Bulb" target="_blank" rel="noopener">Copper Bulb</a>, <a href="https://minecraft.wiki/w/Redstone_Comparator" target="_blank" rel="noopener">Redstone Comparator</a> and <a href="https://minecraft.wiki/w/Crafter" target="_blank" rel="noopener">Crafter</a> (a bulb toggles on each pulse and reads 15 when lit, subtract mode, a crafter reads 1 for each filled or switched-off slot, fills empty slots in reading order and puts what it makes into the container in front)</li>
+      <li><a href="https://minecraft.wiki/w/Tutorial:Crafter" target="_blank" rel="noopener">Minecraft Wiki: crafter tutorial</a> (auto-crafter designs and where they go wrong) and Mojang bug report <a href="https://bugs-legacy.mojang.com/browse/MCPE-179848" target="_blank" rel="noopener">MCPE-179848</a> (simple auto-crafters can stall after the world is reopened)</li>
+      <li><a href="https://minecraft.wiki/w/Redstone_Dust" target="_blank" rel="noopener">Redstone Dust</a> and <a href="https://minecraft.wiki/w/Redstone_Torch" target="_blank" rel="noopener">Redstone Torch</a> (Bedrock dust bends toward pistons, signal strength drops 1 per dust, a torch on a powered block turns off)</li>
+      <li><a href="https://minecraft.wiki/w/Bubble_column" target="_blank" rel="noopener">Bubble Column</a> and <a href="https://minecraft.wiki/w/Magma_Block" target="_blank" rel="noopener">Magma Block</a> (columns only form in source blocks, about 14 blocks a second up in Bedrock, magma burns you even under water)</li>
+      <li>Mojang's Bedrock loot files, version 1.26.50: <a href="https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/loot_tables/gameplay/fishing.json" target="_blank" rel="noopener">fishing</a> and <a href="https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/loot_tables/gameplay/fishing/treasure.json" target="_blank" rel="noopener">fishing treasure</a> (junk 10, treasure 5, fish 85, how Luck of the Sea shifts them, the enchanted book is 6 of 31 treasure picks and can carry treasure enchantments, no open-water check)</li>
+      <li><a href="https://minecraft.wiki/w/Fishing" target="_blank" rel="noopener">Fishing</a> and <a href="https://minecraft.wiki/w/Tutorial:Fish_farming" target="_blank" rel="noopener">Fish farming</a> (wait times, Lure, about twice as slow without sky, Bedrock's half-second bite and 384-use rod, why Java AFK designs fail in Bedrock)</li>
+      <li>Mojang's Bedrock entity files, version 1.26: <a href="https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/entities/tnt.json" target="_blank" rel="noopener">tnt</a> (4 second fuse, power 4, TNT set off by another blast waits 0.5 to 2 seconds, pistons can push it) and <a href="https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/entities/fishing_hook.json" target="_blank" rel="noopener">fishing_hook</a> (the bobber's name for commands)</li>
+      <li><a href="https://minecraft.wiki/w/Tutorial:TNT_cannons" target="_blank" rel="noopener">TNT cannons</a> and <a href="https://minecraft.wiki/w/Explosion" target="_blank" rel="noopener">Explosion</a> (charges blow up in water so the cannon survives, Bedrock dispensers make TNT hop, charges more than about 7 blocks back add little, how a blast pushes things)</li>
+      <li><a href="https://minecraft.wiki/w/Commands/execute" target="_blank" rel="noopener">execute</a>, <a href="https://minecraft.wiki/w/Command_Block" target="_blank" rel="noopener">Command Block</a> and <a href="https://minecraft.wiki/w/Commands/tickingarea" target="_blank" rel="noopener">tickingarea</a> (Bedrock's execute with as, at, unless block and run; repeat and chain blocks, Needs Redstone and Always Active; keeping chunks running)</li>
+      <li><a href="https://beebom.com/how-make-item-sorter-minecraft/" target="_blank" rel="noopener">Beebom: item sorter</a> (the slice layout with the repeater and torch in a trench)</li>
+    </ul>
+  </section>
+
+  <div id="printAll" aria-hidden="true"></div>
+</div>

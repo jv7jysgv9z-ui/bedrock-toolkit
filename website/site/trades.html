@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Villager trade checker · Bedrock Toolkit</title>
+<meta name="description" content="See whether a librarian's enchanted book price is a good deal in Minecraft Bedrock, and keep track of which villager in your trading hall sells what.">
+<meta name="theme-color" content="#B4530A">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="Villager trade checker · Bedrock Toolkit">
+<meta property="og:description" content="See whether a librarian's enchanted book price is a good deal in Minecraft Bedrock, and keep track of which villager in your trading hall sells what.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bedrock Toolkit">
+<link rel="canonical" href="https://bedrock-toolkit.pages.dev/trades">
+<meta property="og:url" content="https://bedrock-toolkit.pages.dev/trades">
+<meta property="og:image" content="https://bedrock-toolkit.pages.dev/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: an app shell. A tool rail on the left (desktop) or a scrolling strip pinned to the top (phones) switches tools; each tool is a set of cards that stack on phones. */
+:root{
+  --bg:#F3F1EC;
+  --surface:#FFFFFF;
+  --sunk:#ECE8E0;
+  --ink:#17191D;
+  --muted:#5E646D;
+  --line:#DAD6CD;
+  --line-strong:#C2BDB2;
+  --dot:rgba(23,25,29,.08);
+  --accent:#B4530A;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#FBEBDC;
+  --accent-glow:rgba(180,83,10,.22);
+  --xp:#2E7D1E;
+  --danger:#C0392B;
+  --danger-ink:#FFFFFF;
+  --warn:#8A5A00;
+  --warn-soft:#F9EDCF;
+  --ok-soft:#E3F2D9;
+  --ow:#2E7D1E;
+  --ne:#B42A22;
+  --slot:#E7E3DB;
+  --slot-hi:#FFFFFF;
+  --slot-lo:#B9B3A7;
+  --bar:#1B2028;
+  --bar-slot:#2F3640;
+  --bar-ink:#EEF1F5;
+  --bar-sel:#F2B544;
+  --map-bg:#EEEBE3;
+  --sim:rgba(180,83,10,.12);
+  --z-housing:#7B4FD9;
+  --z-farm:#4C951E;
+  --z-animals:#B37A12;
+  --z-storage:#2E6FC0;
+  --z-mobfarm:#C33A2C;
+  --z-redstone:#B5327B;
+  --z-path:#757A73;
+  --z-portal:#128A87;
+  --z-other:#8C6B48;
+  --slime:rgba(76,180,60,.30);
+  --o-coal:#3B3B3B;
+  --o-copper:#C0683A;
+  --o-iron:#C99A7A;
+  --o-lapis:#2A57BF;
+  --o-gold:#D9A520;
+  --o-redstone:#C42F27;
+  --o-diamond:#2BB3AA;
+  --o-emerald:#239A50;
+  --o-nether_quartz:#B9AD9E;
+  --o-nether_gold:#E0962A;
+  --o-ancient_debris:#6E4B3B;
+  --sky-day:#E9B949;
+  --sky-dusk:#D9774A;
+  --sky-night:#33406F;
+  --moon-lit:#F1EBD2;
+  --moon-dark:#3A3F4A;
+  --shadow:0 1px 2px rgba(23,25,29,.05),0 12px 32px -20px rgba(23,25,29,.28);
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --f-body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --r:10px;
+  --r-sm:7px;
+  --r-lg:14px;
+  --cur-point:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2228%22 viewBox=%220 0 24 28%22%3E%3Cpath d=%22M12 2L22 25L12 19L2 25Z%22 fill=%22%23FFFFFF%22/%3E%3Cpath d=%22M12 2L12 19L2 25Z%22 fill=%22%23D6DAE0%22/%3E%3Cpath d=%22M12 2L22 25L12 19L2 25Z%22 fill=%22none%22 stroke=%22%231A1D22%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") 12 2,pointer;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1216;
+    --surface:#171B21;
+    --sunk:#1F252D;
+    --ink:#E8EBEF;
+    --muted:#9AA3AE;
+    --line:#2B333D;
+    --line-strong:#3C4652;
+    --dot:rgba(232,235,239,.06);
+    --accent:#F2B544;
+    --accent-ink:#1A1206;
+    --accent-soft:#372B12;
+    --accent-glow:rgba(242,181,68,.22);
+    --xp:#8CD65A;
+    --danger:#FF7B6B;
+    --danger-ink:#1A0F0E;
+    --warn:#F2C24D;
+    --warn-soft:#3A3017;
+    --ok-soft:#203318;
+    --ow:#8CD65A;
+    --ne:#FF8A7A;
+    --slot:#232931;
+    --slot-hi:#343C47;
+    --slot-lo:#0A0C0F;
+    --bar:#0A0C0F;
+    --bar-slot:#2A313B;
+    --bar-ink:#E8EBEF;
+    --bar-sel:#F2B544;
+    --map-bg:#12161B;
+    --sim:rgba(242,181,68,.14);
+    --z-housing:#A88BFF;
+    --z-farm:#86D24C;
+    --z-animals:#E3B04B;
+    --z-storage:#6AA6F2;
+    --z-mobfarm:#FF7366;
+    --z-redstone:#F07AB8;
+    --z-path:#9A96A3;
+    --z-portal:#4FD1C5;
+    --z-other:#C9A27E;
+    --slime:rgba(120,220,90,.26);
+    --o-coal:#9A9A9A;
+    --o-copper:#E08A5C;
+    --o-iron:#E0B897;
+    --o-lapis:#6E93F0;
+    --o-gold:#F2C44B;
+    --o-redstone:#FF6B5E;
+    --o-diamond:#5FE3D9;
+    --o-emerald:#4FD07E;
+    --o-nether_quartz:#E6DDD0;
+    --o-nether_gold:#F5B24E;
+    --o-ancient_debris:#B98A70;
+    --sky-day:#E5B84E;
+    --sky-dusk:#E08A5C;
+    --sky-night:#5161A0;
+    --moon-lit:#F1EBD2;
+    --moon-dark:#2A2E37;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -20px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#0F1216;
+    --surface:#171B21;
+    --sunk:#1F252D;
+    --ink:#E8EBEF;
+    --muted:#9AA3AE;
+    --line:#2B333D;
+    --line-strong:#3C4652;
+    --dot:rgba(232,235,239,.06);
+    --accent:#F2B544;
+    --accent-ink:#1A1206;
+    --accent-soft:#372B12;
+    --accent-glow:rgba(242,181,68,.22);
+    --xp:#8CD65A;
+    --danger:#FF7B6B;
+    --danger-ink:#1A0F0E;
+    --warn:#F2C24D;
+    --warn-soft:#3A3017;
+    --ok-soft:#203318;
+    --ow:#8CD65A;
+    --ne:#FF8A7A;
+    --slot:#232931;
+    --slot-hi:#343C47;
+    --slot-lo:#0A0C0F;
+    --bar:#0A0C0F;
+    --bar-slot:#2A313B;
+    --bar-ink:#E8EBEF;
+    --bar-sel:#F2B544;
+    --map-bg:#12161B;
+    --sim:rgba(242,181,68,.14);
+    --z-housing:#A88BFF;
+    --z-farm:#86D24C;
+    --z-animals:#E3B04B;
+    --z-storage:#6AA6F2;
+    --z-mobfarm:#FF7366;
+    --z-redstone:#F07AB8;
+    --z-path:#9A96A3;
+    --z-portal:#4FD1C5;
+    --z-other:#C9A27E;
+    --slime:rgba(120,220,90,.26);
+    --o-coal:#9A9A9A;
+    --o-copper:#E08A5C;
+    --o-iron:#E0B897;
+    --o-lapis:#6E93F0;
+    --o-gold:#F2C44B;
+    --o-redstone:#FF6B5E;
+    --o-diamond:#5FE3D9;
+    --o-emerald:#4FD07E;
+    --o-nether_quartz:#E6DDD0;
+    --o-nether_gold:#F5B24E;
+    --o-ancient_debris:#B98A70;
+    --sky-day:#E5B84E;
+    --sky-dusk:#E08A5C;
+    --sky-night:#5161A0;
+    --moon-lit:#F1EBD2;
+    --moon-dark:#2A2E37;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -20px rgba(0,0,0,.7);
+    color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 1.5px),radial-gradient(1100px 520px at -5% -12%,var(--accent-glow),transparent 62%);background-size:28px 28px,100% 100%;background-attachment:scroll,fixed;color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-family:var(--f-display);font-weight:800;font-size:1.95rem;line-height:1.05;letter-spacing:-.02em}
+h2{font-family:var(--f-display);font-weight:700;font-size:1.3rem;line-height:1.2;letter-spacing:-.01em}
+h3{font-size:1rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lede{color:var(--muted);max-width:78ch;font-size:.95rem}
+.lede b{color:var(--ink)}
+@media (max-width:999px){ .lede.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:var(--cur-point)} }
+
+/* Header: logo mark, title, tool search, backups and the theme button */
+.top{display:grid;gap:12px;margin-bottom:4px}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.mark{flex:none;width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#F2B544));color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 10px 24px -12px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.25);text-decoration:none}
+.mark svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.brand-text{display:grid;gap:1px;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-left:auto}
+.find{position:relative;flex:1 1 240px;max-width:420px;min-width:0}
+.find::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-6px;border:2px solid var(--muted);border-radius:50%;pointer-events:none}
+.find::after{content:"";position:absolute;left:20px;top:50%;width:5px;height:2px;margin-top:3px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.top .find input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 14px 9px 32px;width:100%;min-width:0;box-shadow:var(--shadow)}
+.find input::-webkit-search-decoration,.find input::-webkit-search-cancel-button{-webkit-appearance:none}
+#findList{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);list-style:none;margin:0;padding:6px;box-shadow:0 18px 44px -14px rgba(0,0,0,.35);max-height:min(60vh,420px);overflow:auto}
+#findList li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 10px;border-radius:var(--r-sm);font-size:.92rem}
+#findList li small{color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;white-space:nowrap}
+#findList li[aria-selected="true"],#findList li:hover{background:var(--accent-soft)}
+#findList li.none{color:var(--muted);cursor:default}
+#bkMsg:empty{display:none}
+.btn.icon{width:38px;height:38px;padding:0;display:inline-grid;place-items:center}
+.btn.icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Tool rail */
+.hotbar{display:grid;gap:3px;align-content:start;position:sticky;top:14px;z-index:5}
+.hotbar button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;font:600 .94rem var(--f-body);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:var(--r);padding:9px 10px 9px 11px;text-align:left;position:relative;min-width:0;transition:background .12s,color .12s}
+.hotbar button .ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hotbar button::after{content:attr(data-key);font:600 .64rem var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;line-height:1.3;opacity:.75}
+.hotbar button:hover{background:var(--sunk);color:var(--ink)}
+.hotbar button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow),inset 3px 0 0 var(--accent)}
+.hotbar button[aria-selected="true"] .ti{color:var(--accent)}
+.hotbar button[aria-selected="true"]::after{border-color:var(--accent);color:var(--accent);opacity:1}
+.hotbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);gap:18px 26px;align-items:start}
+.shell>.top,.shell>footer,.shell>svg[hidden]{grid-column:1/-1}
+.shell>main{min-width:0}
+
+/* Cards */
+.panel{display:grid;gap:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;display:grid;gap:14px;min-width:0;box-shadow:var(--shadow)}
+.pane>h2:first-child,.pane>.zhead:first-child h2{padding-left:12px;position:relative}
+.pane>h2:first-child::before,.pane>.zhead:first-child h2::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:4px;border-radius:2px;background:var(--accent)}
+.hint{color:var(--muted);font-size:.92rem;max-width:62ch}
+
+/* Form controls */
+.field{display:grid;gap:5px;min-width:0}
+.field>span,legend{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+input[type=text],input[type=number],input[type=search],input:not([type]),select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 11px;width:100%;min-width:0;transition:border-color .12s,box-shadow .12s}
+input:not([type=checkbox]):not([type=range]):focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+.mono,input.mono{font-family:var(--f-mono);font-size:.9rem}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px 12px;margin:0;display:grid;gap:10px;min-width:0}
+.check{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:.95rem}
+.check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.btn{font:inherit;font-weight:700;font-size:.88rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 14px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.03);transition:background .12s,border-color .12s,transform .08s}
+.btn:hover{border-color:var(--line-strong);background:var(--sunk)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:0 8px 18px -10px var(--accent-glow)}
+.btn.primary:hover{filter:brightness(1.06);background:var(--accent)}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--sunk)}
+.btn.small{font-size:.8rem;padding:6px 11px}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--sunk);padding:3px;gap:3px}
+.seg button{font:inherit;font-weight:600;font-size:.88rem;padding:7px 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dim-ow{color:var(--ow)} .dim-ne{color:var(--ne)}
+
+/* Landing page */
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.eyebrow a{color:var(--accent);text-decoration:none}
+.eyebrow a:hover{text-decoration:underline}
+.landing .brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+.landing .toolbar{margin-left:0}
+.landing main{display:grid;gap:18px}
+.inside{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.inside li{padding-left:16px;position:relative;max-width:78ch;font-size:.95rem}
+.inside li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:2px;background:var(--accent)}
+.inside li b{display:block}
+.landing .lede{font-size:1.05rem}
+.open-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.disclaimer{font-weight:600;color:var(--ink)}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}
+footer .fine{max-width:none}
+.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}
+.sitenav a{color:var(--muted);text-decoration:none;font-weight:600}
+.sitenav a:hover{color:var(--accent);text-decoration:underline}
+.sitenav a[aria-current]{color:var(--accent)}
+</style>
+</head>
+<body class="landing">
+<script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="./" aria-label="Bedrock Toolkit home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <div class="brand-text">
+        <p class="eyebrow"><a href="./">← Bedrock Toolkit</a> · Fan-made · for Minecraft Bedrock Edition</p>
+        <h1>Villager trade checker</h1>
+      </div>
+      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+    </div>
+    <p class="lede">See whether a librarian&#x27;s enchanted book price is a good deal in Minecraft Bedrock, and keep track of which villager in your trading hall sells what.</p>
+    <div class="open-row">
+      <a class="btn primary" href="./#villagers">Open the Trades tools</a>
+      
+    </div>
+  </header>
+  <main>
+    <section class="pane">
+      <h2>What's on the Trades tab</h2>
+      <ul class="inside">
+        <li><b>Librarian book checker</b>Found a librarian selling a book? Enter what it offers to see if the price is a good deal.</li>
+        <li><b>My trading hall</b>Keep track of which librarian sells what. The list shows the cheapest place to buy each book and what you still need for a gear set.</li>
+      </ul>
+    </section>
+    <section class="pane">
+      <h2>How the toolkit works</h2>
+      <p class="hint">Eleven tools on one page, free, with no account. Everything runs in your browser: what you type and save stays on your device, and once the page has loaded it works offline too. Every rule follows Bedrock Edition, which differs from Java in portal linking, anvil costs, trades, brewing times, redstone and more.</p>
+      <p class="hint">On a phone or tablet, open the site in your browser and choose <b>Add to Home Screen</b> to use it like an app.</p>
+    </section>
+  </main>
+  <footer>
+    <nav class="sitenav" aria-label="Pages on this site"><a href="./">All tools</a> <a href="portals">Portals</a> <a href="commands">Commands</a> <a href="anvil">Anvil</a> <a href="build">Build</a> <a href="trades" aria-current="page">Trades</a> <a href="brewing">Brewing</a> <a href="farm-calculator">Farms</a> <a href="mining">Mining</a> <a href="combat">Combat</a> <a href="redstone">Redstone</a> <a href="seed-map">World</a> <a href="farms">Farm plans</a> <a href="world">World Viewer</a></nav>
+    <p class="fine disclaimer">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
+    <p class="fine">Fan-made and free. No accounts and no cookies. Visits are counted anonymously with Cloudflare Web Analytics.</p>
+  </footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+(function(){ const b=document.getElementById('themeBtn'); if(!b) return;
+  const ICONS={auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16A8 8 0 0 0 12 4Z" fill="currentColor" stroke="none"/></svg>',
+    light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+    dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></svg>'};
+  const NAMES={auto:'Theme: follows your device. Click for light.',light:'Theme: light. Click for dark.',dark:'Theme: dark. Click to follow your device.'};
+  function read(){ try{ const t=JSON.parse(localStorage.getItem('bt.theme')); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }
+  function apply(t){ if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);
+    b.innerHTML=ICONS[t]; b.setAttribute('aria-label',NAMES[t]); b.title=NAMES[t]; }
+  apply(read());
+  b.addEventListener('click',()=>{ const t={auto:'light',light:'dark',dark:'auto'}[read()]; try{ localStorage.setItem('bt.theme',JSON.stringify(t)); }catch(e){} apply(t); });
+  window.addEventListener('storage',e=>{ if(e.key==='bt.theme') apply(read()); });
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});</script>
+</body>
+</html>

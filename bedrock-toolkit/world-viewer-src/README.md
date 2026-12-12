@@ -1,0 +1,8 @@
+# World Viewer source
+
+`build_wv.py` writes `../World Viewer.html` from `wv-template.html` (markup and page CSS), the toolkit's own CSS (copied from `../Bedrock Toolkit.html`), `../shared-src/*.js`, `worldread.js` and `app.js`. Run `python3 build_wv.py` (with its full path) after changing any of them. The toolkit CSS it copies ends at `</style>\n\n<div class="wrap shell">`; the template carries the header with the theme button and the early theme script (redesign of 2026-11-10, see `../design-src/README.md`).
+
+- `worldread.js` (`WR`): reads a Bedrock world in the browser. Opens a .mcworld/.zip (read lazily with `file.slice`) or a picked world folder, reads LevelDB (log files and tables, raw deflate), level.dat (NBT), sub-chunks (palettes, XZY order), biomes and the player. `surfaceMap` gives the top block per column (skipping grass, flowers and other cover, and seeing through water to its depth); `volume` gives a block box for 3D.
+- `app.js`: the page. Runs `worldread.js` in a Web Worker made from the `<script id="wr-src">` text (falls back to the main thread if workers fail). Map: region images of 512x512 blocks with hill shading, textured close-ups from zoom 5. Tools: move, measure (with heights), area (size, land and water, blocks to clear or fill), place (layouts from the toolkit, from a file, or made with the small generator here; turn, drag, 3D preview in the world, commands and a .mcpack). `DEMO` is made-up sample land so the page works without a world.
+
+Layouts arrive through `localStorage` `bt.layouts` and `#layout=ID` (see `../toolkit-src/README.md`). Toolkit portals saved as `bt.portals` show as markers.

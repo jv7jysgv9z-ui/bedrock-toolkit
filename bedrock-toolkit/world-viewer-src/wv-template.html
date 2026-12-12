@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>World Viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+{{TOOLKIT_CSS}}
+/* ---------- World Viewer ---------- */
+[hidden]{display:none!important}
+.wrap{max-width:1360px;display:grid;gap:18px}
+.top{margin-bottom:0}
+.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+.toolbar{margin-left:0;width:auto}
+.back{font-weight:600;color:var(--accent);text-decoration:none}
+.eyebrow a{color:var(--accent);text-decoration:none}
+.eyebrow a:hover{text-decoration:underline}
+.back:hover{text-decoration:underline}
+.drop{max-width:860px;border-style:dashed;border-width:2px}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drophint{color:var(--muted);font-size:.92rem}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.92rem;max-width:80ch}
+.steps code{font-family:var(--f-mono);font-size:.82rem;background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;user-select:all}
+.appbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.wtitle{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;min-width:0}
+.wtitle h2{overflow-wrap:anywhere}
+.appbar .seg{min-width:min(100%,300px)}
+.appgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.stage{display:grid;gap:8px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .seg{min-width:min(100%,340px)}
+.bar form{display:flex;gap:6px}
+.bar form input{width:150px}
+.bar select{width:auto;max-width:220px}
+.cwrap{position:relative}
+#map,#v3{display:block;width:100%;height:min(72vh,760px);min-height:360px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--map-bg);touch-action:none;outline:none}
+#map{cursor:grab} #map.dragging{cursor:grabbing}
+#map[data-tool="measure"],#map[data-tool="area"],#map[data-tool="place"]{cursor:crosshair}
+#map:focus-visible,#v3:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#v3{background:#B9D1EA}
+.prog{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,19,23,.35);border-radius:var(--r-sm)}
+.prog>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px;width:min(360px,86%)}
+.prog i{display:block;height:8px;background:var(--sunk);border-radius:var(--r);overflow:hidden}
+.prog b{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.empty-overlay{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
+.mapopts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:.9rem}
+.mapopts .check{font-size:.88rem}
+.mapopts input[type=number]{width:84px;padding:4px 6px}
+.mapopts .field.inline{display:flex;gap:6px;align-items:center}
+.mapopts .field.inline select{width:auto;padding:4px 6px}
+.side{display:grid;gap:14px;min-width:0}
+.side .pane{padding:16px;gap:12px}
+.kv{display:grid;gap:6px;margin:0}
+.kv>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;font-size:.88rem}
+.kv dt{color:var(--muted);font-weight:600;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.mlist2{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mlist2 li{display:grid;gap:2px;background:var(--sunk);border-radius:var(--r-sm);padding:8px 10px;font-size:.86rem}
+.mlist2 li b{font-family:var(--f-display);font-size:1.15rem}
+.mlist2 li small{color:var(--muted)}
+.mlist2 li .linkbtn{justify-self:start}
+.mlist2 li.empty{background:none;padding:0}
+.plcmds{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plcmds li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;background:var(--bar);color:var(--bar-ink);border-radius:var(--r-sm);padding:8px 10px;font-size:.8rem}
+.plcmds li span{grid-column:1/-1;opacity:.8}
+.plcmds code{font-family:var(--f-mono);font-size:.82rem;overflow-wrap:anywhere}
+.warn{color:var(--warn)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend2 span{display:inline-flex;gap:6px;align-items:center}
+.legend2 i{width:11px;height:11px;display:inline-block}
+@media (max-width:980px){ .appgrid{grid-template-columns:minmax(0,1fr)} #map,#v3{height:62vh} }
+@media (max-width:520px){ .bar form input{width:110px} .kv>div{grid-template-columns:96px minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <div class="brand-text">
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · Bedrock Edition</p>
+        <h1>World Viewer</h1>
+      </div>
+      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+    </div>
+    <p class="lede">Open a Bedrock world to see it from above or in 3D. Move around, measure distances, heights and areas, and try a city or maze in it before you build anything.</p>
+  </header>
+
+  <section id="open" class="pane drop" aria-labelledby="openTitle">
+    <h2 id="openTitle">Open a world</h2>
+    <p id="pendingLayout" class="callout" hidden></p>
+    <div class="row-btns">
+      <label class="btn primary filebtn">Choose a .mcworld file<input type="file" id="pickFile" accept=".mcworld,.zip"></label>
+      <label class="btn filebtn">Choose a world folder<input type="file" id="pickDir" webkitdirectory multiple></label>
+      <button type="button" class="btn ghost" id="demo">Try it on sample land</button>
+    </div>
+    <p class="drophint">Or drop a .mcworld file or a world folder anywhere on this page.</p>
+    <p class="err" id="openErr" hidden role="alert"></p>
+    <details class="shortcut">
+      <summary>Where do I find my world?</summary>
+      <ol class="steps">
+        <li><b>Easiest, on any device:</b> in Minecraft, press the pencil next to the world, scroll to the bottom of the Game settings and choose <b>Export World</b>. That saves a .mcworld file you can pick here.</li>
+        <li><b>On a Windows PC</b> you can pick the folder instead. Press Windows+R, paste <code>%APPDATA%\Minecraft Bedrock\Users</code> and open your user folder, then <b>games → com.mojang → minecraftWorlds</b>. Older installs keep it in <code>%LOCALAPPDATA%\Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang\minecraftWorlds</code>.</li>
+        <li>Each world there is a folder with a random name. The file <b>levelname.txt</b> inside says which world it is. Pick that whole folder.</li>
+        <li>Leave the world in Minecraft first (or close the game) so your latest changes are saved.</li>
+      </ol>
+    </details>
+    <ul class="notes">
+      <li>Your world stays on your device. This page reads it in your browser and never uploads it, and it only reads: it can't change your world.</li>
+      <li class="warn">Tested on worlds from Bedrock 26.x. Very old worlds or unusual saves may show gaps; anything it can't read is skipped.</li>
+    </ul>
+  </section>
+
+  <section id="app" hidden>
+    <div class="appbar">
+      <div class="wtitle"><h2 id="wName">Your world</h2><button type="button" class="btn ghost small" id="again">Open another world</button></div>
+      <div class="seg" id="dimSeg" role="radiogroup" aria-label="Dimension">
+        <button type="button" role="radio" data-dim="0" aria-checked="true">Overworld</button>
+        <button type="button" role="radio" data-dim="1" aria-checked="false">Nether</button>
+        <button type="button" role="radio" data-dim="2" aria-checked="false">End</button>
+      </div>
+      <div class="seg" id="modeSeg" role="radiogroup" aria-label="View" style="min-width:180px">
+        <button type="button" role="radio" data-mode="map" aria-checked="true">Map</button>
+        <button type="button" role="radio" data-mode="3d" aria-checked="false">3D</button>
+      </div>
+    </div>
+    <div class="appgrid">
+      <div class="stage">
+        <div class="bar" id="mapbar">
+          <div class="seg" id="toolSeg" role="radiogroup" aria-label="What clicking the map does">
+            <button type="button" role="radio" data-tool="move" aria-checked="true">Move</button>
+            <button type="button" role="radio" data-tool="measure" aria-checked="false">Measure</button>
+            <button type="button" role="radio" data-tool="area" aria-checked="false">Area</button>
+            <button type="button" role="radio" data-tool="place" aria-checked="false">Place</button>
+          </div>
+          <button type="button" class="btn small" id="zoomOut" aria-label="Zoom out">−</button>
+          <button type="button" class="btn small" id="zoomIn" aria-label="Zoom in">+</button>
+          <form id="goForm"><input id="goTo" type="text" class="mono" placeholder="X Z" aria-label="Go to coordinates" autocomplete="off"><button type="submit" class="btn small">Go</button></form>
+          <select id="jump" aria-label="Jump to a place"></select>
+        </div>
+        <div class="bar" id="v3bar" hidden>
+          <button type="button" class="btn small" data-v3="top">Top</button>
+          <button type="button" class="btn small" data-v3="iso">Angle</button>
+          <button type="button" class="btn small" data-v3="side">Side</button>
+          <label class="field" style="display:flex;gap:8px;align-items:center;min-width:220px"><span>Layers</span><input type="range" id="v3cut" min="0" max="1" value="1" style="accent-color:var(--accent);padding:0"></label>
+          <span class="mini" id="v3cutLabel">All layers</span>
+          <button type="button" class="btn ghost small" id="v3back">Back to the map</button>
+        </div>
+        <div class="cwrap">
+          <canvas id="map" tabindex="0" aria-label="Map of the world from above. Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom."></canvas>
+          <canvas id="v3" hidden aria-label="3D view. Drag to turn, right-drag or Shift-drag to move, scroll or pinch to zoom, W A S D to move."></canvas>
+          <div id="mapEmpty" class="empty-overlay" hidden>Nothing has been saved in this dimension yet.</div>
+          <div id="prog" class="prog" hidden><div><span id="progText">Working…</span><i><b id="progBar"></b></i></div></div>
+        </div>
+        <p class="readout" id="read" aria-live="polite">Point at the map to read a spot.</p>
+        <div class="mapopts">
+          <label class="check"><input type="checkbox" id="gridOn" checked> Chunk lines</label>
+          <label class="check"><input type="checkbox" id="tkOn" checked> Places saved in the toolkit</label>
+          <label class="check"><input type="checkbox" id="cutOn"> Look under Y</label><input type="number" id="cutY" value="100" step="1" class="mono" disabled aria-label="Highest Y to show">
+          <label class="field inline"><span>3D goes down</span><select id="v3depth"><option value="24">24 blocks</option><option value="64">64 blocks</option><option value="999">to the bottom</option></select></label>
+        </div>
+        <p class="fine" id="v3info"></p>
+        <div class="legend2"><span><i style="background:#6A3FC8;border-radius:50%"></i>You</span><span><i style="background:#D9A520"></i>World spawn</span><span><i style="background:#8A3FD0;transform:rotate(45deg)"></i>Nether portal</span><span><i style="background:#128A87"></i>Saved in the toolkit</span><span><i style="background:#FFB000"></i>Ruler</span><span><i style="border:2px dashed #E0402F"></i>Placed layout</span></div>
+      </div>
+
+      <aside class="side">
+        <div class="pane">
+          <h3>World</h3>
+          <dl class="kv" id="wInfo"></dl>
+          <p class="fine" id="demoNote" hidden>This is made-up sample land so you can try the tools. Open your own world to see the real thing.</p>
+        </div>
+        <div class="pane">
+          <p class="fine" id="toolHelp"></p>
+          <div class="toolpane" data-for="move">
+            <p class="fine">Click any spot to read its coordinates, height, block and biome. Hold Shift (or use the right mouse button) to move the map while another tool is on.</p>
+          </div>
+          <div class="toolpane" data-for="measure" hidden>
+            <h3>Measurements</h3>
+            <ul class="mlist2" id="measList"></ul>
+            <button type="button" class="btn ghost small" id="measClear" hidden>Clear all</button>
+            <p class="fine">In 3D, the Measure tool measures a straight line between two blocks you click.</p>
+          </div>
+          <div class="toolpane" data-for="area" hidden>
+            <h3>Area</h3>
+            <div id="areaOut"></div>
+            <div class="row-btns" id="areaBtns" hidden>
+              <button type="button" class="btn primary small" id="area3d">See it in 3D</button>
+              <button type="button" class="btn small" id="areaGen">Make a city or maze here</button>
+              <button type="button" class="btn ghost small" id="areaCopy">Copy corners</button>
+              <button type="button" class="btn ghost small" id="areaClear">Clear</button>
+            </div>
+          </div>
+          <div class="toolpane" data-for="place" hidden>
+            <h3>Place a layout</h3>
+            <label class="field"><span>Layouts from the toolkit</span><select id="lySel"></select></label>
+            <div class="row-btns"><label class="btn small filebtn">Add a layout file<input type="file" id="lyFile" accept=".json,application/json"></label></div>
+            <div id="placeOut"></div>
+            <div class="row-btns" id="placeBtns" hidden>
+              <button type="button" class="btn small" id="plRot">Turn 90°</button>
+              <button type="button" class="btn primary small" id="pl3d">See it in 3D</button>
+              <button type="button" class="btn ghost small" id="plRemove">Remove</button>
+            </div>
+            <details class="shortcut" id="plCmdBox">
+              <summary>Build it here with commands</summary>
+              <div class="form">
+                <p class="fine" id="plCmdInfo"></p>
+                <div class="row-btns"><button type="button" class="btn primary small" id="plPack">Download as a behavior pack</button></div>
+                <ul class="plcmds" id="plCmdList"></ul>
+              </div>
+            </details>
+            <p class="fine" id="placeMsg" aria-live="polite"></p>
+            <details class="shortcut" id="genBox">
+              <summary>Make a city or maze here</summary>
+              <div class="form">
+                <div class="row2">
+                  <label class="field"><span>Make</span><select id="gnKind"><option value="city">City</option><option value="maze">Maze</option></select></label>
+                  <label class="field"><span>Seed</span><input id="gnSeed" type="text" class="mono" maxlength="40"></label>
+                </div>
+                <div class="row2">
+                  <label class="field"><span>Width (X)</span><input id="gnW" type="number" min="24" max="512" value="96"></label>
+                  <label class="field"><span>Length (Z)</span><input id="gnL" type="number" min="24" max="512" value="96"></label>
+                </div>
+                <div class="row2 gn-city">
+                  <label class="field"><span>Style</span><select id="gnTheme"></select></label>
+                  <label class="field"><span>Streets</span><select id="gnStyle"><option value="grid">Grid</option><option value="districts">Districts</option><option value="organic">Winding</option></select></label>
+                </div>
+                <div class="row2 gn-city">
+                  <label class="field"><span>Road width</span><input id="gnRoad" type="number" min="1" max="15" value="5"></label>
+                  <label class="field"><span>Most floors</span><input id="gnFloors" type="number" min="1" max="40" value="10"></label>
+                </div>
+                <label class="check gn-city"><input type="checkbox" id="gnWall"> City wall with gates</label>
+                <div class="row3 gn-maze" hidden>
+                  <label class="field"><span>Style</span><select id="gnMTheme"></select></label>
+                  <label class="field"><span>Path width</span><input id="gnPath" type="number" min="1" max="6" value="2"></label>
+                  <label class="field"><span>Wall height</span><input id="gnWallH" type="number" min="1" max="20" value="3"></label>
+                </div>
+                <div class="row-btns"><button type="button" class="btn primary small" id="gnGo">Make it and place it</button></div>
+                <p class="fine">Mark an area with the Area tool first to size it to that spot. The toolkit's Build tab has every setting.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer>
+    <p class="fine">Untested in-game: placed layouts and their commands are checked here but haven't been built in a real world yet. Block textures are drawn by this page, not taken from the game.</p>
+  </footer>
+</div>
+<script id="bt-shared">
+{{SHARED}}
+</script>
+<script id="wr-src">
+{{WORLDREAD}}
+</script>
+<script>
+{{APP}}
+(function(){ const b=document.getElementById('themeBtn'); if(!b) return;
+  const ICONS={auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16A8 8 0 0 0 12 4Z" fill="currentColor" stroke="none"/></svg>',
+    light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
+    dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></svg>'};
+  const NAMES={auto:'Theme: follows your device. Click for light.',light:'Theme: light. Click for dark.',dark:'Theme: dark. Click to follow your device.'};
+  function read(){ try{ const t=JSON.parse(localStorage.getItem('bt.theme')); return t==='light'||t==='dark'?t:'auto'; }catch(e){ return 'auto'; } }
+  function apply(t){ if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);
+    b.innerHTML=ICONS[t]; b.setAttribute('aria-label',NAMES[t]); b.title=NAMES[t]; }
+  apply(read());
+  b.addEventListener('click',()=>{ const t={auto:'light',light:'dark',dark:'auto'}[read()]; try{ localStorage.setItem('bt.theme',JSON.stringify(t)); }catch(e){} apply(t); });
+  window.addEventListener('storage',e=>{ if(e.key==='bt.theme') apply(read()); });
+})();
+</script>
+</body>
+</html>

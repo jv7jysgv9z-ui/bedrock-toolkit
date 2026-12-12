@@ -1,0 +1,165 @@
+    <div class="pane" id="genPane">
+      <div class="zhead">
+        <h2>City and maze generator</h2>
+        <span class="tag">Untested in-game</span>
+      </div>
+      <p class="hint">Make a whole city or a maze from a seed. Change any setting and it rebuilds straight away. Look at it as a plan or in 3D, see every block it takes, then build it with commands or a behavior pack, or place it in your own world with the World Viewer.</p>
+      <div class="seg" id="gKind" role="radiogroup" aria-label="What to make">
+        <button type="button" role="radio" data-gk="city" aria-checked="true">City</button>
+        <button type="button" role="radio" data-gk="maze" aria-checked="false">Maze</button>
+      </div>
+      <div class="gen">
+        <div class="form gen-form">
+          <div class="save-row">
+            <label class="field"><span>Seed</span><input id="gSeed" type="text" maxlength="40" class="mono" autocomplete="off" spellcheck="false"></label>
+            <button type="button" class="btn small" id="gReroll">New seed</button>
+          </div>
+          <p class="fine">The same seed and settings always make the same layout, so you can share them.</p>
+
+          <div id="gCity" class="form">
+            <div class="row2">
+              <label class="field"><span>Width (X)</span><input data-gc="width" type="number" min="24" max="512" step="1"></label>
+              <label class="field"><span>Length (Z)</span><input data-gc="length" type="number" min="24" max="512" step="1"></label>
+            </div>
+            <div class="row2">
+              <label class="field"><span>Street plan</span>
+                <select data-gc="style">
+                  <option value="grid">Grid: straight streets</option>
+                  <option value="districts">Districts: big and small blocks</option>
+                  <option value="organic">Winding: old town lanes</option>
+                </select>
+              </label>
+              <label class="field"><span>Style</span><select data-gc="theme" id="gTheme"></select></label>
+            </div>
+            <fieldset>
+              <legend>Roads</legend>
+              <div class="row3">
+                <label class="field"><span>Road width</span><input data-gc="road" type="number" min="1" max="15"></label>
+                <label class="field"><span>Main road</span><input data-gc="main" type="number" min="1" max="21"></label>
+                <label class="field"><span>Sidewalk</span><input data-gc="walk" type="number" min="0" max="4"></label>
+              </div>
+              <div class="row2">
+                <label class="field"><span>City block size</span><input data-gc="block" type="number" min="10" max="96"></label>
+                <label class="field" id="gLoopsF"><span>Extra crossings %</span><input data-gc="loops" type="number" min="0" max="100"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Buildings</legend>
+              <div class="row3">
+                <label class="field"><span>Fewest floors</span><input data-gc="minFloors" type="number" min="1" max="60"></label>
+                <label class="field"><span>Most floors</span><input data-gc="maxFloors" type="number" min="1" max="60"></label>
+                <label class="field"><span>Floor height</span><input data-gc="floorH" type="number" min="3" max="8"></label>
+              </div>
+              <div class="row2">
+                <label class="field"><span>Smallest lot</span><input data-gc="lotMin" type="number" min="5" max="40"></label>
+                <label class="field"><span>Largest lot</span><input data-gc="lotMax" type="number" min="6" max="64"></label>
+              </div>
+              <label class="field"><span id="gDownLabel">Downtown</span><input data-gc="downtown" type="range" min="0" max="100" step="5"></label>
+            </fieldset>
+            <fieldset>
+              <legend>Building mix</legend>
+              <div class="gmix" id="gMix"></div>
+              <p class="fine">Higher means more of that kind. Set one to 0 to leave it out.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Extras</legend>
+              <div class="gchecks">
+                <label class="check"><input type="checkbox" data-gc="lamps"> Street lamps</label>
+                <label class="check"><input type="checkbox" data-gc="trees"> Street trees</label>
+                <label class="check"><input type="checkbox" data-gc="wall"> City wall with gates</label>
+                <label class="check"><input type="checkbox" data-gc="landmark"> Landmark in the middle</label>
+                <label class="check"><input type="checkbox" data-gc="interiors"> Lights inside</label>
+              </div>
+              <label class="field"><span>Foundation layers under the ground</span><input data-gc="foundation" type="number" min="0" max="8"></label>
+            </fieldset>
+          </div>
+
+          <div id="gMaze" class="form" hidden>
+            <div class="row2">
+              <label class="field"><span>Cells across (X)</span><input data-gm="cellsX" type="number" min="2" max="120"></label>
+              <label class="field"><span>Cells down (Z)</span><input data-gm="cellsZ" type="number" min="2" max="120"></label>
+            </div>
+            <div class="row3">
+              <label class="field"><span>Path width</span><input data-gm="path" type="number" min="1" max="6"></label>
+              <label class="field"><span>Wall thickness</span><input data-gm="wallW" type="number" min="1" max="4"></label>
+              <label class="field"><span>Wall height</span><input data-gm="wallH" type="number" min="1" max="20"></label>
+            </div>
+            <label class="field"><span>Kind of maze</span>
+              <select data-gm="algo">
+                <option value="backtrack">Long winding paths, few dead ends</option>
+                <option value="prim">Lots of short dead ends</option>
+                <option value="division">Straight halls and rooms</option>
+              </select>
+            </label>
+            <div class="row2">
+              <label class="field"><span>Style</span><select data-gm="theme" id="gMTheme"></select></label>
+              <label class="field"><span>Goal</span>
+                <select data-gm="goal"><option value="edge">Way out on the far side</option><option value="center">Treasure in the middle</option></select>
+              </label>
+            </div>
+            <div class="row2">
+              <label class="field"><span>Extra loops %</span><input data-gm="loops" type="number" min="0" max="100"></label>
+              <label class="field"><span>Foundation layers</span><input data-gm="foundation" type="number" min="0" max="6"></label>
+            </div>
+            <div class="gchecks">
+              <label class="check"><input type="checkbox" data-gm="roof"> Roof (no cheating over the top)</label>
+              <label class="check"><input type="checkbox" data-gm="lights"> Lights in the walls</label>
+              <label class="check"><input type="checkbox" data-gm="markPath"> Mark the way through</label>
+            </div>
+          </div>
+          <div class="row-btns"><button type="button" class="btn ghost small" id="gDefaults">Reset these settings</button></div>
+        </div>
+
+        <div class="gen-out">
+          <div class="gstats" id="gStats" aria-live="polite"></div>
+          <div class="gview-bar">
+            <div class="seg" id="gView" role="radiogroup" aria-label="View">
+              <button type="button" role="radio" data-gv="plan" aria-checked="true">Plan</button>
+              <button type="button" role="radio" data-gv="zones" aria-checked="false">Zones</button>
+              <button type="button" role="radio" data-gv="3d" aria-checked="false">3D</button>
+            </div>
+            <label class="field gcut"><span id="gCutLabel">Show layers up to</span><input id="gCut" type="range" min="0" max="1" value="1"></label>
+          </div>
+          <div class="gcanvas">
+            <canvas id="gPlan" tabindex="0" aria-label="Top-down plan of the layout. Drag to move it, scroll or pinch to zoom."></canvas>
+            <canvas id="g3d" hidden aria-label="3D view of the layout. Drag to turn it, right-drag or Shift-drag to move, scroll or pinch to zoom."></canvas>
+            <div class="g3d-btns" id="g3dBtns" hidden>
+              <button type="button" class="btn small" data-g3="top">Top</button>
+              <button type="button" class="btn small" data-g3="iso">Angle</button>
+              <button type="button" class="btn small" data-g3="side">Side</button>
+            </div>
+          </div>
+          <p class="readout" id="gRead">Point at the layout to see what's there.</p>
+          <div class="legend" id="gLegend"></div>
+          <div class="row-btns">
+            <button type="button" class="btn primary" id="gToViewer">Place it in my world (World Viewer)</button>
+            <button type="button" class="btn" id="gSave">Download layout file</button>
+            <button type="button" class="btn ghost" id="gToMats">Add to Raw materials</button>
+          </div>
+          <p class="fine" id="gMsg" aria-live="polite"></p>
+          <details class="shortcut" id="gMatBox">
+            <summary>Blocks it takes</summary>
+            <ul class="pack" id="gMats"></ul>
+          </details>
+          <details class="shortcut" id="gCmdBox">
+            <summary>Build it with commands</summary>
+            <div class="form">
+              <p class="fine">Pick where the north-west corner goes and the height of the ground. Cheats must be on.</p>
+              <div class="row3">
+                <label class="field"><span>West edge X</span><input id="gOx" type="number" step="1" class="mono"></label>
+                <label class="field"><span>Ground Y</span><input id="gOy" type="number" step="1" class="mono"></label>
+                <label class="field"><span>North edge Z</span><input id="gOz" type="number" step="1" class="mono"></label>
+              </div>
+              <label class="check"><input type="checkbox" id="gClear"> Clear the area first (everything above the ground is replaced with air)</label>
+              <p class="fine" id="gCmdInfo"></p>
+              <div class="row-btns"><button type="button" class="btn primary small" id="gPack">Download as a behavior pack</button></div>
+              <p class="fine" id="gPackMsg"></p>
+              <label class="field"><span>Show the commands for</span><select id="gPart"></select></label>
+              <div class="out-wrap"><code class="out" id="gTp"></code><div class="row-btns"><button type="button" class="btn small ghost-dark" id="gTpCopy">Copy</button></div></div>
+              <ol class="mlist" id="gCmdList"></ol>
+            </div>
+          </details>
+          <ul class="notes" id="gNotes"></ul>
+        </div>
+      </div>
+    </div>

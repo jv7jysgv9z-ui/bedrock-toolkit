@@ -1,0 +1,81 @@
+    <div class="pane" id="pxPane">
+      <div class="zhead">
+        <h2>Pixel art and map art</h2>
+        <span class="tag">Untested in-game</span>
+      </div>
+      <p class="hint">Turn any picture into blocks. Choose the blocks you want to use, see the result drawn with block textures, then build it with commands or a behavior pack, or place it in your world with the World Viewer. <b>Map art</b> uses the colors a map shows, so a framed map of the finished floor looks like your picture.</p>
+      <div class="px">
+        <div class="form">
+          <div class="row-btns">
+            <label class="btn primary filebtn">Choose a picture<input type="file" id="pxFile" accept="image/*"></label>
+            <button type="button" class="btn ghost" id="pxSample">Try a sample picture</button>
+          </div>
+          <p class="fine" id="pxFileName">Or drop a picture onto the preview. PNG, JPG, GIF and WebP work. The picture stays on your device.</p>
+          <div class="seg" id="pxMode" role="radiogroup" aria-label="How the art will be seen">
+            <button type="button" role="radio" data-pm="wall" aria-checked="true">Standing wall</button>
+            <button type="button" role="radio" data-pm="floor" aria-checked="false">Flat on the ground</button>
+            <button type="button" role="radio" data-pm="map" aria-checked="false">Map art</button>
+          </div>
+          <p class="fine" id="pxModeHint"></p>
+          <div class="row2">
+            <label class="field"><span>Width (blocks)</span><input id="pxW" type="number" min="4" max="256" step="1" value="64"></label>
+            <label class="field"><span>Height (blocks)</span><input id="pxH" type="number" min="4" max="256" step="1" value="64"></label>
+          </div>
+          <div class="row-btns">
+            <label class="check"><input type="checkbox" id="pxLock" checked> Keep the picture's shape</label>
+            <button type="button" class="btn ghost small" id="pxOneMap" hidden>One map (128 × 128)</button>
+          </div>
+          <fieldset>
+            <legend>Blocks to use</legend>
+            <div class="gchecks" id="pxSets"></div>
+          </fieldset>
+          <div class="row-btns">
+            <label class="check"><input type="checkbox" id="pxDither" checked> Dither (mix nearby blocks for smoother shading)</label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Brightness</span><input id="pxBright" type="range" min="-60" max="60" step="5" value="0"></label>
+            <label class="field"><span>Contrast</span><input id="pxContrast" type="range" min="-50" max="50" step="5" value="0"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="pxTrans"> Leave see-through parts of the picture empty</label>
+        </div>
+        <div class="gen-out">
+          <div class="gstats" id="pxStats" aria-live="polite"></div>
+          <div class="gcanvas pxdrop" id="pxDrop"><canvas id="pxCanvas" aria-label="Preview of the picture made of blocks"></canvas><div class="pxempty" id="pxEmpty">Choose a picture or try the sample to start.</div></div>
+          <p class="readout" id="pxRead">Point at the preview to see which block goes where.</p>
+          <div class="row-btns">
+            <button type="button" class="btn primary" id="pxToViewer">Place it in my world (World Viewer)</button>
+            <button type="button" class="btn" id="pxSave">Download layout file</button>
+            <button type="button" class="btn ghost" id="pxToMats">Add to Raw materials</button>
+            <button type="button" class="btn ghost" id="pxPng">Save preview as a picture</button>
+          </div>
+          <p class="fine" id="pxMsg" aria-live="polite"></p>
+          <details class="shortcut"><summary>Blocks needed</summary><ul class="pack" id="pxMats"></ul></details>
+          <details class="shortcut" id="pxCmdBox">
+            <summary>Build it with commands</summary>
+            <div class="form">
+              <div class="row3">
+                <label class="field"><span id="pxOxL">Left edge X</span><input id="pxOx" type="number" step="1" class="mono" value="0"></label>
+                <label class="field"><span id="pxOyL">Bottom Y</span><input id="pxOy" type="number" step="1" class="mono" value="64"></label>
+                <label class="field"><span id="pxOzL">Z</span><input id="pxOz" type="number" step="1" class="mono" value="0"></label>
+              </div>
+              <label class="field" id="pxFaceField"><span>The picture faces</span>
+                <select id="pxFace">
+                  <option value="south">South (you stand south of it, looking north)</option>
+                  <option value="north">North (you stand north of it, looking south)</option>
+                  <option value="east">East (you stand east of it, looking west)</option>
+                  <option value="west">West (you stand west of it, looking east)</option>
+                </select>
+              </label>
+              <div class="row-btns" id="pxSnapRow" hidden><button type="button" class="btn small" id="pxSnap">Snap the corner to the map grid</button><span class="fine">New maps line up on a 128-block grid with edges at 64, 192, 320… (and −64, −192…). Check with a test map first.</span></div>
+              <p class="fine" id="pxCmdInfo"></p>
+              <div class="row-btns"><button type="button" class="btn primary small" id="pxPack">Download as a behavior pack</button></div>
+              <p class="fine" id="pxPackMsg"></p>
+              <label class="field" id="pxPartField" hidden><span>Show the commands for</span><select id="pxPart"></select></label>
+              <div class="out-wrap" id="pxTpWrap" hidden><code class="out" id="pxTp"></code><div class="row-btns"><button type="button" class="btn small ghost-dark" id="pxTpCopy">Copy</button></div></div>
+              <ol class="mlist" id="pxCmdList"></ol>
+            </div>
+          </details>
+          <ul class="notes" id="pxNotes"></ul>
+        </div>
+      </div>
+    </div>

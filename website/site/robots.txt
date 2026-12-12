@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bedrock-toolkit.pages.dev/sitemap.xml
