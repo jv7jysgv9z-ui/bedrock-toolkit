@@ -29,7 +29,7 @@ bedrock-toolkit/
   toolkit-src/              blocks synced into the toolkit (generator, pixel art)
   shared-src/               textures, 3D view and generator shared by all three pages
   design-src/               colors, icons and the 2026-11-10 redesign scripts
-  weekly-tests/             browser smoke test used by the weekly update
+  weekly-tests/             browser smoke test and repo sync used by the weekly update
 website/
   build_public.py           builds the public site
   assets/                   icons and link-preview image
@@ -50,6 +50,10 @@ python3 bedrock-toolkit/toolkit-src/sync_toolkit.py         # refresh synced blo
 python3 website/build_public.py --url https://bedrock-toolkit.pages.dev   # -> website/site/
 node bedrock-toolkit/weekly-tests/weekly-check.js           # needs Playwright installed globally
 ```
+
+## Weekly update
+
+The project folder in Claude (`/mnt/project-files`) is the working copy. Every Thursday the scheduled update tests and updates the pages there, then runs `python3 bedrock-toolkit/weekly-tests/sync_repo.py`, which copies the changed files into this repo (leaving out backups and "(before X)" copies), checks the repo is still private, and commits and pushes to `main`.
 
 After changing anything in `shared-src/`, rebuild all three pages.
 
