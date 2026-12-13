@@ -73,15 +73,8 @@ jobs:
       - name: Test the shareable copy, packaged
         run: APP_EXE="dist/public/win-unpacked/Bedrock-Toolkit.exe" node test/smoke.js
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bedrock-toolkit-app-${{ env.BT_APP_VERSION }}
-          retention-days: 14
-          path: |
-            app/dist/personal/*.exe
-            app/dist/personal/*.zip
-            app/dist/public/*.exe
-            app/dist/public/*.zip
+      # No upload-artifact step: four builds (~500 MB) go over the free plan's Actions storage for
+      # private repos. Releases hold the files instead, and they don't count against that storage.
 
       - name: Publish a release
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
