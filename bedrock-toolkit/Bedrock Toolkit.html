@@ -2495,9 +2495,10 @@ const POTIONS={
   wind_charging:{name:'Wind Charging',from:'awkward',add:'breeze_rod',t:[180,0,0]},
   weaving:{name:'Weaving',from:'awkward',add:'cobweb',t:[180,0,0]},
   oozing:{name:'Oozing',from:'awkward',add:'slime_block',t:[180,0,0]},
-  infestation:{name:'Infestation',from:'awkward',add:'stone',t:[180,0,0]}
+  infestation:{name:'Infestation',from:'awkward',add:'stone',t:[180,0,0]},
+  freezing:{name:'Freezing',from:'awkward',add:'ice_ball',t:[45,90,0]}
 };
-const ING_NAMES={water:'Water bottle',awkward:'Awkward potion',nether_wart:'Nether wart',glass_bottle:'Glass bottle',golden_carrot:'Golden carrot',fermented_spider_eye:'Fermented spider eye',magma_cream:'Magma cream',rabbit_foot:'Rabbit\'s foot',sugar:'Sugar',pufferfish:'Pufferfish',glistering_melon_slice:'Glistering melon slice',spider_eye:'Spider eye',ghast_tear:'Ghast tear',blaze_powder:'Blaze powder',phantom_membrane:'Phantom membrane',turtle_helmet:'Turtle shell',breeze_rod:'Breeze rod',cobweb:'Cobweb',slime_block:'Slime block',stone:'Stone',redstone:'Redstone dust',glowstone_dust:'Glowstone dust',gunpowder:'Gunpowder',dragon_breath:'Dragon\'s breath'};
+const ING_NAMES={water:'Water bottle',awkward:'Awkward potion',nether_wart:'Nether wart',glass_bottle:'Glass bottle',golden_carrot:'Golden carrot',fermented_spider_eye:'Fermented spider eye',magma_cream:'Magma cream',rabbit_foot:'Rabbit\'s foot',sugar:'Sugar',pufferfish:'Pufferfish',glistering_melon_slice:'Glistering melon slice',spider_eye:'Spider eye',ghast_tear:'Ghast tear',blaze_powder:'Blaze powder',phantom_membrane:'Phantom membrane',turtle_helmet:'Turtle shell',breeze_rod:'Breeze rod',cobweb:'Cobweb',slime_block:'Slime block',stone:'Stone',ice_ball:'Ice ball',redstone:'Redstone dust',glowstone_dust:'Glowstone dust',gunpowder:'Gunpowder',dragon_breath:'Dragon\'s breath'};
 /* Steps to brew `bottles` of a potion. mod: '' | 'long' | 'strong'. form: 'drink' | 'splash' | 'lingering'.
    One ingredient brews up to 3 bottles at once, and one blaze powder fuels 20 brews.
    Times: 0 = that version doesn't exist, -1 = instant. */
@@ -5023,7 +5024,7 @@ const FIND_WORDS={
   'Anvil planner':'enchant combine order too expensive book','XP calculator':'experience level bottle xp','Base zoning map':'map chunk slime farm afk spawn simulation zone',
   'Block calculator':'sphere dome circle pyramid wall floor tower count fill shape','Raw materials':'crafting recipe ingredients shopping list materials',
   'Librarian book checker':'villager trade price mending emerald librarian','My trading hall':'villager librarian trading hall',
-  'Potion planner':'brewing potion splash lingering','Every potion at a glance':'potion duration table brewing','Crop farm output':'wheat carrot potato sugar cane crop rate per hour',
+  'Potion planner':'brewing potion splash lingering freezing ice ball','Every potion at a glance':'potion duration table brewing','Crop farm output':'wheat carrot potato sugar cane crop rate per hour',
   'Mob farm output':'mob xp drops per hour farm frostbite ice ball','Farm schematics':'schematic blueprint design build plan layers iron golem farm mob xp grinder pumpkin melon sugar cane bone meal bonemeal composter flower automatic flying machine slime observer tnt tunnel bore mining','Ore heights':'diamond iron gold debris y level ore','Where should I dig?':'diamond y level strip mine dig',
   'Weapon comparison':'damage sword axe mace trident sharpness crit weapon combat frostbite','Comparator signal':'redstone comparator signal strength item sorter crafter',
   'Redstone build plans':'schematic blueprint plan layers piston door vault door bank sliding panel sink 3x3 3 by 3 big large slime double piston extender dpe glazed terracotta 2x2 jeb door half jeb flush seamless 1x2 12 sticky pistons hidden secret entrance base code lock combination lever vault staircase stairs hatch trapdoor item sorter sorting system storage auto crafter autocrafter automatic crafting compactor iron block crafter chain gold nuggets bone meal bone block filtered crafter iron farm poppies copper bulb toggle water elevator bubble column soul sand flying machine tnt railgun cannon','TNT weapon plans':'tnt railgun cannon launcher artillery long range weapon fishing rod orbital strike nuke wemmbu bomb explosion blow up command block',
