@@ -7,3 +7,6 @@ desktop.ini
 # screenshots from weekly-tests runs
 shots/
 *.log
+# desktop app build output (app/README.md)
+app/stage/
+app/dist/

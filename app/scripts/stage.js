@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/*
+ * Gets the pages ready for one build of the desktop app and writes them to app/stage/.
+ *
+ *   node scripts/stage.js personal   your own copy: the three pages exactly as they are in
+ *                                    bedrock-toolkit/, with your real portals. Private.
+ *   node scripts/stage.js public     the shareable copy: the public website pages made by
+ *                                    website/build_public.py (sample portals), checked for
+ *                                    private strings a second time here.
+ *
+ * Output: app/stage/pages/ (pages, fonts, icons), app/stage/build-info.json, app/stage/icon.png.
+ */
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const APP = path.resolve(__dirname, '..');
+const REPO = path.resolve(APP, '..');
+const STAGE = path.join(APP, 'stage');
+const PAGES = path.join(STAGE, 'pages');
+const TOOLKIT_DIR = path.join(REPO, 'bedrock-toolkit');
+const BUILD_PUBLIC = path.join(REPO, 'website', 'build_public.py');
+const ASSETS = path.join(REPO, 'website', 'assets');
+const FONTS = path.join(APP, 'fonts');
+const PKG = require(path.join(APP, 'package.json'));
+
+const FLAVORS = {
+  personal: {
+    appId: 'dev.bedrocktoolkit.personal',
+    productName: 'My Bedrock Toolkit',
+    artifactBase: 'My-Bedrock-Toolkit',
+    pages: { start: 'Bedrock Toolkit.html', farm: 'Farm Schematics.html', world: 'World Viewer.html' },
+    // When the weekly update drops a newer copy of a page in Downloads, the app uses it.
+    liveFolderDefault: 'downloads',
+    liveFiles: [
+      { name: 'Bedrock Toolkit.html', title: 'Bedrock Toolkit' },
+      { name: 'Farm Schematics.html', title: 'Farm Schematics' },
+      { name: 'World Viewer.html', title: 'World Viewer' },
+    ],
+    links: {
+      website: 'https://bedrock-toolkit.pages.dev',
+      updates: 'https://github.com/jv7jysgv9z-ui/bedrock-toolkit/releases',
+    },
+  },
+  public: {
+    appId: 'dev.bedrocktoolkit.app',
+    productName: 'Bedrock Toolkit',
+    artifactBase: 'Bedrock-Toolkit',
+    pages: { start: 'index.html', farm: 'farms.html', world: 'world.html' },
+    liveFolderDefault: null,
+    liveFiles: [],
+    links: {
+      website: 'https://bedrock-toolkit.pages.dev',
+      updates: 'https://bedrock-toolkit.pages.dev',
+    },
+  },
+};
+
+function fail(msg) {
+  console.error('stage stopped: ' + msg);
+  process.exit(1);
+}
+
+function privateStrings() {
+  // Single source of truth: the list build_public.py already guards the website with.
+  const src = fs.readFileSync(BUILD_PUBLIC, 'utf8');
+  const m = src.match(/^PRIVATE_STRINGS = (\[.*\])$/m);
+  if (!m) fail('could not find PRIVATE_STRINGS in website/build_public.py');
+  return JSON.parse(m[1]);
+}
+
+function python() {
+  for (const cmd of ['python3', 'python']) {
+    try {
+      execFileSync(cmd, ['--version'], { stdio: 'ignore' });
+      return cmd;
+    } catch (e) { /* try the next one */ }
+  }
+  fail('Python 3 is needed to build the public pages');
+}
+
+function copyFonts() {
+  const out = path.join(PAGES, 'fonts');
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of fs.readdirSync(FONTS)) {
+    if (/\.(woff2|css|txt)$/.test(f)) fs.copyFileSync(path.join(FONTS, f), path.join(out, f));
+  }
+}
+
+function stagePersonal(flavor) {
+  for (const name of Object.values(flavor.pages)) {
+    const src = path.join(TOOLKIT_DIR, name);
+    if (!fs.existsSync(src)) fail(`${name} is missing from bedrock-toolkit/`);
+    fs.copyFileSync(src, path.join(PAGES, name));
+  }
+}
+
+function stagePublic(flavor) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-public-'));
+  const out = path.join(tmp, 'site');
+  try {
+    // No --url: links stay as plain .html files, which is what the app serves.
+    execFileSync(python(), [BUILD_PUBLIC, '--out', out], { stdio: 'inherit' });
+    for (const f of fs.readdirSync(out)) {
+      // Web-only files (offline cache, search engine files, install manifest) are not needed in the app.
+      if (/\.(html|svg|png)$/.test(f) && f !== 'preview.png') fs.copyFileSync(path.join(out, f), path.join(PAGES, f));
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  for (const name of Object.values(flavor.pages)) {
+    if (!fs.existsSync(path.join(PAGES, name))) fail(`the public build did not make ${name}`);
+  }
+}
+
+function checkNoPrivateData(info) {
+  const banned = privateStrings().map(s => s.toLowerCase());
+  const texts = [['build-info.json', JSON.stringify(info)]];
+  for (const f of fs.readdirSync(PAGES)) {
+    if (/\.(html|svg|css|json|txt)$/.test(f)) texts.push([f, fs.readFileSync(path.join(PAGES, f), 'utf8')]);
+  }
+  for (const [f, text] of texts) {
+    const low = text.toLowerCase();
+    const hits = banned.filter(s => low.includes(s));
+    if (hits.length) fail(`private data in the public app (${f}): ${hits.join(', ')}`);
+  }
+}
+
+function main() {
+  const which = process.argv[2];
+  const flavor = FLAVORS[which];
+  if (!flavor) fail('say which build: personal or public');
+
+  fs.rmSync(STAGE, { recursive: true, force: true });
+  fs.mkdirSync(PAGES, { recursive: true });
+
+  if (which === 'personal') stagePersonal(flavor);
+  else stagePublic(flavor);
+  copyFonts();
+  fs.copyFileSync(path.join(ASSETS, 'icon-512.png'), path.join(STAGE, 'icon.png'));
+  fs.copyFileSync(path.join(ASSETS, 'icon-512.png'), path.join(PAGES, 'app-icon.png'));
+
+  const info = {
+    flavor: which,
+    appId: flavor.appId,
+    productName: flavor.productName,
+    artifactBase: flavor.artifactBase,
+    version: process.env.BT_APP_VERSION || PKG.version,
+    builtAt: new Date().toISOString(),
+    pages: flavor.pages,
+    liveFolderDefault: flavor.liveFolderDefault,
+    liveFiles: flavor.liveFiles,
+    links: flavor.links,
+  };
+  if (which === 'public') checkNoPrivateData(info);
+  fs.writeFileSync(path.join(STAGE, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+  const count = fs.readdirSync(PAGES).length;
+  console.log(`staged the ${which} app (${info.productName} ${info.version}): ${count} files in app/stage/pages`);
+}
+
+main();
