@@ -220,14 +220,15 @@ console.log('bone checks ok');
   for(let x=0;x<v.X;x++) for(let y=0;y<v.Y;y++){ const c=at(v,x,y,0); if(!c||BLOCKS[c.id].marker) continue; bl.push({id:c.id==='spiston'?'piston':c.id,sticky:c.id==='spiston',f:c.f,p:[x,y,0]}); }
   const st=cellsOf(v,'start')[0], obs=bl.find(b=>b.id==='observer'&&k(step(b.p,b.f))===k(st));
   assert.ok(obs,'the start block must sit in front of an observer face');
-  for(const wall of [null,20]){
-    const r=sim.run(bl.concat(wall?[{id:'obsidian',p:[wall,0,0]}]:[]),(W,a)=>a.changed(st),600,[]);
+  for(const java of [false,true]) for(const wall of [null,20]){
+    const drops=[], r=sim.run(bl.concat(wall?[{id:'obsidian',p:[wall,0,0]}]:[]),(W,a)=>a.changed(st),600,[],null,{java,drops});
+    assert.strictEqual(drops.length,0,'a sticky piston dropped its block');
     const parts=[...r.W.values()].filter(b=>b.id!=='head'&&b.id!=='obsidian'), xs=parts.map(b=>b.p[0]);
     assert.strictEqual(parts.length,bl.length,'machine lost blocks');
     assert.ok([3,4].includes(Math.max(...xs)-Math.min(...xs)),'machine came apart');
     if(wall){ assert.strictEqual(Math.max(...xs),wall-1,'should stop against the obsidian'); }
     else assert.ok(Math.min(...xs)>40,'machine should keep going');
-    console.log('fly',wall?'stops at obsidian, front at x='+Math.max(...xs):'keeps going, moved '+(Math.min(...xs)-1)+' blocks in the model');
+    console.log('fly'+(java?' (Java rules)':''),wall?'stops at obsidian, front at x='+Math.max(...xs):'keeps going, moved '+(Math.min(...xs)-1)+' blocks in the model');
   }
 }
 console.log('machine checks ok');

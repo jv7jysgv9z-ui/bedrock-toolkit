@@ -12,7 +12,9 @@
    opts.java switches to Java's rules where they differ: dust doesn't bend toward pistons, a torch on
    a piston stays lit, and pistons, dispensers and droppers have quasi-connectivity (anything that
    would switch on a mechanism in the space above one switches it on too), and a sticky piston
-   powered for only 1 redstone tick drops its block instead of pulling it back (not before tick
+   powered for only 1 redstone tick drops the block it pushed instead of pulling it back (Java's
+   PistonBaseBlock only skips the pull when the pushed block is still moving; a head that went out
+   into air pulls the block beyond it as usual) (not before tick
    opts.settle, since a plan placed all at once starts with a jolt no real build order has). S.qc counts the ticks
    where quasi-connectivity alone powered something, so a check can tell if a build depends on it. */
 const D={n:[0,0,-1],s:[0,0,1],e:[1,0,0],w:[-1,0,0],u:[0,1,0],d:[0,-1,0]}, O={n:'s',s:'n',e:'w',w:'e',u:'d',d:'u'}, H=['n','s','e','w'], SIDES=Object.keys(D);
@@ -183,9 +185,11 @@ function shift(S,cells,dir){ const bs=cells.map(p=>get(S,p)); cells.forEach(p=>S
 function movePiston(S,b,out){
   const h=add(b.p,b.f);
   if(out){ let cells=[]; if(get(S,h)){ const m=moveSet(S,h,b.f,b.p); if(m.blocked){ S.errors.push(S.t+': piston at '+b.p+' blocked, '+m.blocked); return; } cells=m.cells; }
-    shift(S,cells,b.f); b.ext=true; S.W.set(K(h),{id:'head',p:h,of:b}); S.log.push(S.t+' extend '+b.p); }
+    shift(S,cells,b.f); b.ext=true; b.pushed=cells.length>0; S.W.set(K(h),{id:'head',p:h,of:b}); S.log.push(S.t+' extend '+b.p); }
   else { const hb=get(S,h); if(hb&&hb.id==='head'&&hb.of===b) S.W.delete(K(h)); b.ext=false; S.log.push(S.t+' retract '+b.p);
-    if(b.spit){ b.spit=false; S.spits=(S.spits||0)+1; S.errors.push(S.t+': sticky piston at '+b.p+' got a pulse too short for Java and dropped its block'); return; }
+    // Java drops the block only when the piston pushed one that's still moving; a head that went out into air still pulls
+    const spit=b.spit&&b.pushed; b.spit=false; b.pushed=false;
+    if(spit){ S.spits=(S.spits||0)+1; S.errors.push(S.t+': sticky piston at '+b.p+' got a pulse too short for Java and dropped its block'); return; }
     if(b.id==='spiston'){ const f=add(h,b.f), fb=get(S,f); if(fb&&!IMMOVABLE.has(fb.id)&&!(isPiston(fb)&&fb.ext)){ const m=moveSet(S,f,O[b.f],b.p); if(m.blocked) S.errors.push(S.t+': sticky piston at '+b.p+' can\'t pull, '+m.blocked); else shift(S,m.cells,O[b.f]); } } }
 }
 
