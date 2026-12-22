@@ -12,7 +12,8 @@ icon, its own window, and no internet needed. It is the same pages as before, wr
 | Installer | `My-Bedrock-Toolkit-Setup-<version>.exe` | `Bedrock-Toolkit-Setup-<version>.exe` |
 | Pages | `bedrock-toolkit/*.html` as they are, with your real portals | the public website pages from `website/build_public.py`, sample portals |
 | Saved data | `%APPDATA%\My Bedrock Toolkit` | `%APPDATA%\Bedrock Toolkit` |
-| Page updates | uses a newer copy from your Downloads folder automatically | built in only |
+| Page updates | the newest `bedrock-toolkit/*.html` from the repo's `main` (or a newer copy in Downloads) | the newest website pages from the repo's `main` (`website/site/`) |
+| App updates | `personal.yml` in the newest release | `latest.yml` in the newest release |
 
 Your copy holds your base coordinates. Keep it to yourself; give friends the shareable copy.
 `scripts/stage.js` and `test/smoke.js` both stop if any of `PRIVATE_STRINGS` from
@@ -20,10 +21,11 @@ Your copy holds your base coordinates. Keep it to yourself; give friends the sha
 
 ## Getting it
 
-Each push to `main` that changes the pages or the app (and each run started by hand from the
-Actions tab) builds both copies on a Windows machine, tests the packaged apps, and publishes
-them on this repository's **Releases** page. Download the `Setup` .exe and run it: it installs
-for your Windows user only (no admin), adds a desktop and Start menu icon, and opens the app.
+Each push to `main` that changes the app (and each run started by hand from the Actions tab)
+builds both copies on a Windows machine, tests the packaged apps, and publishes them on this
+repository's **Releases** page. Download the `Setup` .exe and run it: it installs for your
+Windows user only (no admin), adds a desktop and Start menu icon, and opens the app. From then
+on it keeps itself up to date (see "Updates" below), so you only install once.
 
 The app isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click
 **More info**, then **Run anyway**. The `-windows.zip` files run without installing.
@@ -56,11 +58,12 @@ The app isn't code-signed, so Windows SmartScreen may say "Windows protected you
 
 ### Page updates (your copy)
 
-The weekly update writes the newest `Bedrock Toolkit.html`, `Farm Schematics.html` and
-`World Viewer.html` to your Downloads folder. Your copy of the app checks there each time it
-opens a page and uses that file when it is newer than the app's own copy (and really is that
-page), so the app stays current without reinstalling. **File > Page updates** switches this to
-"only built-in pages" or to another folder, and **Help > About** says which copies are in use.
+Your copy uses the newest pages from the repo (see "Updates" below) and, failing that, a
+`Bedrock Toolkit.html`, `Farm Schematics.html` or `World Viewer.html` in your Downloads folder
+that is newer than the app's own copy (and really is that page). It also keeps those three
+files in Downloads the same as the repo, for opening them in a browser. **File > Page updates**
+switches to "only built-in pages" or to another folder, or stops the Downloads copies being
+updated, and **Help > About** says which copies are in use.
 
 ### Moving your saved data in
 
@@ -98,3 +101,29 @@ fonts/                       Bricolage Grotesque, Manrope, JetBrains Mono (+ OFL
 electron-builder.config.js   installer settings
 test/smoke.js                starts the app and checks 47 things (45 for the shareable copy), used by the Windows build too
 ```
+
+## Updates
+
+Installed copies built from `main` keep themselves up to date from this repository. Copies
+built from a branch or on a PC keep the pages they were built with (`BT_UPDATES=on` turns
+updates on for any build, `BT_NO_UPDATES=1` turns them off).
+
+- **Pages** (`src/page-updates.js`): when the app starts and every 3 hours, one request to
+  GitHub lists the pages on `main` (your copy: `bedrock-toolkit/`, the shareable copy:
+  `website/site/`). Pages that differ from the built-in ones are downloaded into
+  `%APPDATA%\<copy>\page-updates`, checked against their git hash, and used from then on. A
+  window nobody has clicked or typed in yet reloads by itself; otherwise a notification says
+  new pages are ready (F5). Offline, the app keeps using what it downloaded, unless the app is
+  newer than the download. **File > Page updates > Check for new pages now** checks at once.
+- **The app** (`src/app-updates.js`, [electron-updater](https://www.electron.build/auto-update)):
+  every release has `personal.yml` and `latest.yml`, which say which installer is newest and
+  its sha512. The installed app reads its file from the newest release, downloads the new
+  installer in the background and installs it quietly when you close the app (or **Help >
+  Restart to update**). A copy run from the .zip only gets a notification that a new version
+  is out. Releases are made only when `app/` changes, so page edits don't mean a 100 MB download.
+- `updates.log` in the app's saved-data folder records what happened.
+
+Files: `src/page-updates.js`, `src/app-updates.js`, `scripts/check-update-files.js` (checks the
+update files after a Windows build), `test/page-updates.js` (a pretend GitHub, no Electron) and
+`test/updates-app.js` (starts the app against it; with a packaged Windows app it also checks a
+pretend app update). `npm run test:updates` runs both tests.

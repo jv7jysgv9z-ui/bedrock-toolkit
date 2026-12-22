@@ -28,6 +28,8 @@ const ASSETS = path.join(REPO, 'website', 'assets');
 const FONTS = path.join(APP, 'fonts');
 const APP_PAGES = path.join(APP, 'pages');
 const PKG = require(path.join(APP, 'package.json'));
+const { blobSha } = require(path.join(APP, 'src', 'page-updates.js'));
+const REPO_SLUG = 'jv7jysgv9z-ui/bedrock-toolkit';
 
 const FLAVORS = {
   personal: {
@@ -46,6 +48,10 @@ const FLAVORS = {
       website: 'https://bedrock-toolkit.pages.dev',
       updates: 'https://github.com/jv7jysgv9z-ui/bedrock-toolkit/releases',
     },
+    // Newer pages come from this folder of the repo, and new versions of the app from personal.yml
+    // in the newest release (src/page-updates.js, src/app-updates.js).
+    updateDir: 'bedrock-toolkit',
+    updateChannel: 'personal',
   },
   public: {
     appId: 'dev.bedrocktoolkit.app',
@@ -56,8 +62,11 @@ const FLAVORS = {
     liveFiles: [],
     links: {
       website: 'https://bedrock-toolkit.pages.dev',
-      updates: 'https://bedrock-toolkit.pages.dev',
+      updates: 'https://github.com/jv7jysgv9z-ui/bedrock-toolkit/releases/latest',
     },
+    // The website's pages in the repo (sample portals), and latest.yml in the newest release.
+    updateDir: 'website/site',
+    updateChannel: 'latest',
   },
 };
 
@@ -112,9 +121,11 @@ function stagePublic(flavor) {
   try {
     // No --url: links stay as plain .html files, which is what the app serves.
     execFileSync(python(), [BUILD_PUBLIC, '--out', out], { stdio: 'inherit' });
+    flavor.sitePages = [];
     for (const f of fs.readdirSync(out)) {
       // Web-only files (offline cache, search engine files, install manifest) are not needed in the app.
       if (/\.(html|svg|png)$/.test(f) && f !== 'preview.png') fs.copyFileSync(path.join(out, f), path.join(PAGES, f));
+      if (/\.html$/.test(f)) flavor.sitePages.push(f);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -135,6 +146,24 @@ function checkNoPrivateData(info) {
     const hits = banned.filter(s => low.includes(s));
     if (hits.length) fail(`private data in the public app (${f}): ${hits.join(', ')}`);
   }
+}
+
+// What the app needs to fetch newer pages from the repo and new versions of itself. Only builds
+// made from main switch it on (the workflow sets BT_UPDATES=on there): a build from a branch or a
+// PC keeps the pages it was built with. `pages` lists the pages that can be updated, with the git
+// hash of the copy built in, so the app knows when the repo's copy is different.
+function updateInfo(which, flavor) {
+  const names = which === 'personal' ? flavor.liveFiles.map(f => f.name) : flavor.sitePages;
+  const pages = {};
+  for (const name of names) pages[name] = blobSha(fs.readFileSync(path.join(PAGES, name)));
+  return {
+    enabled: process.env.BT_UPDATES === 'on',
+    repo: REPO_SLUG,
+    branch: 'main',
+    dir: flavor.updateDir,
+    channel: flavor.updateChannel,
+    pages,
+  };
 }
 
 function main() {
@@ -163,6 +192,7 @@ function main() {
     liveFolderDefault: flavor.liveFolderDefault,
     liveFiles: flavor.liveFiles,
     links: flavor.links,
+    updates: updateInfo(which, flavor),
   };
   if (which === 'public') checkNoPrivateData(info);
   fs.writeFileSync(path.join(STAGE, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');

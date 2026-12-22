@@ -1,18 +1,23 @@
 # Builds the Bedrock Toolkit desktop app for Windows, tests the packaged app, and (on main, or
-# when started by hand) publishes the installers as a release of this private repository.
+# when started by hand) publishes the installers as a release of this repository.
 #
 # Two copies are built from the same code:
 #   My Bedrock Toolkit  (personal) your pages with your real portals. Never share it.
 #   Bedrock Toolkit     (public)   the website's pages with sample portals, safe to give to friends.
+#
+# Installed copies keep themselves up to date from this repository:
+#   - pages: each copy fetches the newest pages from main by itself (app/src/page-updates.js), so a
+#     change to the pages alone needs no new release;
+#   - the app: each release carries personal.yml and latest.yml, which installed copies read to
+#     download the new installer and install it when they close (app/src/app-updates.js).
 name: Desktop app
 
 on:
   push:
     branches: [main]
+    # Only changes to the app itself make a new release (page changes reach the app on their own).
     paths:
       - 'app/**'
-      - 'bedrock-toolkit/*.html'
-      - 'website/build_public.py'
       - 'website/assets/**'
       - '.github/workflows/desktop-app.yml'
   pull_request:
@@ -37,6 +42,8 @@ jobs:
     timeout-minutes: 45
     env:
       BT_APP_VERSION: 1.0.${{ github.run_number }}
+      # Builds from main fetch new pages and new versions; branch builds keep what they were built with.
+      BT_UPDATES: ${{ github.ref == 'refs/heads/main' && 'on' || 'off' }}
     defaults:
       run:
         shell: bash
@@ -57,13 +64,19 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Test page updates
+        run: node test/page-updates.js
+
       - name: Build your copy (personal)
         run: |
           node scripts/stage.js personal
           npx electron-builder --config electron-builder.config.js --win --publish never
 
       - name: Test your copy, packaged
-        run: APP_EXE="dist/personal/win-unpacked/My-Bedrock-Toolkit.exe" node test/smoke.js
+        run: |
+          BT_NO_UPDATES=1 APP_EXE="dist/personal/win-unpacked/My-Bedrock-Toolkit.exe" node test/smoke.js
+          APP_EXE="dist/personal/win-unpacked/My-Bedrock-Toolkit.exe" node test/updates-app.js
+          node scripts/check-update-files.js personal
 
       - name: Build the shareable copy (public)
         run: |
@@ -71,10 +84,12 @@ jobs:
           npx electron-builder --config electron-builder.config.js --win --publish never
 
       - name: Test the shareable copy, packaged
-        run: APP_EXE="dist/public/win-unpacked/Bedrock-Toolkit.exe" node test/smoke.js
+        run: |
+          BT_NO_UPDATES=1 APP_EXE="dist/public/win-unpacked/Bedrock-Toolkit.exe" node test/smoke.js
+          APP_EXE="dist/public/win-unpacked/Bedrock-Toolkit.exe" node test/updates-app.js
+          node scripts/check-update-files.js public
 
-      # No upload-artifact step: four builds (~500 MB) go over the free plan's Actions storage for
-      # private repos. Releases hold the files instead, and they don't count against that storage.
+      # No upload-artifact step: four builds are ~500 MB. Releases hold the files instead.
 
       - name: Publish a release
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -89,7 +104,12 @@ jobs:
           - **My-Bedrock-Toolkit-Setup** is your own copy with your real portals. Keep it to yourself.
           - **Bedrock-Toolkit-Setup** is the shareable copy with sample portals.
           - The **-windows.zip** files run without installing: unzip and double-click the .exe.
+          - Installed copies update themselves: new pages come straight from the repo, and new versions of the app install when you close it.
 
           Windows may say it protected your PC because the app isn't signed: click More info, then Run anyway."
-          gh release create "$tag" $pre --target "$GITHUB_SHA" --title "Bedrock Toolkit app ${BT_APP_VERSION}" --notes "$notes" \
-            dist/personal/*.exe dist/personal/*.zip dist/public/*.exe dist/public/*.zip
+          # Made as a draft and published once every file is up, so installed copies never see a
+          # newest release without its personal.yml / latest.yml.
+          gh release create "$tag" $pre --draft --target "$GITHUB_SHA" --title "Bedrock Toolkit app ${BT_APP_VERSION}" --notes "$notes" \
+            dist/personal/*.exe dist/personal/*.zip dist/public/*.exe dist/public/*.zip \
+            dist/personal/personal.yml dist/public/latest.yml
+          gh release edit "$tag" --draft=false
