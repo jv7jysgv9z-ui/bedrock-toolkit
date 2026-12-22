@@ -15,6 +15,19 @@ for(const f of FARMS){
   }
 }
 
+// Java: every build has a Java entry; Java plans pass the same basic checks; Java steps and hints fit them
+for(const f of FARMS){
+  const j=f.java; assert.ok(j&&['same','changed','java','bedrock'].includes(j.s)&&j.why,f.id+': no Java status');
+  assert.ok(!!j.build===(j.s==='java'),f.id+': a Java version needs its own plan, and only then');
+  const v=farmBuild(f,{},true);
+  if(f.kind!=='redstone') for(const h of cellsOf(v,'hopper')) assert.ok(followHopper(v,h),f.id+' (Java) hopper at '+h+' goes nowhere');
+  (j.steps||f.steps).forEach(([t,i])=>{ const y=i<0?v.Y+i:i; assert.ok(y>=0&&y<v.Y,f.id+' Java step layer '+i); });
+  for(const k of Object.keys(j.hints||{})) assert.ok(BLOCKS[k]&&cellsOf(v,k).length,f.id+': Java hint for '+k+' which the plan doesn\'t use');
+  assert.strictEqual(v.names.length,v.Y,f.id+' Java layer names');
+  for(const n of j.notes||[]) assert.ok(!/Bedrock's rules checked/.test(n),f.id+': Java note still says Bedrock\'s rules: '+n.slice(0,60));
+}
+console.log('java entries ok:',FARMS.map(f=>f.id+'='+f.java.s).join(' '));
+
 /* Iron farm */
 {
   const v=L.buildIron(), w=waterFlow(v), P=5, K=0;
@@ -42,6 +55,31 @@ for(const f of FARMS){
   console.log('iron spawn columns on water: worst pillow',(lo*100).toFixed(0)+'%','best',(hi*100).toFixed(0)+'%','elsewhere',Math.max(...cover.map(c=>c.elsewhere)));
   assert.ok(cover.every(c=>c.elsewhere===0),'golems could spawn somewhere other than the water');
   assert.ok(lo>0.5,'too little of the spawn area is platform');
+}
+
+/* Iron farm, Java plan: same kill shaft and platform; golems can only land in the water; the villagers
+   see the zombie through open air; nobody can get out; the sun can't reach the zombie */
+{
+  const v=L.buildIronJava(), w=waterFlow(v), P=5, K=0, B=10;
+  assert.strictEqual(w.falls.length,0,'java iron: water must not pour into the hole');
+  for(const x of [9,10]) for(const z of [9,10]){ assert.strictEqual(at(v,x,K,z).id,'hopper'); assert.strictEqual(at(v,x,K+3,z).id,'lava'); }
+  for(let x=1;x<=18;x++) for(let z=1;z<=18;z++) for(let y=P+1;y<=P+3;y++){ const c=at(v,x,y,z); assert.ok(!c||c.id==='water'||BLOCKS[c.id].marker,'java iron: headroom blocked at '+[x,y,z]); }
+  const beds=cellsOf(v,'bed'); assert.strictEqual(beds.length,6,'java iron: 3 beds');
+  const spawns=L.javaGolemSpawns(v);
+  assert.ok(spawns.every(r=>!r.bad.length),'java iron: a golem could land somewhere other than the water: '+spawns.flatMap(r=>r.bad).slice(0,3).join(' '));
+  const share=Math.min(...spawns.map(r=>r.water/289)); assert.ok(share>0.8,'java iron: too many tries wasted');
+  // line of sight: from villager eyes (standing on a bed) to the zombie's eyes, through air only
+  const [zx,zy,zz]=cellsOf(v,'zombie')[0], ze=[zx+0.5,zy+1.74,zz+0.5]; let rays=0;
+  const clear=(a,b)=>{ for(let i=0;i<=400;i++){ const t=i/400, p=a.map((q,k)=>q+(b[k]-q)*t), c=at(v,Math.floor(p[0]),Math.floor(p[1]),Math.floor(p[2])); if(c&&!BLOCKS[c.id].marker) return false; } return true; };
+  for(const [bx,by,bz] of beds) for(const dx of [0.25,0.5,0.75]) for(const dz of [0.25,0.5,0.75]){ const eye=[bx+dx,by+0.5625+1.62,bz+dz]; assert.ok(clear(eye,ze),'java iron: a villager at '+eye.map(n=>n.toFixed(2))+' can\'t see the zombie'); rays++;
+    assert.ok(Math.hypot(eye[0]-ze[0],eye[2]-ze[2])<8,'java iron: zombie more than 8 blocks away'); assert.ok(Math.abs(eye[2]-ze[2])>2.4,'java iron: zombie close enough to hit a villager'); }
+  // villagers and zombie are shut in: every opening out of their space is at most 1 block tall
+  const room=new Set(); for(const [bx,by,bz] of beds) for(const y of [by+1,by+2]) room.add([bx,y,bz].join());
+  for(const k of room){ const [x,y,z]=k.split(',').map(Number); for(const f of ['n','s','e','w']){ const q=step([x,y,z],f); if(room.has(q.join())) continue; const c=at(v,...q);
+    if(!c||BLOCKS[c.id].marker){ const above=at(v,q[0],q[1]+1,q[2]), below=at(v,q[0],q[1]-1,q[2]); assert.ok(isFull(above)&&(isFull(below)||below&&below.id==='bed'),'java iron: villagers could walk out at '+q); } } }
+  for(const f of ['n','s','e','w']){ const q=step([zx,zy,zz],f); assert.ok(isFull(at(v,...q)),'java iron: zombie cell open at '+q); }
+  assert.ok(at(v,zx,zy+2,zz).id==='solid','java iron: the sun can reach the zombie');
+  console.log('java iron: golems land in water on',Math.round(share*100)+'% of tries or more, none anywhere else;',rays,'sight lines to the zombie clear; villagers and zombie shut in');
 }
 
 /* Mob farm */
@@ -156,20 +194,41 @@ console.log('bone checks ok');
   console.log('fish: water stays in the 1x1 hole under open sky, you stand on the hopper beside it, walls closed, chest opens; books 1 in',odds.join(' / '),'(Luck of the Sea 0 to III)');
 }
 
+/* Fishing hut, Java plan: the pool is still water 2 deep, the middle 3 by 3 is open water, your window
+   looks at it, the book odds on the page match Java's loot table */
+{
+  const v=L.buildFishJava(), w=waterFlow(v), [sx,sy,sz]=cellsOf(v,'stand')[0];
+  assert.strictEqual(w.falls.length,0,'java fish: water pours out');
+  const open=[]; for(let x=0;x<v.X;x++) for(let z=0;z<v.Z;z++) if(at(v,x,1,z)&&at(v,x,1,z).id==='water'&&L.openWater(v,x,1,z)) open.push([x,z]);
+  assert.strictEqual(open.length,9,'java fish: '+open.length+' open-water spots');
+  assert.strictEqual(at(v,sx,sy-1,sz).id,'hopper','java fish: you stand on the hopper');
+  const win=step([sx,sy+1,sz],'n'); assert.ok(!at(v,...win)||BLOCKS[at(v,...win).id].marker,'java fish: no window in front of your face');
+  assert.ok(open.every(([x,z])=>z<sz&&Math.abs(x-sx)<=1&&sz-z>=4&&sz-z<=6),'java fish: the target is not straight ahead, 4 to 6 out');
+  const closed=c=>!!c&&(c.id==='door'||isFull(c));
+  for(const f of ['s','e','w']) for(const y of [sy,sy+1]) assert.ok(closed(at(v,...step([sx,y,sz],f))),'java fish: gap in the walls');
+  assert.ok(closed(at(v,...step([sx,sy,sz],'n'))),'java fish: open below the window');
+  for(const c of cellsOf(v,'chest')){ const a=at(v,c[0],c[1]+1,c[2]); assert.ok(!a||BLOCKS[a.id].marker,'java fish: block on top of the chest'); }
+  assert.ok(L.followHopper(v,[sx,sy-1,sz]),'java fish: the hopper goes nowhere');
+  const odds=[0,1,2,3].map(l=>Math.round(1/L.bookChanceJava(l))), note=FARMS.find(f=>f.id==='fish').java.notes.find(n=>/1 in \d+/.test(n));
+  assert.deepStrictEqual(note.match(/1 in \d+/g).map(s=>+s.slice(5)),odds,'java fish: book odds on the page');
+  console.log('java fish: 7x7 pool 2 deep, 9 open-water spots straight ahead 4 to 6 out, window at your face, walls closed; books 1 in',odds.join(' / '));
+}
+
 /* Flying machine: run the piston and observer model on the plan */
 {
   const sim=require('./flysim.js'), v=L.buildFly(), bl=[];
   for(let x=0;x<v.X;x++) for(let y=0;y<v.Y;y++){ const c=at(v,x,y,0); if(!c||BLOCKS[c.id].marker) continue; bl.push({id:c.id==='spiston'?'piston':c.id,sticky:c.id==='spiston',f:c.f,p:[x,y,0]}); }
   const st=cellsOf(v,'start')[0], obs=bl.find(b=>b.id==='observer'&&k(step(b.p,b.f))===k(st));
   assert.ok(obs,'the start block must sit in front of an observer face');
-  for(const wall of [null,20]){
-    const r=sim.run(bl.concat(wall?[{id:'obsidian',p:[wall,0,0]}]:[]),(W,a)=>a.changed(st),600,[]);
+  for(const java of [false,true]) for(const wall of [null,20]){
+    const drops=[], r=sim.run(bl.concat(wall?[{id:'obsidian',p:[wall,0,0]}]:[]),(W,a)=>a.changed(st),600,[],null,{java,drops});
+    assert.strictEqual(drops.length,0,'a sticky piston dropped its block');
     const parts=[...r.W.values()].filter(b=>b.id!=='head'&&b.id!=='obsidian'), xs=parts.map(b=>b.p[0]);
     assert.strictEqual(parts.length,bl.length,'machine lost blocks');
     assert.ok([3,4].includes(Math.max(...xs)-Math.min(...xs)),'machine came apart');
     if(wall){ assert.strictEqual(Math.max(...xs),wall-1,'should stop against the obsidian'); }
     else assert.ok(Math.min(...xs)>40,'machine should keep going');
-    console.log('fly',wall?'stops at obsidian, front at x='+Math.max(...xs):'keeps going, moved '+(Math.min(...xs)-1)+' blocks in the model');
+    console.log('fly'+(java?' (Java rules)':''),wall?'stops at obsidian, front at x='+Math.max(...xs):'keeps going, moved '+(Math.min(...xs)-1)+' blocks in the model');
   }
 }
 console.log('machine checks ok');
@@ -184,8 +243,11 @@ let fails=0; const ok=(c,m)=>{ if(!c){ fails++; console.log('FAIL',m); } };
 
 // fill every empty cell below `belowY` with ground, so a check also covers digging only what the plan shows
 function fillGround(v,belowY){ const w={X:v.X,Y:v.Y,Z:v.Z,c:v.c.slice(),names:v.names}; for(let y=0;y<belowY;y++) for(let z=0;z<v.Z;z++) for(let x=0;x<v.X;x++){ const i=(y*v.Z+z)*v.X+x; if(!w.c[i]) w.c[i]={id:'solid'}; } return w; }
-const variants=[['plain',{}],['dustAll',{dustAll:true}],['bulb/crafter conduct',{cond:['bulb','crafter']}],['both',{dustAll:true,cond:['bulb','crafter']}]];
-function eachVariant(v0,groundY,fn){ for(const ground of groundY?[false,true]:[false]) for(const [name,opts] of variants){ const tag=name+(ground?' +ground':''); try{ fn(R.create(ground?fillGround(v0,groundY):v0,opts),tag); }catch(e){ ok(false,tag+': '+e.message); } } }
+const BEDROCK=[['plain',{}],['dustAll',{dustAll:true}],['bulb/crafter conduct',{cond:['bulb','crafter']}],['both',{dustAll:true,cond:['bulb','crafter']}]];
+// Java pass: the same checks with Java's redstone rules. Java dust has clear shape rules, so no dustAll.
+const JAVA_V=[['java',{java:true,settle:25}],['java, bulb/crafter conduct',{java:true,settle:25,cond:['bulb','crafter']}]];
+let variants=BEDROCK, qcUsed=false;
+function eachVariant(v0,groundY,fn){ for(const ground of groundY?[false,true]:[false]) for(const [name,opts] of variants){ const tag=name+(ground?' +ground':''); try{ const S=R.create(ground?fillGround(v0,groundY):v0,opts); fn(S,tag); if(S.qc) qcUsed=true; }catch(e){ ok(false,tag+': '+e.message); } } }
 
 // every placed part has something to stand on or hang from
 function supports(v,name){
@@ -314,7 +376,7 @@ function lock(){
   });
 }
 function hatch(){
-  const v0=B.buildHatch(); supports(v0,'hatch');
+  const v0=B.buildHatch({java:variants!==BEDROCK}); supports(v0,'hatch');
   eachVariant(v0,5,(S,tag)=>{
     const P=(x,y,z)=>[x+3,y+5,z+1];
     const closed=()=>[1,2,3].every(x=>R.idAt(S,P(x,0,2))==='doorblock'), open=()=>[1,2,3].every(x=>!R.idAt(S,P(x,0,2))&&R.idAt(S,P(x,0,1))==='doorblock');
@@ -395,7 +457,7 @@ function railgun(){
   for(const long of [true,false]){
     const v0=B.buildRailgun({long}), name='railgun '+(long?'long':'short'), disp=L.cellsOf(v0,'dispenser'); supports(v0,name);
     ok(disp.length===(long?11:7),name+': '+disp.length+' dispensers');
-    for(const [tag,opts] of [['plain',{}],['dustAll',{dustAll:true}],['dispensers conduct',{cond:['dispenser']}],['both',{dustAll:true,cond:['dispenser']}]]){
+    for(const [tag,opts] of variants===BEDROCK?[['plain',{}],['dustAll',{dustAll:true}],['dispensers conduct',{cond:['dispenser']}],['both',{dustAll:true,cond:['dispenser']}]]:[['java',{java:true,settle:4}],['java, dispensers conduct',{java:true,settle:4,cond:['dispenser']}]]){
       const S=R.create(v0,opts), first=new Map(), shot=K(v0.cannon.shot);
       R.run(S,5); ok(!S.P.act.size,name+' '+tag+': something is powered before the button');
       R.press(S,v0.cannon.button);
@@ -409,8 +471,23 @@ function railgun(){
   }
 }
 const K=p=>p.join(',');
-door2(); jeb(); door3(); vault(); lock(); hatch(); sorter(); crafter(); chain(); filterCrafter(); railgun();
+const CHECKS={door2,jeb,door3,vault,lock,hatch,sorter,autocraft:crafter,chain,filtercraft:filterCrafter,railgun};
+for(const fn of Object.values(CHECKS)) fn();
 assert.strictEqual(fails,0,fails+' redstone checks failed');
+// Java pass: which builds also work under Java's rules, and did any lean on quasi-connectivity?
+{
+  const quiet=console.log, res={}; variants=JAVA_V;
+  for(const [id,fn] of Object.entries(CHECKS)){ fails=0; qcUsed=false; const msgs=[]; console.log=(...a)=>msgs.push(a.join(' ')); try{ fn(); }finally{ console.log=quiet; }
+    res[id]={ok:!fails,qc:qcUsed,why:msgs.filter(m=>m.startsWith('FAIL')).slice(0,3)}; }
+  if(res.jeb){ res.halfjeb=res.jeb; } // jeb() checks both Jeb doors
+  const st=id=>(FARMS.find(f=>f.id===id).java||{}).s;
+  console.log('java redstone model:',Object.entries(res).map(([id,r])=>id+(r.ok?' ok':' fails, marked '+st(id))+(r.qc?' (quasi-connectivity fired)':'')).join(', '));
+  for(const [id,r] of Object.entries(res)) if(!r.ok) console.log('  '+id+' in Java: '+r.why.join(' | ').replace(/FAIL /g,''));
+  for(const f of FARMS.filter(f=>f.java)){ const r=res[f.id]; if(!r) continue;
+    if(f.java.s==='same') assert.ok(r.ok,f.id+' is marked as working in Java but fails the Java redstone model: '+r.why.join(' | '));
+    if(!r.ok) assert.ok(f.java.s!=='same',f.id+' fails the Java model'); }
+  variants=BEDROCK; fails=0;
+}
 console.log('redstone checks ok: door, Jeb doors (2x2, 1x2), 3x3 piston door and vault door (built with the bulb lit, 7 presses), code lock (16 lever settings), hatch, sorter, auto-crafter, crafter chain (gold, bones), filtered crafter, railgun (long, short), all rule variants');
 }
 
@@ -518,6 +595,18 @@ console.log('bore checks ok');
     assert.ok(f.rate.includes(big?'21 TNT':'(9 with'),'rod: rate text');
     assert.strictEqual(spots.length,big?21:9);
   }
+  // Java: same row, Java's names (fishing_bobber, distance=..64)
+  { const JENT=new Set(['tnt','fishing_bobber']);
+    const jsel=t=>{ const m=/^@[aesrp](\[(.*)\])?$/.exec(t); if(!m) return false; if(!m[2]) return true;
+      return m[2].split(',').every(kv=>{ const [k,val]=kv.split('='); if(!['type','tag','distance','name'].includes(k)||!val) return false; if(k==='type') return JENT.has(val.replace(/^!/,'')); if(k==='distance') return /^\.\.\d+$/.test(val); return /^!?[a-z_]+$/.test(val); }); };
+    const jcmd=tk=>{ const [h,...r]=tk;
+      if(h==='tag') return r.length===3&&jsel(r[0])&&['add','remove'].includes(r[1]);
+      if(h==='summon') return r.length===4&&JENT.has(r[0])&&r.slice(1).every(coord);
+      if(h!=='execute') return false;
+      let i=0; while(i<r.length){ const s=r[i]; if(s==='as'||s==='at'){ if(!jsel(r[i+1])) return false; i+=2; } else if(s==='unless'||s==='if'){ if(r[i+1]!=='block'||!r.slice(i+2,i+5).every(coord)) return false; i+=6; } else if(s==='run') return jcmd(r.slice(i+1)); else return false; } return false; };
+    for(const big of [true,false]){ const v=L.farmBuild(f,{big},true), row=[]; for(let x=0;x<v.X;x++){ const c=at(v,x,0,0); if(c&&c.cmd) row.push(c); }
+      assert.strictEqual(row.length,L.rodCommands(big).length,'rod java: row length');
+      row.forEach(c=>{ assert.ok(jcmd(c.cmd.split(' ')),'rod java: bad command '+c.cmd); assert.ok(!/fishing_hook|r=64/.test(c.cmd),'rod java: Bedrock name in '+c.cmd); }); } }
   // how long a TNT summoned ROD_HEIGHT up takes to land, against its 4 second fuse
   const T=require('./tntsim.js'), v=L.vol(1,1,1), r=T.fire(v,L,[],{p:[5.5,1+L.ROD_HEIGHT,0.5],at:0},{});
   assert.ok(r.firstGround<T.FUSE-20,'rod: TNT still falling when it blows ('+r.firstGround+' ticks)');

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /*
- * Starts the desktop app and checks that it really works: every page loads with no script
- * errors, the fonts come from inside the app (no internet needed), links between pages and to
+ * Starts the desktop app and checks that it really works: the Bedrock / Java start screen and
+ * Edition menu set the toolkit up for the right game, every page loads with no script errors, the fonts come from inside the app (no internet needed), links between pages and to
  * websites go to the right place, downloads and behavior packs are handled, the theme reaches
  * the window frame, saved data survives a restart, and (personal copy) a newer page in
- * Downloads is picked up. The public copy is also checked for private coordinates.
+ * Downloads is picked up. Java data packs go into the picked world's datapacks folder. The public copy is also checked for private coordinates.
  *
  *   node test/smoke.js                       # runs the staged copy with the local Electron
  *   APP_EXE=path/to/app.exe node test/smoke.js   # runs a packaged app instead
@@ -28,8 +28,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-app-test-'));
 const userData = path.join(tmp, 'user-data');
 const downloads = path.join(tmp, 'downloads');
 const saves = path.join(tmp, 'saves');
+const world = path.join(tmp, 'minecraft', 'saves', 'Test World'); // a pretend Java world
 fs.mkdirSync(downloads);
 fs.mkdirSync(saves);
+fs.mkdirSync(world, { recursive: true });
+fs.writeFileSync(path.join(world, 'level.dat'), '');
 
 let failures = 0;
 function check(ok, what, extra) {
@@ -39,7 +42,7 @@ function check(ok, what, extra) {
 
 async function launch() {
   const opts = {
-    env: { ...process.env, BT_USER_DATA: userData, BT_DOWNLOADS: downloads, BT_TEST_SAVE_DIR: saves },
+    env: { ...process.env, BT_USER_DATA: userData, BT_DOWNLOADS: downloads, BT_TEST_SAVE_DIR: saves, BT_MC_SAVES: path.dirname(world) },
     timeout: 60000,
   };
   if (process.env.APP_EXE) opts.executablePath = process.env.APP_EXE;
@@ -47,12 +50,14 @@ async function launch() {
   if (process.platform === 'linux') (opts.args = opts.args || []).push('--no-sandbox', '--disable-gpu');
   const app = await electron.launch(opts);
   // Record what the app would hand to the PC instead of really opening browsers or Minecraft.
-  await app.evaluate(({ shell, dialog }) => {
+  await app.evaluate(({ shell, dialog }, worldDir) => {
     global.__opened = [];
     shell.openExternal = async u => { global.__opened.push(['external', u]); };
     shell.openPath = async p => { global.__opened.push(['path', p]); return ''; };
-    dialog.showMessageBoxSync = () => 0; // "Open in Minecraft"
-  });
+    dialog.showMessageBoxSync = () => 0; // "Open in Minecraft" / "Pick a world…"
+    dialog.showMessageBox = async () => ({ response: 0 });
+    dialog.showOpenDialogSync = () => [worldDir]; // the world picked for a data pack
+  }, world);
   return app;
 }
 
@@ -62,6 +67,31 @@ function watch(page, label, errors, requests) {
   page.on('request', r => requests.push(r.url()));
   page.on('response', r => { if (r.status() >= 400) errors.push(`${label}: ${r.status()} for ${r.url()}`); });
 }
+
+// Polls the page, riding out reloads (switching edition reloads the toolkit).
+async function waitPage(page, fn, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { if (await page.evaluate(fn)) return true; } catch (e) { /* reloading */ }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return false;
+}
+function readSettings() {
+  try { return JSON.parse(fs.readFileSync(path.join(userData, 'app-settings.json'), 'utf8')); } catch (e) { return {}; }
+}
+async function waitSettings(test, timeout = 5000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (test(readSettings())) return true; await new Promise(r => setTimeout(r, 100)); }
+  return false;
+}
+async function clickEdition(app, label) {
+  await app.evaluate(({ Menu }, l) => Menu.getApplicationMenu().items.find(i => i.label === 'Edition').submenu.items.find(i => i.label === l).click(), label);
+}
+async function menuChecked(app, label) {
+  return app.evaluate(({ Menu }, l) => Menu.getApplicationMenu().items.find(i => i.label === 'Edition').submenu.items.find(i => i.label === l).checked, label);
+}
+const pageEdition = () => document.documentElement.getAttribute('data-edition');
 
 async function windowFor(app, name, timeout = 15000) {
   const want = encodeURI(name);
@@ -85,6 +115,23 @@ async function main() {
   const page = await app.firstWindow();
   watch(page, 'toolkit', errors, requests);
   await page.waitForLoadState('load');
+
+  // First start: the edition start screen, then the toolkit set up for the pick.
+  await page.waitForSelector('#pickJava');
+  check(page.url().includes('edition.html'), 'first start shows the Bedrock / Java start screen', page.url());
+  await page.click('#pickJava');
+  await page.waitForSelector('#tab-portal');
+  check(await page.evaluate(pageEdition) === 'java', 'picking Java opens the toolkit in Java mode');
+  check(!/edition=/.test(page.url()), 'the pick is taken off the address', page.url());
+  check(await waitSettings(s => s.edition === 'java'), 'the app remembers Java');
+  check(await menuChecked(app, 'Java Edition'), 'Edition menu shows Java');
+  check((await page.evaluate(() => document.querySelector('.eyebrow').innerText)).toLowerCase().includes('java'), 'toolkit header says Java Edition');
+
+  // Edition menu: back to Bedrock (the page saves it and reloads).
+  await clickEdition(app, 'Bedrock Edition');
+  check(await waitPage(page, () => document.documentElement.getAttribute('data-edition') === 'bedrock' && !!document.getElementById('tab-portal')),
+    'Edition menu switches the toolkit to Bedrock');
+  check(await waitSettings(s => s.edition === 'bedrock'), 'the app remembers Bedrock');
   await page.waitForSelector('#tab-portal');
   console.log(`${INFO.productName} ${INFO.version} (${INFO.flavor}) at ${page.url()}`);
 
@@ -159,6 +206,25 @@ async function main() {
   await page.waitForTimeout(500);
   const opened = await app.evaluate(() => global.__opened);
   check(opened.some(([k, p]) => k === 'path' && p.endsWith('.mcpack')), 'behavior pack is opened in Minecraft');
+
+  // Java data pack: goes into the picked world's datapacks folder.
+  await clickEdition(app, 'Java Edition');
+  check(await waitPage(page, () => document.documentElement.getAttribute('data-edition') === 'java' && typeof downloadPack === 'function'), 'Edition menu switches to Java');
+  await page.evaluate(() => downloadPack('apptest', 'App test', ['say Java app test']));
+  const dpDir = path.join(world, 'datapacks');
+  let dp = null;
+  for (let i = 0; i < 50 && !dp; i++) {
+    await page.waitForTimeout(200);
+    dp = fs.existsSync(dpDir) && fs.readdirSync(dpDir).find(f => f.endsWith('-datapack.zip'));
+  }
+  check(!!dp, 'Java data pack goes into the world\'s datapacks folder', dp || 'none');
+  if (dp) {
+    const zip = fs.readFileSync(path.join(dpDir, dp)).toString('latin1');
+    check(zip.includes('pack.mcmeta') && zip.includes('data/toolkit/function/apptest.mcfunction'), 'data pack has pack.mcmeta and the function');
+  }
+  check(!fs.readdirSync(downloads).some(f => f.endsWith('-datapack.zip')), 'data pack is not also dropped in Downloads');
+  await clickEdition(app, 'Bedrock Edition');
+  await waitPage(page, () => document.documentElement.getAttribute('data-edition') === 'bedrock' && !!document.getElementById('tab-portal'));
 
   // Link to Farm Schematics opens it inside the app.
   await page.click('#tab-farms');
@@ -237,12 +303,22 @@ async function main() {
   // Odd paths stay inside the app's pages folder.
   const nf = await page.evaluate(async () => [(await fetch('/../../package.json')).status, (await fetch('/%2e%2e/build-info.json')).status]);
   check(nf.every(s => s === 404), 'paths outside the pages folder are refused', nf.join(', '));
+
+  // Ask at every start: the next start shows the start screen again, with the last pick marked.
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find(i => i.label === 'Edition').submenu.items.find(i => i.label.startsWith('Ask which edition')).click());
+  check(await waitSettings(s => s.askEdition === true), 'Edition > Ask which edition at start is saved');
   await app.close();
 
   // Restart: data and window state kept.
   app = await launch();
   const p2 = await app.firstWindow();
   await p2.waitForLoadState('load');
+  await p2.waitForSelector('#pickBedrock');
+  check(await p2.evaluate(() => document.getElementById('askAgain').checked && !!document.querySelector('#pickBedrock .tag')),
+    'start screen comes back when asked, with Bedrock marked as last used');
+  await p2.click('#pickBedrock');
+  await p2.waitForSelector('#tab-portal');
+  check(await p2.evaluate(pageEdition) === 'bedrock', 'picking Bedrock opens the toolkit in Bedrock mode');
   const kept = await p2.evaluate(() => localStorage.getItem('bt.apptest'));
   check(kept === JSON.stringify({ saved: 42 }), 'saved data survives a restart');
   const settings = JSON.parse(fs.readFileSync(path.join(userData, 'app-settings.json'), 'utf8'));
