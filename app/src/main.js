@@ -14,6 +14,9 @@ const {
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { Notification } = require('electron');
+const { PageUpdates } = require('./page-updates');
+const { startAppUpdates } = require('./app-updates');
 
 const SCHEME = 'bt';
 const HOST = 'toolkit';
@@ -60,13 +63,23 @@ function saveSettings() {
 
 /* ---------- where each page comes from ---------- */
 
-// 'auto'    use a page from the folder (Downloads unless another was picked) when it is newer than this build
+// 'auto'    the newest pages: the repo's copy on GitHub when it differs from this build's (see
+//           page-updates.js), otherwise a copy in the folder (Downloads unless another was
+//           picked) when it is newer than this build
 // 'builtin' always use the pages built into the app
 // 'folder'  always use the picked folder's copy when it has one
+const UPDATES = INFO.updates || {};
+// Builds made from main get updates; tests and branch builds keep their own pages. BT_NO_UPDATES stops them,
+// BT_UPDATES=on turns them on in any build (tests, trying it out).
+const updatesOn = () => (!!UPDATES.enabled || process.env.BT_UPDATES === 'on') && !process.env.BT_NO_UPDATES;
+let pageUpdates = null; // set up once the app is ready (it needs the user data folder)
+let appUpdates = null;
+
 function pageSource() {
-  if (!INFO.liveFiles.length) return 'builtin';
-  return ['auto', 'builtin', 'folder'].includes(settings.pageSource) ? settings.pageSource
-    : (INFO.liveFolderDefault ? 'auto' : 'builtin');
+  if (!INFO.liveFiles.length && !updatesOn()) return 'builtin';
+  const modes = INFO.liveFiles.length ? ['auto', 'builtin', 'folder'] : ['auto', 'builtin'];
+  return modes.includes(settings.pageSource) ? settings.pageSource
+    : (INFO.liveFolderDefault || updatesOn() ? 'auto' : 'builtin');
 }
 function liveFolder() {
   return settings.liveFolder && fs.existsSync(settings.liveFolder) ? settings.liveFolder : app.getPath('downloads');
@@ -74,6 +87,18 @@ function liveFolder() {
 
 // Returns the outside copy of a page to use instead of the built-in one, or null.
 function livePage(rel) {
+  return repoPage(rel) || folderPage(rel);
+}
+
+// The repo's newer copy of a page (downloaded by page-updates.js), or null.
+function repoPage(rel) {
+  if (!pageUpdates || pageSource() !== 'auto') return null;
+  const cur = pageUpdates.current(rel);
+  return cur ? { file: cur.file, mtime: cur.mtime, from: 'repo' } : null;
+}
+
+// A copy of the page in the folder (Downloads unless another was picked), or null.
+function folderPage(rel) {
   const entry = INFO.liveFiles.find(f => f.name === rel);
   const mode = pageSource();
   if (!entry || mode === 'builtin') return null;
@@ -88,18 +113,168 @@ function livePage(rel) {
     const n = fs.readSync(fd, head, 0, head.length, 0);
     fs.closeSync(fd);
     if (!head.toString('utf8', 0, n).includes(`<title>${entry.title}</title>`)) return null;
-    return { file, mtime: st.mtime };
+    return { file, mtime: st.mtime, from: 'folder' };
   } catch (e) {
     return null;
   }
 }
 
 function describeSources() {
-  const lines = INFO.liveFiles.map(f => {
-    const live = livePage(f.name);
-    return live ? `${f.name}: from ${path.dirname(live.file)} (${live.mtime.toLocaleString()})` : `${f.name}: built in`;
+  const lines = [...new Set(Object.values(INFO.pages))].map(name => {
+    const live = livePage(name);
+    if (!live) return `${name}: built in`;
+    return live.from === 'repo'
+      ? `${name}: newer copy from GitHub (${live.mtime.toLocaleString()})`
+      : `${name}: from ${path.dirname(live.file)} (${live.mtime.toLocaleString()})`;
   });
-  return lines.length ? lines.join('\n') : 'All pages are built in.';
+  if (pageUpdates && pageSource() === 'auto') {
+    const s = pageUpdates.summary();
+    lines.push('', s.checkedAt ? `Last checked GitHub for new pages: ${s.checkedAt.toLocaleString()}.` : 'Hasn\'t reached GitHub for new pages yet.');
+    if (s.error) lines.push(`The last check didn't work: ${s.error}`);
+  } else if (updatesOn()) {
+    lines.push('', 'Page updates from GitHub are off (File > Page updates).');
+  }
+  return lines.join('\n');
+}
+
+/* ---------- updates from the repo ---------- */
+
+function log(msg) {
+  try {
+    const f = path.join(app.getPath('userData'), 'updates.log');
+    try { if (fs.statSync(f).size > 256 * 1024) fs.renameSync(f, f + '.old'); } catch (e) { /* no log yet */ }
+    fs.appendFileSync(f, `${new Date().toISOString()} ${msg}\n`);
+  } catch (e) { /* not worth bothering anyone about */ }
+}
+
+function notify(title, body, onClick) {
+  try {
+    if (!Notification.isSupported()) return;
+    const n = new Notification({ title, body, icon: path.join(PAGES, 'app-icon.png') });
+    if (onClick) n.on('click', onClick);
+    n.show();
+  } catch (e) { /* no notifications on this PC */ }
+}
+
+// Windows someone has clicked or typed in. Those aren't reloaded under them when new pages arrive.
+const touched = new Set();
+
+function startUpdates() {
+  if (!updatesOn()) return;
+  if (UPDATES.pages && UPDATES.repo) {
+    pageUpdates = new PageUpdates({
+      repo: UPDATES.repo,
+      branch: UPDATES.branch,
+      dir: UPDATES.dir,
+      builtin: UPDATES.pages,
+      builtAt: BUILT_AT,
+      folder: path.join(app.getPath('userData'), 'page-updates'),
+      fetch: (u, init) => net.fetch(u, init),
+      api: process.env.BT_UPDATE_API, // tests only
+      log,
+    });
+    checkPages();
+    setInterval(checkPages, 3 * 3600 * 1000);
+  }
+  appUpdates = startAppUpdates({ channel: UPDATES.channel || 'latest', log, onState: appUpdateChanged });
+}
+
+async function checkPages() {
+  if (!pageUpdates || pageSource() !== 'auto') return null;
+  const result = await pageUpdates.check();
+  if (result.changed.length) pagesChanged(result.changed);
+  if (result.ok) mirrorToFolder();
+  return result;
+}
+
+// New pages are in: windows nobody has used yet just reload; the rest get a note.
+function pagesChanged(names) {
+  buildMenu();
+  const waiting = [];
+  for (const w of BrowserWindow.getAllWindows()) {
+    const c = w.webContents;
+    const page = pageOf(c.getURL());
+    log(`new pages (${names.join(', ')}): window on ${page || 'nothing yet'}${touched.has(c.id) ? ', in use' : ''}${c.isLoading() ? ', loading' : ''}`);
+    if (page && !names.includes(page)) continue;
+    if (touched.has(c.id)) {
+      if (page) waiting.push(w);
+    } else if (!page || c.isLoading()) {
+      // Still opening (maybe with the old copy): look again once it's done.
+      c.once('did-finish-load', () => {
+        if (!touched.has(c.id) && names.includes(pageOf(c.getURL()))) c.reload();
+      });
+    } else {
+      c.reload();
+    }
+  }
+  if (waiting.length) {
+    notify('New toolkit pages are ready', 'Press F5 (or click here) to load them.',
+      () => waiting.forEach(w => { if (!w.isDestroyed()) w.webContents.reload(); }));
+  }
+}
+
+// Your copy also keeps the toolkit pages already in Downloads (or the picked folder) the same as the
+// repo, for opening them in a browser. Only files that are really those pages get replaced.
+function mirrorToFolder() {
+  if (!INFO.liveFiles.length || pageSource() !== 'auto' || settings.mirrorPages === false) return;
+  for (const entry of INFO.liveFiles) {
+    const cur = pageUpdates.current(entry.name);
+    const source = cur ? cur.file
+      : (pageUpdates.state.listing[entry.name] === UPDATES.pages[entry.name] ? path.join(PAGES, entry.name) : null);
+    if (!source) continue;
+    const target = path.join(liveFolder(), entry.name);
+    try {
+      const old = fs.readFileSync(target);
+      if (!old.subarray(0, 8192).toString('utf8').includes(`<title>${entry.title}</title>`)) continue;
+      const fresh = fs.readFileSync(source);
+      if (old.equals(fresh)) continue;
+      fs.writeFileSync(target + '.updating', fresh);
+      fs.renameSync(target + '.updating', target);
+      log(`brought ${target} up to date`);
+    } catch (e) { /* not there, or open somewhere: leave it */ }
+  }
+}
+
+function appUpdateChanged(s) {
+  buildMenu();
+  if (s.status === 'ready') {
+    notify(`${INFO.productName} ${s.version} is ready`, 'It installs when you close the app. Click here to restart now.',
+      () => appUpdates.installNow());
+  } else if (s.status === 'available' && !s.installed && s.version !== settings.toldAboutVersion) {
+    settings.toldAboutVersion = s.version;
+    saveSettings();
+    notify(`${INFO.productName} ${s.version} is out`, 'Click here to download it.', () => shell.openExternal(INFO.links.updates));
+  }
+}
+
+async function checkForUpdatesNow() {
+  const win = BrowserWindow.getFocusedWindow() || mainWindow || undefined;
+  const [pages, own] = await Promise.all([checkPages(), appUpdates ? appUpdates.check() : null]);
+  const lines = [];
+  if (pages) {
+    lines.push(!pages.ok ? `Couldn't reach GitHub for new pages (${pages.error}).`
+      : pages.changed.length ? `New pages loaded: ${pages.changed.join(', ')}.` : 'The pages are the newest ones.');
+  } else if (pageUpdates) {
+    lines.push('Page updates are off (File > Page updates).');
+  }
+  if (own && own.status !== 'off') {
+    lines.push({
+      none: `${INFO.productName} ${INFO.version} is the newest version.`,
+      checking: 'Still checking for a new version of the app.',
+      downloading: `Downloading ${INFO.productName} ${own.version}. It installs when you close the app.`,
+      ready: `${INFO.productName} ${own.version} is ready. It installs when you close the app (or Help > Restart to update).`,
+      available: `${INFO.productName} ${own.version} is out: Help > Get the newest version.`,
+      error: `Couldn't check for a new version of the app (${own.error}).`,
+    }[own.status] || '');
+  }
+  dialog.showMessageBox(win, {
+    type: 'info',
+    title: 'Updates',
+    message: 'Updates',
+    detail: lines.filter(Boolean).join('\n\n') || 'Updates come from GitHub in the copies of the app published there.',
+    buttons: ['OK'],
+    noLink: true,
+  });
 }
 
 /* ---------- serving the pages ---------- */
@@ -126,6 +301,7 @@ async function handleRequest(request) {
   let rel;
   try { rel = decodeURIComponent(url.pathname).replace(/^\/+/, ''); } catch (e) { return notFound(url.pathname); }
   if (rel === '' || rel.endsWith('/')) rel += INFO.pages.start; // the website's "./" home links
+  rel = withExtension(rel);
   const builtin = path.resolve(PAGES, rel);
   if (!builtin.startsWith(PAGES + path.sep)) return notFound(rel);
   const live = livePage(rel);
@@ -137,6 +313,13 @@ async function handleRequest(request) {
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
   }
   return net.fetch(pathToFileURL(file).toString());
+}
+
+// The website's short links ("farms" for farms.html), which the public pages from the repo use.
+function withExtension(rel) {
+  if (path.extname(rel) || !/^[\w .()-]+$/.test(rel)) return rel;
+  const html = rel + '.html';
+  return (UPDATES.pages && html in UPDATES.pages) || fs.existsSync(path.join(PAGES, html)) ? html : rel;
 }
 
 function pageUrl(name, hash) {
@@ -224,7 +407,7 @@ function pageOf(url) {
   try {
     if (!isInternal(url)) return null;
     const rel = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '');
-    return rel === '' || rel.endsWith('/') ? rel + INFO.pages.start : rel;
+    return rel === '' || rel.endsWith('/') ? rel + INFO.pages.start : withExtension(rel);
   } catch (e) { return null; }
 }
 function windowShowing(name) {
@@ -288,6 +471,11 @@ function wireContents(contents) {
     if (!isInternal(url)) { event.preventDefault(); openOutside(url); }
   });
   contents.on('will-attach-webview', event => event.preventDefault());
+  const id = contents.id;
+  contents.on('input-event', (event, input) => {
+    if (!/^mouse(Move|Enter|Leave)$/.test(input.type)) touched.add(id);
+  });
+  contents.once('destroyed', () => touched.delete(id));
   contents.on('zoom-changed', (event, direction) => setZoom(contents.getZoomLevel() + (direction === 'in' ? 0.5 : -0.5)));
   contents.on('did-finish-load', () => {
     if (typeof settings.zoom === 'number') contents.setZoomLevel(settings.zoom);
@@ -406,6 +594,7 @@ function setPageSource(mode) {
   settings.pageSource = mode;
   saveSettings();
   reloadAll();
+  if (mode === 'auto') checkPages();
 }
 
 function reloadAll() {
@@ -440,17 +629,28 @@ function buildMenu() {
     { label: 'Back up everything…', click: () => clickInToolkit('#bkAll') },
     { label: 'Restore a backup…', click: () => clickInToolkit('#bkLoad') },
   ];
-  if (INFO.liveFiles.length) {
-    fileMenu.push({ type: 'separator' }, {
-      label: 'Page updates',
-      submenu: [
-        { label: 'Use the newest copy (built in or in Downloads)', type: 'radio', checked: mode === 'auto', click: () => setPageSource('auto') },
-        { label: 'Only use the pages built into the app', type: 'radio', checked: mode === 'builtin', click: () => setPageSource('builtin') },
-        { label: 'Always use the pages in a folder…', type: 'radio', checked: mode === 'folder', click: chooseFolder },
-        { type: 'separator' },
-        { label: 'Which pages am I using?', click: showAbout },
-      ],
-    });
+  if (INFO.liveFiles.length || updatesOn()) {
+    const folder = INFO.liveFiles.length > 0;
+    const newest = !updatesOn() ? 'Use the newest copy (built in or in Downloads)'
+      : folder ? 'Use the newest pages (from GitHub, or newer ones in Downloads)' : 'Use the newest pages from GitHub';
+    const submenu = [
+      { label: newest, type: 'radio', checked: mode === 'auto', click: () => setPageSource('auto') },
+      { label: 'Only use the pages built into the app', type: 'radio', checked: mode === 'builtin', click: () => setPageSource('builtin') },
+    ];
+    if (folder) submenu.push({ label: 'Always use the pages in a folder…', type: 'radio', checked: mode === 'folder', click: chooseFolder });
+    if (folder && updatesOn()) {
+      submenu.push({ type: 'separator' }, {
+        label: 'Keep the toolkit pages in Downloads up to date',
+        type: 'checkbox',
+        checked: settings.mirrorPages !== false,
+        enabled: mode === 'auto',
+        click: item => { settings.mirrorPages = item.checked; saveSettings(); if (item.checked) checkPages(); },
+      });
+    }
+    submenu.push({ type: 'separator' });
+    if (updatesOn()) submenu.push({ label: 'Check for new pages now', enabled: mode === 'auto', click: checkForUpdatesNow });
+    submenu.push({ label: 'Which pages am I using?', click: showAbout });
+    fileMenu.push({ type: 'separator' }, { label: 'Page updates', submenu });
   }
   fileMenu.push({ type: 'separator' }, { role: 'close', label: 'Close window' }, { role: 'quit', label: 'Exit' });
 
@@ -489,6 +689,9 @@ function buildMenu() {
       submenu: [
         { label: 'Bedrock Toolkit website', click: () => shell.openExternal(INFO.links.website) },
         { label: 'Get the newest version', click: () => shell.openExternal(INFO.links.updates) },
+        ...(updatesOn() ? [{ label: 'Check for updates', click: checkForUpdatesNow }] : []),
+        ...(appUpdates && appUpdates.state.status === 'ready'
+          ? [{ label: `Restart to update to ${appUpdates.state.version}`, click: () => appUpdates.installNow() }] : []),
         { type: 'separator' },
         { label: `About ${INFO.productName}`, click: showAbout },
       ],
@@ -541,6 +744,7 @@ if (!app.requestSingleInstanceLock()) {
     const ses = session.defaultSession;
     ses.setSpellCheckerEnabled(false); // also stops Chromium fetching dictionaries
     wireDownloads(ses);
+    startUpdates(); // new pages from the repo, new versions of the app from its releases
     ses.setPermissionRequestHandler((contents, permission, callback) => {
       callback(['clipboard-sanitized-write', 'clipboard-read', 'fullscreen', 'fileSystem'].includes(permission)
         && !!contents && isInternal(contents.getURL()));

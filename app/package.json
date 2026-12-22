@@ -5,6 +5,9 @@
   "description": "Bedrock Toolkit as a desktop app: the toolkit, Farm Schematics and World Viewer in one window, offline.",
   "main": "src/main.js",
   "license": "UNLICENSED",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
@@ -17,6 +20,7 @@
     "start:public": "node scripts/stage.js public && electron .",
     "dist:personal": "node scripts/stage.js personal && electron-builder --config electron-builder.config.js --win",
     "dist:public": "node scripts/stage.js public && electron-builder --config electron-builder.config.js --win",
-    "test": "node test/smoke.js"
+    "test": "node test/smoke.js",
+    "test:updates": "node test/page-updates.js && node test/updates-app.js"
   }
 }

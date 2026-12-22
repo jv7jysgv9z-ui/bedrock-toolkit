@@ -15,7 +15,8 @@ module.exports = {
   productName: info.productName,
   executableName: info.artifactBase,
   copyright: 'Fan-made. Not an official Minecraft product.',
-  extraMetadata: { version: info.version, productName: info.productName },
+  // Each copy gets its own package name, so their update downloads (%LOCALAPPDATA%\<name>-updater) never mix.
+  extraMetadata: { version: info.version, productName: info.productName, name: info.artifactBase.toLowerCase() },
   directories: { output: path.join('dist', info.flavor), buildResources: 'build-resources' },
   files: ['package.json', 'src/**/*', 'stage/pages/**/*', 'stage/build-info.json'],
   asar: true,
@@ -37,5 +38,12 @@ module.exports = {
     artifactName: `${info.artifactBase}-Setup-${info.version}.\${ext}`,
   },
   linux: { target: ['dir'], icon: 'stage/icon.png', category: 'Game' },
-  publish: null,
+  // For the app's own updates (src/app-updates.js): the build writes personal.yml or latest.yml next
+  // to the installer and app-update.yml into the app. The workflow puts the .yml in the release;
+  // the installed app reads it from the newest release.
+  publish: info.updates && info.updates.channel ? [{
+    provider: 'generic',
+    url: `https://github.com/${info.updates.repo}/releases/latest/download`,
+    channel: info.updates.channel,
+  }] : null,
 };

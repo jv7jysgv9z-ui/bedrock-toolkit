@@ -1,0 +1,120 @@
+# Keeps the public website in step with this repository.
+#
+# On every push to main that changes the pages or the site build:
+#   1. builds the public site from the toolkit pages (website/build_public.py swaps the real
+#      portals for samples and stops if anything private is left);
+#   2. if website/site/ in the repo is out of date, commits the rebuilt copy, so the shareable
+#      desktop app (which fetches its pages from there) and the repo always match the toolkit;
+#   3. deploys website/site/ to the existing Cloudflare Pages project, bedrock-toolkit.pages.dev.
+#
+# Step 3 needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token with Account > Cloudflare Pages > Edit
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID (Workers & Pages overview, right side)
+# Without them the site is still built and checked, and the run says the deploy was skipped.
+#
+# Pull requests only build and check the site (nothing is committed or deployed).
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bedrock-toolkit/Bedrock Toolkit.html'
+      - 'bedrock-toolkit/Farm Schematics.html'
+      - 'bedrock-toolkit/World Viewer.html'
+      - 'website/**'
+      - '.github/workflows/website.yml'
+  pull_request:
+    paths:
+      - 'bedrock-toolkit/Bedrock Toolkit.html'
+      - 'bedrock-toolkit/Farm Schematics.html'
+      - 'bedrock-toolkit/World Viewer.html'
+      - 'website/**'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One deploy at a time, in order; a newer push waits instead of cutting a deploy off halfway.
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://bedrock-toolkit.pages.dev
+  PAGES_PROJECT: bedrock-toolkit
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build the public site
+        run: python3 website/build_public.py --url "$SITE_URL"
+
+      - name: Compare with the copy in the repo
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain -- website/site)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "website/site/ already matches the toolkit."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git status --short -- website/site
+          fi
+
+      - name: Note an out-of-date site (pull request)
+        if: github.event_name == 'pull_request' && steps.diff.outputs.changed == 'true'
+        run: echo "::notice title=Public site::website/site/ is out of date with this change. It is rebuilt and committed automatically when this merges."
+
+      - name: Commit the rebuilt site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A website/site
+          git commit -m "Rebuild the public site" -m "Built by the Website workflow from ${GITHUB_SHA::7}."
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+            # Someone pushed in the meantime: rebuild on top of theirs.
+            git fetch origin main && git reset --hard origin/main
+            python3 website/build_public.py --url "$SITE_URL"
+            git add -A website/site
+            git diff --cached --quiet && exit 0
+            git commit -m "Rebuild the public site" -m "Built by the Website workflow."
+          done
+          exit 1
+
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            msg="Not deployed: add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets so the site deploys itself (see the top of .github/workflows/website.yml)."
+            echo "::warning title=Website not deployed::$msg"
+            echo "### Website not deployed" >> "$GITHUB_STEP_SUMMARY"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Deploy to the project's production branch, so the live address changes (not a preview).
+          branch=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT" \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"].get("production_branch") or "main")')
+          echo "Production branch of $PAGES_PROJECT: $branch"
+          npx --yes wrangler@4 pages deploy website/site \
+            --project-name="$PAGES_PROJECT" \
+            --branch="$branch" \
+            --commit-hash="$(git rev-parse HEAD)" \
+            --commit-message="$(git log -1 --format=%s)"
+          echo "### Website deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "$SITE_URL now shows $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"

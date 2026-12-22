@@ -41,6 +41,7 @@ website/
 app/                        the Windows desktop app (Electron), see app/README.md
 .github/workflows/
   desktop-app.yml           builds, tests and releases the desktop app on Windows
+  website.yml               rebuilds website/site/ and deploys the public site
 ```
 
 Each `*-src/` folder has its own README with the details.
@@ -61,10 +62,26 @@ cd app && npm ci && npm test                                # desktop app smoke 
 
 ## Weekly update
 
-The project folder in Claude (`/mnt/project-files`) is the working copy. Every Thursday the scheduled update tests and updates the pages there, then runs `python3 bedrock-toolkit/weekly-tests/sync_repo.py`, which copies the changed files into this repo (leaving out backups and "(before X)" copies), checks the repo is still private, and commits and pushes to `main`.
+The project folder in Claude (`/mnt/project-files`) is the working copy. Every Thursday the scheduled update tests and updates the pages there, then runs `python3 bedrock-toolkit/weekly-tests/sync_repo.py`, which copies the changed files into this repo (leaving out backups and "(before X)" copies) and commits and pushes to `main`, and copies changes made here (merged pull requests, rebuilt site) back into the project folder.
 
 After changing anything in `shared-src/`, rebuild all three pages.
 
-## Deploy
+## Everything updates from `main`
 
-The site is a Cloudflare Pages direct-upload project. After `build_public.py`, upload the contents of `website/site/` with "Create new deployment" in the Pages project.
+Whatever lands on `main` reaches every copy by itself:
+
+| | How it updates |
+|---|---|
+| Website (bedrock-toolkit.pages.dev) | `.github/workflows/website.yml` rebuilds `website/site/` on every push to `main` that changes the pages or the site build, commits it if it was out of date, and deploys it to the Cloudflare Pages project |
+| Desktop app pages (both copies) | each installed app asks GitHub for the newest pages on `main` when it starts and every 3 hours (`app/src/page-updates.js`): your copy from `bedrock-toolkit/`, the shareable copy from `website/site/` |
+| Desktop app itself | pushes to `main` that change `app/` publish a release; installed apps download it in the background and install it when closed (`app/src/app-updates.js`) |
+| Toolkit pages in Downloads | your copy of the app replaces the three toolkit pages in Downloads with the repo's whenever they differ (File > Page updates to turn off) |
+
+### Website deploy setup (once)
+
+The site is a Cloudflare Pages direct-upload project, which Wrangler can deploy to. The Website workflow needs two repository secrets (Settings > Secrets and variables > Actions > New repository secret):
+
+1. `CLOUDFLARE_API_TOKEN`: in Cloudflare, My Profile > API Tokens > Create Token > Create Custom Token, permission **Account > Cloudflare Pages > Edit**.
+2. `CLOUDFLARE_ACCOUNT_ID`: the Account ID shown on the Workers & Pages overview page.
+
+Then run the Website workflow once from the Actions tab (or push to `main`). Until the secrets are there, each run still builds and checks the site and says "Website not deployed". To deploy by hand instead, upload `website/site/` with "Create new deployment" in the Pages project.
