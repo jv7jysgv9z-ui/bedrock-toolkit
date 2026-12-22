@@ -24,7 +24,8 @@ WRAP = '</style>\n\n<div class="wrap shell">'  # end of the page CSS (the redesi
 
 WV_CARD = """    <div class="pane" id="wvPane">
       <div class="zhead"><h2>World Viewer</h2><span class="tag">Untested with every world</span></div>
-      <p class="hint">Open your own Bedrock world to see it from above and in 3D. Move around, measure distances, heights and areas, and drop in a city or maze from the Build tab to see how it fits before you build it. Your world stays on your device: the viewer reads it right in the browser.</p>
+      <p class="hint ed-b">Open your own Bedrock world to see it from above and in 3D. Move around, measure distances, heights and areas, and drop in a city or maze from the Build tab to see how it fits before you build it. Your world stays on your device: the viewer reads it right in the browser.</p>
+      <p class="hint ed-j">The World Viewer opens Bedrock worlds only for now; Java world support is being added. You can still use it to try a city or maze from the Build tab on an empty map before you build it.</p>
       <div class="row-btns">
         <a class="btn primary" href="World%20Viewer.html">Open the World Viewer</a>
         <button type="button" class="btn ghost" id="wvGen">Make a city or maze</button>

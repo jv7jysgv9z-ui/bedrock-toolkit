@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
 <title>Bedrock Toolkit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -206,6 +207,18 @@ a{color:var(--accent)}
 .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .lede{color:var(--muted);max-width:78ch;font-size:.95rem}
 .lede b{color:var(--ink)}
+/* Edition: <html data-edition> is set before paint. .ed-b shows only on Bedrock, .ed-j only on Java. */
+html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:none!important}
+.edsw{grid-auto-columns:auto;padding:2px;gap:2px}
+.edsw button{padding:6px 12px;font-size:.84rem;white-space:nowrap}
+.edsw button[aria-checked="true"]{color:var(--accent)}
+.ednote{border-left-color:var(--accent);background:var(--accent-soft)}
+.gjlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.gjlist:empty{display:none}
+.gjlist li{display:inline-flex;align-items:center;gap:6px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:.86rem}
+.gjlist li.over{border-color:var(--warn)}
+.gjlist button{border:0;background:transparent;color:var(--muted);font:inherit;cursor:var(--cur-point);padding:0 6px;border-radius:999px}
+.gjlist button:hover{color:var(--ink);background:var(--surface)}
 @media (max-width:999px){ .lede.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:var(--cur-point)} }
 
 /* Header: logo mark, title, tool search, backups and the theme button */
@@ -426,6 +439,7 @@ footer{margin-top:28px}
 #zMap.moving{cursor:grab}
 #zMap.grabbing{cursor:grabbing}
 .zcontrols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.zcontrols .zseed{grid-column:span 2}
 .zgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
 .map-col,.list-col{display:grid;gap:12px;min-width:0}
 #zMap{display:block;width:100%;max-width:680px;aspect-ratio:1;touch-action:none;cursor:crosshair;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--map-bg)}
@@ -710,7 +724,7 @@ footer .fine{max-width:none}
     <div class="brand">
       <a class="mark" href="#portal" aria-label="Bedrock Toolkit, back to the Portals tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow">Minecraft · Bedrock Edition</p>
+        <p class="eyebrow">Minecraft · <span class="ed-b">Bedrock</span><span class="ed-j">Java</span> Edition</p>
         <h1>Bedrock Toolkit</h1>
       </div>
       <div class="toolbar">
@@ -719,13 +733,17 @@ footer .fine{max-width:none}
         <ul id="findList" role="listbox" aria-label="Matching tools" hidden></ul>
       </div>
         <div class="row-btns">
+          <div class="seg edsw" role="radiogroup" aria-label="Which Minecraft do you play?" title="Which Minecraft do you play? Every tool follows that edition's rules.">
+            <button type="button" role="radio" data-edition="bedrock" aria-checked="true">Bedrock</button>
+            <button type="button" role="radio" data-edition="java" aria-checked="false">Java</button>
+          </div>
           <button type="button" class="btn ghost small" id="bkAll">Back up everything</button>
           <label class="btn ghost small filebtn">Restore a backup<input type="file" id="bkLoad" accept=".json,application/json"></label>
           <button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button>
         </div>
       </div>
     </div>
-    <p class="lede">Eleven tools in one hotbar: portals and Nether hubs, commands, anvil and XP, base building, villager trades, brewing, farm output, ore heights, weapon damage and armor dyes, redstone, and a World tab with a seed map, stronghold finder, clock and more. Everything follows Bedrock's rules, which differ from Java's. Press 1 to 9, 0 and - to switch tools, or / to search.</p>
+    <p class="lede">Eleven tools in one hotbar: portals and Nether hubs, commands, anvil and XP, base building, villager trades, brewing, farm output, ore heights, weapon damage and armor dyes, redstone, and a World tab with a seed map, stronghold finder, clock and more. <span class="ed-b">Everything follows Bedrock's rules, which differ from Java's; pick Java at the top if that's what you play.</span><span class="ed-j">Everything follows Java Edition's rules, which differ from Bedrock's; pick Bedrock at the top if that's what you play.</span> Press 1 to 9, 0 and - to switch tools, or / to search.</p>
     <p class="mini" id="bkMsg" aria-live="polite"></p>
     <div class="inline-form" id="bkAsk" hidden><span class="grow" id="bkAskText"></span><button type="button" class="btn danger small" id="bkYes">Restore</button><button type="button" class="btn ghost small" id="bkNo">Cancel</button></div>
   </header>
@@ -749,7 +767,7 @@ footer .fine{max-width:none}
     <div class="grid2">
       <div class="pane">
         <h2>Nether portal calculator</h2>
-        <p class="hint">Stand where your portal is (or will be) and enter your coordinates. Turn on <b>Show Coordinates</b> in world settings to see them.</p>
+        <p class="hint">Stand where your portal is (or will be) and enter your coordinates. <span class="ed-b">Turn on <b>Show Coordinates</b> in world settings to see them.</span><span class="ed-j">Press <b>F3</b> to see them: the <b>Block</b> line shows the block you're standing in.</span></p>
         <div class="seg" role="radiogroup" aria-label="Which dimension are these coordinates from?">
           <button type="button" role="radio" id="dirOw" data-dim="overworld" aria-checked="true">I'm in the Overworld</button>
           <button type="button" role="radio" id="dirNe" data-dim="nether" aria-checked="false">I'm in the Nether</button>
@@ -785,7 +803,7 @@ footer .fine{max-width:none}
           <h2>Your portal network</h2>
           <button type="button" class="btn small" id="pAdd">Add a portal by hand</button>
         </div>
-        <p class="hint">Each entry is one portal pair. The list follows Bedrock's rule for every trip: the game sends you to the closest portal within 128 blocks of the converted spot, in both directions. It checks every pair against the others and tells you where each trip will really land. A side marked <b>planned</b> is counted as if it were already built at the matching spot.</p>
+        <p class="hint">Each entry is one portal pair. <span class="ed-b">The list follows Bedrock's rule for every trip: the game sends you to the closest portal within 128 blocks of the converted spot, in both directions.</span><span class="ed-j">The list follows Java's rule for every trip: the game sends you to the closest portal within 128 blocks of the converted spot when you come out in the Overworld, but only within 16 blocks when you go into the Nether.</span> It checks every pair against the others and tells you where each trip will really land. A side marked <b>planned</b> is counted as if it were already built at the matching spot.</p>
         <p class="pstat" id="pSummary" aria-live="polite"></p>
         <form class="editor" id="pEditor" hidden>
           <div class="ed-head"><h3 id="pEdTitle">Edit portal</h3><button type="button" class="btn ghost small" id="pEdCancel">Cancel</button></div>
@@ -816,7 +834,7 @@ footer .fine{max-width:none}
     <div class="grid2">
       <div class="pane">
         <div class="zhead"><h2>Nether map</h2><p class="mini">North is up · 1 square = 128 Nether blocks</p></div>
-        <p class="hint">Your Nether portals, and the 128-block area the game searches when you come in from each Overworld portal. A dashed red line means that trip lands at the wrong portal.</p>
+        <p class="hint">Your Nether portals, and the <span class="ed-b">128-block</span><span class="ed-j">16-block</span> area the game searches when you come in from each Overworld portal. A dashed red line means that trip lands at the wrong portal.</p>
         <svg id="pMap" role="img" aria-label="Map of your Nether portals"></svg>
         <div class="legend">
           <span><i style="background:var(--ne)"></i>Nether portal (built)</span>
@@ -919,7 +937,19 @@ footer .fine{max-width:none}
             <label class="field"><span>Amount</span><input id="gAmt" type="number" min="1" max="32767" value="1"></label>
           </div>
           <datalist id="itemList"></datalist>
-          <fieldset>
+          <fieldset class="ed-j">
+            <legend>Java item extras</legend>
+            <label class="field"><span>Name on the item (optional)</span><input id="gjName" type="text" maxlength="50" placeholder="e.g. Excalibur" autocomplete="off" spellcheck="false"></label>
+            <div class="row2">
+              <label class="field"><span>Enchantment</span><select id="gjEnch"></select></label>
+              <label class="field"><span>Level</span><input id="gjLvl" type="number" min="1" max="255" value="5"></label>
+            </div>
+            <div class="row-btns"><button type="button" class="btn small" id="gjAdd">Add enchantment</button><button type="button" class="btn ghost small" id="gjBest">Add the usual best set</button></div>
+            <ul class="gjlist" id="gjList"></ul>
+            <label class="check"><input type="checkbox" id="gjUnb"> Unbreakable (never wears out)</label>
+            <label class="check"><input type="checkbox" id="gjGlint"> Always shiny (enchantment glint)</label>
+          </fieldset>
+          <fieldset class="ed-b">
             <legend>Bedrock item extras</legend>
             <label class="check"><input type="checkbox" id="gKeep"> Keep it when I die</label>
             <label class="field"><span>Lock</span>
@@ -983,6 +1013,8 @@ footer .fine{max-width:none}
               <button type="button" class="btn small" data-sy="§l"><b>Bold</b></button>
               <button type="button" class="btn small" data-sy="§o"><i>Italic</i></button>
               <button type="button" class="btn small" data-sy="§k">Scrambled</button>
+              <button type="button" class="btn small ed-j" data-sy="§n"><u>Underline</u></button>
+              <button type="button" class="btn small ed-j" data-sy="§m"><s>Strikethrough</s></button>
               <button type="button" class="btn small" data-sy="§r">Back to plain</button>
             </div>
             <div class="sypre" id="syPre" aria-live="polite"></div>
@@ -1135,7 +1167,8 @@ footer .fine{max-width:none}
       <h3>Quick commands</h3>
       <ul class="qlist" id="quickList"></ul>
     </div>
-    <p class="callout">Commands only run with cheats turned on (world settings, then Cheats). In a survival world, turning cheats on permanently turns off achievements for that world.</p>
+    <p class="callout ed-b">Commands only run with cheats turned on (world settings, then Cheats). In a survival world, turning cheats on permanently turns off achievements for that world.</p>
+    <p class="callout ed-j">Commands need cheats. Turn on <b>Allow Cheats</b> when you create a world, or in an existing one press Esc, <b>Open to LAN</b> and set Allow Cheats to ON until you leave. On a server you need to be an operator. Java's chat box takes up to 256 characters; paste anything longer into a command block.</p>
   </section>
 
   <!-- ANVIL -->
@@ -1143,7 +1176,7 @@ footer .fine{max-width:none}
     <div class="grid2">
       <div class="pane">
         <h2>Anvil planner</h2>
-        <p class="hint">Pick your item and tick the enchanted books you have, one enchantment per book. The planner tries every combining order and gives you the cheapest one that never hits Bedrock's 40-level limit.</p>
+        <p class="hint">Pick your item and tick the enchanted books you have, one enchantment per book. The planner tries every combining order and gives you the cheapest one that never hits the 40-level limit<span class="ed-b">, using Bedrock's costs</span><span class="ed-j">, using Java's costs (Sweeping Edge included)</span>.</p>
         <div class="row2">
           <label class="field"><span>Item</span><select id="aItem"></select></label>
           <label class="field"><span>Anvil uses so far</span>
@@ -1226,14 +1259,9 @@ footer .fine{max-width:none}
           </select>
         </label>
         <label class="field"><span>Simulation distance</span>
-          <select id="zSim">
-            <option value="4">4 chunks (default)</option>
-            <option value="6">6 chunks</option>
-            <option value="8">8 chunks</option>
-            <option value="10">10 chunks</option>
-            <option value="12">12 chunks</option>
-          </select>
+          <select id="zSim"></select>
         </label>
+        <label class="field zseed ed-j"><span>World seed (for slime chunks)</span><input id="zSeed" type="text" maxlength="40" class="mono" placeholder="type /seed in chat to see it" autocomplete="off" spellcheck="false"></label>
       </div>
       <div class="zgrid">
         <div class="map-col">
@@ -1319,8 +1347,10 @@ footer .fine{max-width:none}
       </div>
       <ul class="notes">
         <li>Up is north (−Z) and right is east (+X). The darker lines are chunk borders, every 16 blocks.</li>
-        <li>The shaded diamond is the chunks that keep running while you stand at your AFK spot: crops grow, animals move, hoppers and pistons work. Bedrock counts this distance in chunk steps across plus down, which is why it's a diamond and not a circle.</li>
-        <li>The dashed rings around the AFK spot show where mobs can spawn: from 24 blocks out to 44 blocks at simulation distance 4, or out to 128 blocks at higher settings. That range is a sphere, so a spawn platform high in the sky is farther away than it looks here.</li>
+        <li class="ed-b">The shaded diamond is the chunks that keep running while you stand at your AFK spot: crops grow, animals move, hoppers and pistons work. Bedrock counts this distance in chunk steps across plus down, which is why it's a diamond and not a circle.</li>
+        <li class="ed-b">The dashed rings around the AFK spot show where mobs can spawn: from 24 blocks out to 44 blocks at simulation distance 4, or out to 128 blocks at higher settings. That range is a sphere, so a spawn platform high in the sky is farther away than it looks here.</li>
+        <li class="ed-j">The shaded square is the chunks that keep running while you stand at your AFK spot: crops grow, animals move, hoppers, pistons, furnaces and redstone work. Java counts simulation distance as a square of chunks around yours. Set it to match <b>Options, Video Settings, Simulation Distance</b> (or <code>simulation-distance</code> on a server).</li>
+        <li class="ed-j">The dashed rings show where mobs can spawn: from 24 to 128 blocks from you, and only in chunks inside the square. That range is a sphere, so a spawn platform high in the sky is farther away than it looks here, and mobs farther than 128 blocks vanish at once.</li>
         <li>Try to keep each farm inside whole chunks (use Snap to whole chunks). A farm split across a chunk border can end up half running.</li>
       </ul>
     </div>
@@ -1700,7 +1730,7 @@ footer .fine{max-width:none}
       </div>
       <div class="pane">
         <h2>Every potion at a glance</h2>
-        <p class="hint">Bedrock durations. Click a row to plan it. Splash potions last as long as the drinkable kind; lingering potions leave a cloud that gives a shorter dose to anyone inside.</p>
+        <p class="hint"><span class="ed-b">Bedrock durations. Click a row to plan it. Splash potions last as long as the drinkable kind; lingering potions leave a cloud that gives a shorter dose to anyone inside.</span><span class="ed-j">Java durations. Click a row to plan it. A splash potion gives the full time on a direct hit and less the farther from you it lands; lingering potions leave a cloud that gives a quarter dose to anyone inside.</span></p>
         <div class="tablewrap"><table class="dtable" id="brTable"></table></div>
       </div>
     </div>
@@ -1711,6 +1741,7 @@ footer .fine{max-width:none}
     <div class="pane">
       <h2>Farm schematics</h2>
       <p class="hint">Block-by-block plans for five automatic farms, a fishing hut for enchanted books, a flying machine and a TNT tunnel bore that work in Bedrock. Step through the layers, turn the 3D view, and tick off materials and build steps. They open on their own page. Hidden doors, an item sorter and more redstone builds are in the Redstone tab.</p>
+      <p class="callout ed-j">These plans were made and simulation-checked for Bedrock. The plant farms (observers and pistons) work the same in Java, but iron farms, mob farms and redstone follow different rules there, so treat those as Bedrock builds for now. Java versions are being added to this page.</p>
       <div class="row-btns">
         <a class="btn primary" href="Farm%20Schematics.html#iron">Iron farm</a>
         <a class="btn" href="Farm%20Schematics.html#mob">Mob and XP farm</a>
@@ -1726,7 +1757,7 @@ footer .fine{max-width:none}
     <div class="grid2">
       <div class="pane">
         <h2>Crop farm output</h2>
-        <p class="hint">How much a crop farm makes per hour, worked out from Bedrock's growth rules. Crops keep growing while their chunk is loaded, even when you're not looking.</p>
+        <p class="hint">How much a crop farm makes per hour, worked out from <span class="ed-b">Bedrock's</span><span class="ed-j">Java's</span> growth rules. Crops keep growing while their chunk is loaded, even when you're not looking.<span class="ed-j"> Java gives each block a growth chance three times as often as Bedrock, so farms grow about three times faster.</span></p>
         <div class="row2">
           <label class="field"><span>Crop</span><select id="cfCrop"></select></label>
           <label class="field"><span>Number of plants</span><input id="cfN" type="number" min="1" max="100000" value="128"></label>
@@ -1786,6 +1817,7 @@ footer .fine{max-width:none}
     <div class="pane">
       <h2>TNT weapon plans</h2>
       <p class="hint">Block-by-block plans for a TNT railgun that fires one TNT 70 to 110 blocks in a straight line, and the TNT fishing rod: cast it and a ring of TNT rains down on the bobber (command blocks, cheats on). They open on the Farm Schematics page, with copyable commands for the rod.</p>
+      <p class="callout ed-j">Both plans were built for Bedrock. Java's TNT, redstone and command blocks work differently, so they won't fire the same way in Java yet. Java versions are being added.</p>
       <div class="row-btns">
         <a class="btn primary" href="Farm%20Schematics.html#railgun">TNT railgun</a>
         <a class="btn" href="Farm%20Schematics.html#tntrod">TNT fishing rod</a>
@@ -1793,23 +1825,28 @@ footer .fine{max-width:none}
     </div>
     <div class="pane">
       <div class="zhead"><h2>Weapon comparison</h2><label class="field inline"><span>Against</span><select id="wTarget"></select></label></div>
-      <p class="hint">Set up to three weapons and see damage per hit, hits to kill and time to kill, using Bedrock's damage rules. Damage is before armor.</p>
+      <p class="hint">Set up to three weapons and see damage per hit, hits to kill and time to kill, using <span class="ed-b">Bedrock's</span><span class="ed-j">Java's</span> damage rules. Damage is before armor.<span class="ed-j"> Every hit is counted at full power, waiting for the attack indicator to fill between swings.</span></p>
       <div class="wgrid" id="wGrid"></div>
     </div>
     <ul class="notes">
-      <li>Bedrock has no attack cooldown, but a mob can only be hurt once every half second. Clicking faster than twice a second doesn't add damage.</li>
-      <li>Critical hits (attacking while falling) deal 50% more, and Bedrock adds the bonus after enchantments. Spears can't land critical hits.</li>
-      <li>Smite and Bane of Arthropods add 2.5 per level, double what Sharpness adds, but only against undead or arthropods.</li>
-      <li>A trident hits as hard as a netherite sword and can also be thrown. Axes hit for less than swords in Bedrock.</li>
+      <li class="ed-b">Bedrock has no attack cooldown, but a mob can only be hurt once every half second. Clicking faster than twice a second doesn't add damage. Spears jab slower, once every 0.65 to 1.15 seconds.</li>
+      <li class="ed-b">Critical hits (attacking while falling) deal 50% more, and Bedrock adds the bonus after enchantments. Spears can't land critical hits.</li>
+      <li class="ed-b">Smite and Bane of Arthropods add 2.5 per level, double what Sharpness adds, but only against undead or arthropods.</li>
+      <li class="ed-b">A trident hits as hard as a netherite sword and can also be thrown. Axes hit for less than swords in Bedrock.</li>
+      <li class="ed-j">Java has an attack cooldown: swinging before the indicator under your crosshair fills does far less damage (as little as 20%). A sword recharges in 0.625 seconds, an axe in 1 to 1.25, a mace in 1.67.</li>
+      <li class="ed-j">Critical hits (falling, not sprinting, full charge) multiply the weapon's damage by 1.5. Enchantment damage is added after, so it isn't multiplied. Spears can't land critical hits.</li>
+      <li class="ed-j">Sharpness adds 1 at level I and half a point per level after (3 at V). Smite and Bane of Arthropods add 2.5 per level, but only against undead or arthropods.</li>
+      <li class="ed-j">Axes hit harder per swing than swords in Java but recharge slower, and an axe hit knocks a shield out of use for 5 seconds. Swords hit every mob next to the target too (Sweeping Edge makes that stronger).</li>
     </ul>
     <div class="pane" id="dyePane">
-      <div class="zhead"><h2>Cauldron dye mixer</h2>
+      <div class="zhead"><h2><span class="ed-b">Cauldron dye mixer</span><span class="ed-j">Leather dye mixer</span></h2>
         <div class="seg compact" role="radiogroup" aria-label="Mode" id="dyMode">
           <button type="button" role="radio" data-dm="match" aria-checked="true">Match a color</button>
           <button type="button" role="radio" data-dm="mix" aria-checked="false">Mix my own</button>
         </div>
       </div>
-      <p class="hint">On Bedrock you dye leather armor in a cauldron. Each dye you add mixes with the water's color, so the order matters. Pick the color you want and get the dyes to add, in order.</p>
+      <p class="hint ed-b">On Bedrock you dye leather armor in a cauldron. Each dye you add mixes with the water's color, so the order matters. Pick the color you want and get the dyes to add, in order.</p>
+      <p class="hint ed-j">On Java you dye leather armor in a crafting grid: the armor plus up to 8 dyes. The game averages all the colors, so order doesn't matter but how many of each does. Pick the color you want and get the dyes to put in.</p>
       <div class="grid2">
         <div class="form" id="dyMatch">
           <div class="row2">
@@ -1820,7 +1857,7 @@ footer .fine{max-width:none}
           <p class="fine">More dyes can get closer. Rows only show when they beat the mixes with fewer dyes. Tap one to see its steps.</p>
         </div>
         <div class="form" id="dyMixer" hidden>
-          <p class="fine">Tap dyes in the order you'd add them to the water.</p>
+          <p class="fine"><span class="ed-b">Tap dyes in the order you'd add them to the water.</span><span class="ed-j">Tap the dyes you'd put in the crafting grid with the armor, up to 8.</span></p>
           <div class="dyegrid" id="dyPal"></div>
           <div class="row-btns"><button type="button" class="btn small" id="dyUndo">Undo</button><button type="button" class="btn small ghost" id="dyReset">Start over</button></div>
         </div>
@@ -1828,8 +1865,10 @@ footer .fine{max-width:none}
       </div>
       <ul class="notes">
         <li>Start with undyed armor. Dyed armor can be washed in a cauldron of plain water first.</li>
-        <li>Each piece uses a third of a full cauldron, so one mix dyes 3 pieces. Adding water resets the color, so a full set of 4 means making the mix twice.</li>
-        <li>It works the same way on leather horse armor and wolf armor.</li>
+        <li class="ed-b">Each piece uses a third of a full cauldron, so one mix dyes 3 pieces. Adding water resets the color, so a full set of 4 means making the mix twice.</li>
+        <li class="ed-b">It works the same way on leather horse armor and wolf armor.</li>
+        <li class="ed-j">Each craft dyes one piece, so a full set of 4 takes the dyes 4 times. Crafting more dyes onto armor that's already dyed mixes them with its color.</li>
+        <li class="ed-j">It works the same way on leather horse armor and wolf armor.</li>
         <li>Colors come from the game's dye values. A result can be a shade off, so try one piece first.</li>
       </ul>
     </div>
@@ -1840,6 +1879,7 @@ footer .fine{max-width:none}
     <div class="pane">
       <h2>Redstone build plans</h2>
       <p class="hint">Block-by-block plans for redstone builds that work in Bedrock, each one checked with a redstone simulation. Step through the layers, turn the 3D view, and tick off materials and build steps. They open on the Farm Schematics page.</p>
+      <p class="callout ed-j">These were checked with a Bedrock redstone simulation. Java redstone works differently (pistons can be powered from the block above them, and timing is stricter), so many of these won't work as drawn in Java. Java versions are being added.</p>
       <div class="row-btns">
         <a class="btn primary" href="Farm%20Schematics.html#door3">3x3 piston door</a>
         <a class="btn" href="Farm%20Schematics.html#vault">Vault door</a>
@@ -1882,7 +1922,7 @@ footer .fine{max-width:none}
     <div class="grid2">
       <div class="pane">
         <h2>Redstone timing</h2>
-        <p class="hint">Bedrock runs 20 game ticks a second. A redstone tick is 2 game ticks, or 0.1 seconds, and a repeater can be set from 1 to 4 redstone ticks.</p>
+        <p class="hint"><span class="ed-b">Bedrock</span><span class="ed-j">Java</span> runs 20 game ticks a second. A redstone tick is 2 game ticks, or 0.1 seconds, and a repeater can be set from 1 to 4 redstone ticks.</p>
         <h3>Repeater chain</h3>
         <div class="row2">
           <label class="field"><span>Repeaters</span><input id="rtN" type="number" min="0" max="200" value="5"></label>
@@ -1919,7 +1959,8 @@ footer .fine{max-width:none}
     <!-- BT-WV:START -->
     <div class="pane" id="wvPane">
       <div class="zhead"><h2>World Viewer</h2><span class="tag">Untested with every world</span></div>
-      <p class="hint">Open your own Bedrock world to see it from above and in 3D. Move around, measure distances, heights and areas, and drop in a city or maze from the Build tab to see how it fits before you build it. Your world stays on your device: the viewer reads it right in the browser.</p>
+      <p class="hint ed-b">Open your own Bedrock world to see it from above and in 3D. Move around, measure distances, heights and areas, and drop in a city or maze from the Build tab to see how it fits before you build it. Your world stays on your device: the viewer reads it right in the browser.</p>
+      <p class="hint ed-j">The World Viewer opens Bedrock worlds only for now; Java world support is being added. You can still use it to try a city or maze from the Build tab on an empty map before you build it.</p>
       <div class="row-btns">
         <a class="btn primary" href="World%20Viewer.html">Open the World Viewer</a>
         <button type="button" class="btn ghost" id="wvGen">Make a city or maze</button>
@@ -1929,7 +1970,7 @@ footer .fine{max-width:none}
     <!-- BT-WV:END -->
     <div class="pane" id="smPane">
       <div class="zhead"><h2>Seed map</h2><span class="mini" id="smStatus"></span></div>
-      <p class="hint">Your world on one map: portals, Nether tunnels, slime chunks and every place you save. Click any spot to open it on Chunkbase's seed map, which draws the biomes and structures for your seed. Find your seed under <b>Edit World</b>, then <b>Game</b> (Realms hide it).</p>
+      <p class="hint">Your world on one map: portals, Nether tunnels, slime chunks and every place you save. Click any spot to open it on Chunkbase's seed map, which draws the biomes and structures for your seed. <span class="ed-b">Find your seed under <b>Edit World</b>, then <b>Game</b> (Realms hide it).</span><span class="ed-j">Type <code>/seed</code> in chat to see your seed (it works in singleplayer even with cheats off; on a server you need to be an operator).</span></p>
       <div class="smbar">
         <label class="field"><span>Seed</span><input id="smSeed" type="text" inputmode="numeric" maxlength="40" placeholder="e.g. -4172144997902289642" class="mono" autocomplete="off" spellcheck="false"></label>
         <div class="seg" role="radiogroup" aria-label="Dimension" id="smDim">
@@ -1950,7 +1991,8 @@ footer .fine{max-width:none}
       <details class="shortcut" id="smVer">
         <summary>Chunkbase shows the wrong edition?</summary>
         <div class="form">
-          <p class="fine">Java and Bedrock put structures in different places, so Chunkbase must be set to Bedrock. Pick your Bedrock version in Chunkbase's Version box. To make every link open on that version, click Chunkbase's share button and paste the link here once.</p>
+          <p class="fine ed-b">Java and Bedrock put structures in different places, so Chunkbase must be set to Bedrock. Pick your Bedrock version in Chunkbase's Version box. To make every link open on that version, click Chunkbase's share button and paste the link here once.</p>
+          <p class="fine ed-j">Java and Bedrock put structures in different places, so Chunkbase must be set to Java. Pick your Java version in Chunkbase's Version box. To make every link open on that version, click Chunkbase's share button and paste the link here once.</p>
           <label class="field"><span>A Chunkbase link (optional)</span><input id="smLink" type="text" placeholder="https://www.chunkbase.com/apps/seed-map#seed=…" class="mono" autocomplete="off" spellcheck="false"></label>
           <p class="fine" id="smLinkMsg"></p>
         </div>
@@ -1979,11 +2021,13 @@ footer .fine{max-width:none}
     </div>
     <div class="pane" id="shPane">
       <div class="zhead"><h2>Stronghold finder</h2><span class="mini">No seed or cheats needed</span></div>
-      <p class="hint">Find the End portal with eyes of ender. Java players read an exact angle off the F3 screen, which Bedrock doesn't have, so this uses where each eye drops instead. It works on Realms too, where the seed is hidden.</p>
+      <p class="hint ed-b">Find the End portal with eyes of ender. Java players read an exact angle off the F3 screen, which Bedrock doesn't have, so this uses where each eye drops instead. It works on Realms too, where the seed is hidden.</p>
+      <p class="hint ed-j">Find the End portal with eyes of ender. Enter where you threw each eye and where it dropped; two throws from spots a few hundred blocks apart pin the stronghold down.</p>
       <div class="shgrid">
         <div class="form">
           <ol class="shsteps">
-            <li>Turn on <b>Show Coordinates</b> in your world settings.</li>
+            <li class="ed-b">Turn on <b>Show Coordinates</b> in your world settings.</li>
+            <li class="ed-j">Press <b>F3</b> to see your coordinates (the <b>Block</b> line).</li>
             <li>Note your X and Z, then throw an eye. It flies about 12 blocks and drops. Pick it up there and throw again, 3 or 4 times in a row. Enter where you first threw and where the eye last dropped.</li>
             <li>Walk 300 to 600 blocks to one side, across the eye's path, and do the same again.</li>
             <li>Head for the spot. Once you're a few hundred blocks away, clear the throws and do a new pair. Closer throws pin it down far better.</li>
@@ -2056,7 +2100,7 @@ footer .fine{max-width:none}
       </div>
       <div class="pane">
         <h2>Spawn-proofing</h2>
-        <p class="hint">Since 1.18, Bedrock monsters only spawn in total darkness, so every block just needs a light level of 1 or more. This works out the widest spacing that still leaves no dark block on an open, flat floor.</p>
+        <p class="hint">Since 1.18, <span class="ed-b">Bedrock</span><span class="ed-j">Java</span> monsters only spawn where no block light reaches, so every block just needs a light level of 1 or more. This works out the widest spacing that still leaves no dark block on an open, flat floor.</p>
         <div class="row2">
           <label class="field"><span>Light</span><select id="spLight"></select></label>
           <label class="field"><span>Pattern</span><select id="spLayout"><option value="square">Square grid</option><option value="stagger" selected>Staggered rows (fewer lights)</option></select></label>
@@ -2086,8 +2130,9 @@ footer .fine{max-width:none}
     </div>
 
     <div class="pane">
-      <div class="zhead"><h2>Ticking areas</h2><button type="button" class="btn ghost small" id="taClear" hidden>Remove all</button></div>
-      <p class="hint">Bedrock only runs the world close to a player. A ticking area keeps a spot running while you're away, so crops grow and furnaces and redstone keep going. Each world can have up to 10. Run each command while you're in the same dimension as the area.</p>
+      <div class="zhead"><h2><span class="ed-b">Ticking areas</span><span class="ed-j">Force-loaded chunks</span></h2><button type="button" class="btn ghost small" id="taClear" hidden>Remove all</button></div>
+      <p class="hint ed-b">Bedrock only runs the world close to a player. A ticking area keeps a spot running while you're away, so crops grow and furnaces and redstone keep going. Each world can have up to 10. Run each command while you're in the same dimension as the area.</p>
+      <p class="hint ed-j">Java only runs the world close to a player. <code>/forceload</code> keeps chunks running while you're away, so crops grow and furnaces and redstone keep going. There's no limit on how many, but one command covers at most 256 chunks. Cheats must be on. Run each command while you're in the same dimension as the area.</p>
       <div class="tagrid">
         <form class="form" id="taForm">
           <div class="row2">
@@ -2095,29 +2140,30 @@ footer .fine{max-width:none}
             <label class="field"><span>Center on</span><select id="taFrom"></select></label>
           </div>
           <div class="seg" role="radiogroup" aria-label="Shape" id="taShape">
-            <button type="button" role="radio" data-ts="circle" aria-checked="true">Circle</button>
+            <button type="button" role="radio" data-ts="circle" aria-checked="true"><span class="ed-b">Circle</span><span class="ed-j">Around a spot</span></button>
             <button type="button" role="radio" data-ts="box" aria-checked="false">Box</button>
           </div>
           <div class="row3" id="taCircle">
             <label class="field"><span>Center X</span><input id="taX" type="number" step="1" value="0" class="mono"></label>
             <label class="field"><span>Center Z</span><input id="taZ" type="number" step="1" value="0" class="mono"></label>
-            <label class="field"><span>Radius (chunks)</span><select id="taR"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4 (max)</option></select></label>
+            <label class="field"><span><span class="ed-b">Radius (chunks)</span><span class="ed-j">Chunks out</span></span><select id="taR"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4 (max)</option></select></label>
           </div>
           <div class="row2" id="taBox" hidden>
             <label class="field"><span>Corner 1 (X Z)</span><input id="taA" type="text" value="0 0" class="mono" autocomplete="off"></label>
             <label class="field"><span>Corner 2 (X Z)</span><input id="taB" type="text" value="63 63" class="mono" autocomplete="off"></label>
           </div>
-          <label class="check"><input type="checkbox" id="taPre"> Preload (the world waits for this area to load when it starts)</label>
+          <label class="check ed-b"><input type="checkbox" id="taPre"> Preload (the world waits for this area to load when it starts)</label>
           <p class="err" id="taErr" hidden></p>
           <div class="out-wrap"><code class="out" id="taCmd"></code><button type="button" class="btn small" id="taCopy">Copy</button></div>
           <div class="row-btns"><button type="submit" class="btn primary">Save to my list</button></div>
         </form>
         <div class="form">
-          <h3>My ticking areas <span class="tag" id="taCount">0 of 10</span></h3>
+          <h3><span class="ed-b">My ticking areas</span><span class="ed-j">My force-loaded areas</span> <span class="tag" id="taCount">0 of 10</span></h3>
           <ul class="qlist one" id="taList"></ul>
           <ul class="notes">
             <li>Mob farms that rely on mobs spawning on their own usually still need you nearby, because new mobs spawn around players.</li>
-            <li>See what's set with <code>/tickingarea list all-dimensions</code>. Delete one with <code>/tickingarea remove</code> and its name.</li>
+            <li class="ed-b">See what's set with <code>/tickingarea list all-dimensions</code>. Delete one with <code>/tickingarea remove</code> and its name.</li>
+            <li class="ed-j">See what's loaded with <code>/forceload query</code>. Free an area with the same command and <code>remove</code> in place of <code>add</code>, or everything with <code>/forceload remove all</code>.</li>
           </ul>
         </div>
       </div>
@@ -2126,13 +2172,16 @@ footer .fine{max-width:none}
 
   </main>
   <footer>
-    <p class="fine">Built for Bedrock Edition (Windows, Xbox, PlayStation, Switch, phones). Portal search range, anvil costs, trade prices, potion times, damage, redstone timing, light and command syntax follow Bedrock's rules as of late 2026; Java Edition handles several of these differently. Farm rates are estimates. The Back up everything button saves every list and setting on this page to one file.</p>
+    <p class="fine"><span class="ed-b">Set to Bedrock Edition (Windows, Xbox, PlayStation, Switch, phones). Portal search range, anvil costs, trade prices, potion times, damage, redstone timing, light and command syntax follow Bedrock's rules as of late 2026.</span><span class="ed-j">Set to Java Edition (the Java launcher on Windows, Mac and Linux). Portal search range, anvil costs, slime chunks, potion times, damage, crop growth and command syntax follow Java's rules as of version 26.4 (late 2026).</span> Switch editions at the top of the page; each edition keeps its own portals, places and saved commands. Farm rates are estimates. The Back up everything button saves every list and setting on this page to one file.</p>
   </footer>
 </div>
 
 <script id="logic">
 /* ---------- Pure game logic (no DOM) ---------- */
-// Book cost multipliers are Bedrock's (Impaling is cheaper than on Java; no Sweeping Edge).
+/* Which edition's rules to follow. The page reloads when you switch, so this never changes while it runs. */
+const EDITION=(typeof document!=='undefined'&&document.documentElement.getAttribute('data-edition')==='java')?'java':'bedrock';
+const JAVA=EDITION==='java';
+// Book cost multipliers are Bedrock's; the Java changes (Impaling, Sweeping Edge) are made just below ITEMS.
 const ENCH = {
   protection:{name:'Protection',max:4,book:1},
   fire_protection:{name:'Fire Protection',max:4,book:1},
@@ -2210,6 +2259,15 @@ const ITEMS = {
   shield:{name:'Shield',ench:['unbreaking','mending'],best:{unbreaking:3,mending:1}},
   shears:{name:'Shears',ench:['efficiency','silk_touch','unbreaking','mending'],best:{efficiency:5,unbreaking:3,mending:1}}
 };
+/* Java Edition: Impaling's book multiplier is 2 (Bedrock 1), Sweeping Edge exists (swords only), and the curses have
+   longer ids in commands. Everything else above is the same in both editions. */
+if(JAVA){
+  ENCH.impaling.book=2;
+  ENCH.sweeping_edge={name:'Sweeping Edge',max:3,book:2};
+  ITEMS.sword.ench.splice(ITEMS.sword.ench.indexOf('looting')+1,0,'sweeping_edge');
+  ITEMS.sword.best={sharpness:5,looting:3,sweeping_edge:3,fire_aspect:2,unbreaking:3,mending:1};
+}
+const ENCH_ID=id=>JAVA&&(id==='binding'||id==='vanishing')?id+'_curse':id;   // the id commands use
 const ROMAN = ['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
 function enchName(id,lvl){ const e=ENCH[id]; return e.max===1 ? e.name : e.name+' '+(ROMAN[lvl]||lvl); }
 function conflictsOf(id){ const s=new Set(); for(const g of CONFLICTS) if(g.includes(id)) for(const x of g) if(x!==id) s.add(x); return [...s]; }
@@ -2259,8 +2317,10 @@ function planAnvil(picks,startWork,limit){
   return {total:br.cost,finalWork:bw,steps,maxStep:Math.max(...steps.map(s=>s.cost))};
 }
 
-/* Nether <-> Overworld. Bedrock: Nether = floor(OW / 8); OW = Nether x 8; Y is unchanged.
-   The game links to the closest portal within 128 blocks (a 256 x 256 area, full height) in both dimensions. */
+/* Nether <-> Overworld, both editions: Nether = floor(OW / 8); OW = Nether x 8; Y is unchanged.
+   Bedrock links to the closest portal within 128 blocks (a 257 x 257 area, full height) in both dimensions.
+   Java (since 1.16.2) searches 128 blocks around the spot in the Overworld but only 16 in the Nether (a 33 x 33 area,
+   full height), picks the closest by 3D distance, and gives a tie to the lower portal. */
 function convertCoords(from,x,y,z){
   if(from==='overworld') return {x:Math.floor(x/8),y:Math.floor(y),z:Math.floor(z/8)};
   return {x:Math.floor(x*8),y:Math.floor(y),z:Math.floor(z*8)};
@@ -2269,6 +2329,8 @@ function convertCoords(from,x,y,z){
    A missing side is planned at the exact converted spot of the other side.
    Older saves were {name, dim, x, y, z}; normPortal upgrades them. */
 const PORTAL_SEARCH=128, PORTAL_CLOSE=3;
+const portalSearch=dim=>JAVA&&dim==='nether'?16:PORTAL_SEARCH; // search reach in the dimension you arrive in
+const DIM_CMD={overworld:'overworld',nether:JAVA?'the_nether':'nether',the_end:'the_end',end:'the_end'}; // /execute in <dimension>
 const flr=c=>({x:Math.floor(c.x),y:Math.floor(c.y),z:Math.floor(c.z)});
 function normPortal(p){
   if(!p||typeof p!=='object') return null;
@@ -2289,7 +2351,7 @@ function portalSide(p,dim){
   return {...c,y:Math.min(120,Math.max(5,c.y))};
 }
 const dist3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-const inSearch=(t,c)=>Math.abs(t.x-c.x)<=PORTAL_SEARCH&&Math.abs(t.z-c.z)<=PORTAL_SEARCH;
+const inSearch=(t,c,dim)=>{ const r=portalSearch(dim); return Math.abs(t.x-c.x)<=r&&Math.abs(t.z-c.z)<=r; };
 /* Where stepping into pair i's portal in `from` lands you.
    kind: 'ok' (its own partner), 'close' (own partner, but another portal is within a few blocks of beating it),
    'wrong' (another pair's portal is closer), 'new' (nothing in range, so the game builds a new portal near target). */
@@ -2297,8 +2359,8 @@ function portalRoute(list,i,from){
   const to=from==='overworld'?'nether':'overworld';
   const s=portalSide(list[i],from), target=convertCoords(from,s.x,s.y,s.z);
   const cand=[];
-  list.forEach((p,j)=>{ const c=portalSide(p,to); if(inSearch(target,c)) cand.push({j,d:dist3(target,c)}); });
-  cand.sort((a,b)=>a.d-b.d||(a.j===i?-1:b.j===i?1:a.j-b.j));
+  list.forEach((p,j)=>{ const c=portalSide(p,to); if(inSearch(target,c,to)) cand.push({j,d:dist3(target,c),y:c.y}); });
+  cand.sort((a,b)=>a.d-b.d||(JAVA?a.y-b.y:0)||(a.j===i?-1:b.j===i?1:a.j-b.j));
   const own=cand.find(c=>c.j===i);
   const base={from,to,target,ownDist:own?own.d:null};
   if(!cand.length) return {...base,kind:'new'};
@@ -2308,7 +2370,7 @@ function portalRoute(list,i,from){
   return {...base,kind:'ok',lands:i};
 }
 function portalRoutes(list){ return list.map((_,i)=>({in:portalRoute(list,i,'overworld'),out:portalRoute(list,i,'nether')})); }
-/* Bedrock compass: -Z is north, +X is east. */
+/* Compass (both editions): -Z is north, +X is east. */
 function heading(dx,dz){
   if(!dx&&!dz) return '';
   const a=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;
@@ -2353,18 +2415,22 @@ function wallsPlan(a,b,block){
   const ring=r.dx*r.dz-Math.max(0,r.dx-2)*Math.max(0,r.dz-2);
   return {vol:ring*r.dy,cmds:out};
 }
-/* ---------- Zoning: chunk ticking and mob spawning (Bedrock) ----------
-   Ticking: chunks within the simulation distance n, counted as taxicab chunk distance from the player's chunk.
-   Spawning: 24 to 44 blocks (n = 4) or 24 to 128 blocks and within n-1 chunks taxicab (n > 4), Euclidean. */
+/* ---------- Zoning: chunk ticking and mob spawning ----------
+   Bedrock. Ticking: chunks within the simulation distance n, counted as taxicab chunk distance from the player's chunk.
+   Spawning: 24 to 44 blocks (n = 4) or 24 to 128 blocks and within n-1 chunks taxicab (n > 4), Euclidean.
+   Java. Ticking: a square of chunks, n chunks out from the player's chunk (Chebyshev distance). Since 1.21.5 crops get
+   random ticks in every one of those chunks. Natural spawning also needs the chunk's center within 128 blocks of a
+   player, measured flat. Mobs spawn 24 to 128 blocks from the player (a sphere) and despawn at once past 128. */
 const chunkOf=v=>Math.floor(v/16);
 function zoneChunks(z){ const out=[]; for(let cx=chunkOf(z.x1);cx<=chunkOf(z.x2);cx++) for(let cz=chunkOf(z.z1);cz<=chunkOf(z.z2);cz++) out.push([cx,cz]); return out; }
-function chunkSteps(cx,cz,afk){ return Math.abs(cx-chunkOf(afk.x))+Math.abs(cz-chunkOf(afk.z)); }
+function chunkSteps(cx,cz,afk){ const dx=Math.abs(cx-chunkOf(afk.x)), dz=Math.abs(cz-chunkOf(afk.z)); return JAVA?Math.max(dx,dz):dx+dz; }
+function chunkNear128(cx,cz,afk){ const dx=cx*16+8-(afk.x+.5), dz=cz*16+8-(afk.z+.5); return dx*dx+dz*dz<16384; }
 function simStatus(z,afk,n){
   const ch=zoneChunks(z); let inside=0;
   for(const [cx,cz] of ch) if(chunkSteps(cx,cz,afk)<=n) inside++;
   return inside===ch.length?'all':inside?'some':'none';
 }
-function spawnRange(n){ return n===4?44:128; }
+function spawnRange(n){ return JAVA||n!==4?128:44; }
 function spawnStatus(z,afk,n){
   const px=afk.x+.5, pz=afk.z+.5;
   const nx=Math.max(z.x1,Math.min(px,z.x2+1))-px, nz=Math.max(z.z1,Math.min(pz,z.z2+1))-pz;
@@ -2372,7 +2438,8 @@ function spawnStatus(z,afk,n){
   const fx=Math.max(Math.abs(z.x1-px),Math.abs(z.x2+1-px)), fz=Math.max(Math.abs(z.z1-pz),Math.abs(z.z2+1-pz));
   const far=Math.hypot(fx,fz);
   let outChunk=false;
-  if(n>4) for(const [cx,cz] of zoneChunks(z)) if(chunkSteps(cx,cz,afk)>n-1){ outChunk=true; break; }
+  if(JAVA){ for(const [cx,cz] of zoneChunks(z)) if(chunkSteps(cx,cz,afk)>n||!chunkNear128(cx,cz,afk)){ outChunk=true; break; } }
+  else if(n>4) for(const [cx,cz] of zoneChunks(z)) if(chunkSteps(cx,cz,afk)>n-1){ outChunk=true; break; }
   if(near<24) return 'close';
   if(far>spawnRange(n)||outChunk) return 'far';
   return 'ok';
@@ -2421,7 +2488,7 @@ function shapeResult(shape,p){
   }
   return {total:0,layers:0};
 }
-/* ---------- Slime chunks (Bedrock) ----------
+/* ---------- Slime chunks ----------
    Every Bedrock world has the same slime chunks: MT19937 seeded with (chunkX × 0x1f1f1f1f) XOR chunkZ,
    and the chunk is a slime chunk when the generator's first 32-bit output is a multiple of 10. */
 const MT_BUF=new Uint32Array(398);
@@ -2433,7 +2500,31 @@ function mtFirst(seed){
   v^=v>>>11; v^=(v<<7)&0x9d2c5680; v^=(v<<15)&0xefc60000; v^=v>>>18;
   return v>>>0;
 }
-function isSlimeChunk(cx,cz){ return mtFirst(Math.imul(cx,0x1f1f1f1f)^cz)%10===0; }
+/* Java: slime chunks depend on the world seed. java.util.Random seeded with
+   seed + (int)(x*x*0x4c1906) + (int)(x*0x5ac0db) + (int)(z*z)*0x4307a7 + (int)(z*0x5f24f), XOR 0x3ad8025f;
+   the chunk is a slime chunk when nextInt(10) is 0. Checked against Java's own Random. */
+const M48=(1n<<48n)-1n;
+function javaSlime(seed,x,z){
+  const s=BigInt.asIntN(64,seed+BigInt(Math.imul(Math.imul(x,x),0x4c1906))+BigInt(Math.imul(x,0x5ac0db))+BigInt(Math.imul(z,z))*0x4307a7n+BigInt(Math.imul(z,0x5f24f)))^0x3ad8025fn;
+  let r=(s^0x5DEECE66Dn)&M48;
+  for(;;){ r=(r*0x5DEECE66Dn+0xBn)&M48; const bits=Number(r>>17n), v=bits%10; if(bits-v+9<2147483648) return v===0; }
+}
+/* A Java seed as typed: a whole number from -2^63 to 2^63-1 is used as it is, any other text by its Java hash code. */
+function javaSeed(t){
+  t=String(t==null?'':t).trim(); if(!t) return null;
+  if(/^[+-]?\d{1,19}$/.test(t)){ const n=BigInt(t); if(n>=-(1n<<63n)&&n<(1n<<63n)) return n; }
+  let h=0; for(let i=0;i<t.length;i++) h=(Math.imul(31,h)+t.charCodeAt(i))|0;
+  return BigInt(h);
+}
+let SLIME_SEED=null; const SLIME_CACHE=new Map();
+function setSlimeSeed(t){ const v=javaSeed(t); if(v!==SLIME_SEED){ SLIME_SEED=v; SLIME_CACHE.clear(); } return v; }
+function isSlimeChunk(cx,cz){
+  if(!JAVA) return mtFirst(Math.imul(cx,0x1f1f1f1f)^cz)%10===0;
+  if(SLIME_SEED===null) return false;
+  const k=cx+','+cz; let v=SLIME_CACHE.get(k);
+  if(v===undefined){ if(SLIME_CACHE.size>300000) SLIME_CACHE.clear(); v=javaSlime(SLIME_SEED,cx,cz); SLIME_CACHE.set(k,v); }
+  return v;
+}
 function nearestSlimeChunks(x,z,count,maxR){
   const c0x=Math.floor(x/16), c0z=Math.floor(z/16), out=[];
   for(let r=0;r<=(maxR||40)&&out.length<count*3;r++)
@@ -2475,7 +2566,7 @@ function bookDeal(id,lvl,price){
   return f<=.25?'great':f<=.6?'fair':'poor';
 }
 
-/* ---------- Brewing (Bedrock durations, in seconds) ---------- */
+/* ---------- Brewing (Bedrock durations in seconds; Java's differences just below) ---------- */
 const POTIONS={
   night_vision:{name:'Night Vision',from:'awkward',add:'golden_carrot',t:[180,480,0]},
   invisibility:{name:'Invisibility',from:'night_vision',add:'fermented_spider_eye',t:[180,480,0]},
@@ -2498,6 +2589,7 @@ const POTIONS={
   infestation:{name:'Infestation',from:'awkward',add:'stone',t:[180,0,0]},
   freezing:{name:'Freezing',from:'awkward',add:'ice_ball',t:[45,90,0]}
 };
+if(JAVA){ POTIONS.poison.t=[45,90,21.6]; POTIONS.regeneration.t=[45,90,22.5]; } // Java: long Poison and Regeneration last 1:30
 const ING_NAMES={water:'Water bottle',awkward:'Awkward potion',nether_wart:'Nether wart',glass_bottle:'Glass bottle',golden_carrot:'Golden carrot',fermented_spider_eye:'Fermented spider eye',magma_cream:'Magma cream',rabbit_foot:'Rabbit\'s foot',sugar:'Sugar',pufferfish:'Pufferfish',glistering_melon_slice:'Glistering melon slice',spider_eye:'Spider eye',ghast_tear:'Ghast tear',blaze_powder:'Blaze powder',phantom_membrane:'Phantom membrane',turtle_helmet:'Turtle shell',breeze_rod:'Breeze rod',cobweb:'Cobweb',slime_block:'Slime block',stone:'Stone',ice_ball:'Ice ball',redstone:'Redstone dust',glowstone_dust:'Glowstone dust',gunpowder:'Gunpowder',dragon_breath:'Dragon\'s breath'};
 /* Steps to brew `bottles` of a potion. mod: '' | 'long' | 'strong'. form: 'drink' | 'splash' | 'lingering'.
    One ingredient brews up to 3 bottles at once, and one blaze powder fuels 20 brews.
@@ -2524,7 +2616,7 @@ function potionTime(id,mod){
   return s;
 }
 
-/* ---------- Melee damage (Bedrock) ----------
+/* ---------- Melee damage (Bedrock; Java below) ----------
    Totals include your 1 point of fist damage. Strength: ×1.3 + 1 per level. Weakness: ×0.8 − 0.5 per level.
    Sharpness +1.25 per level, Smite and Bane +2.5 per level against their mobs; enchantment bonus rounds down.
    Critical hits ×1.5, applied after enchantments. No attack cooldown: a mob takes a hit at most every 0.5 s. */
@@ -2545,7 +2637,40 @@ function maceBonus(fall,density){
   const f=Math.floor(fall);
   return Math.min(f,3)*4+Math.max(0,Math.min(f-3,5))*2+Math.max(0,f-8)+density*0.5*f;
 }
+/* Java: attack damage includes the 1 from your hand. Strength +3 and Weakness -4 per level. Sharpness 0.5 x level + 0.5,
+   Smite and Bane 2.5 x level. Critical hits x1.5 on the weapon's damage only; enchantment damage is added after.
+   Each hit is taken at full charge (attack indicator full): one every 1/attack speed seconds, at least 0.5 s apart. */
+const WEAPONS_J={
+  sword:{d:[4,4,5,5,6,7,8],s:1.6},
+  axe:{d:[7,7,9,9,9,9,10],s:[0.8,1,0.8,0.8,0.9,1,1]},
+  spear:{d:[1,1,2,2,3,4,5],s:[1.54,1.05,1.33,1.18,1.05,0.95,0.87]},
+  pickaxe:{d:[2,2,3,3,4,5,6],s:1.2},
+  shovel:{d:[2.5,2.5,3.5,3.5,4.5,5.5,6.5],s:1},
+  hoe:{d:[1,1,1,1,1,1,1],s:[1,1,2,2,3,4,4]},
+  trident:{fixed:9,s:1.1}, mace:{fixed:6,s:0.6}, fist:{fixed:1,s:4}
+};
+/* Bedrock spears have a jab cooldown (13 to 23 ticks); every other weapon is limited by the 0.5 s hurt cooldown. */
+const SPEAR_CD_B=[0.65,0.95,0.75,0.85,0.95,1.05,1.15];
+function hitGap(o){
+  const i=Math.max(0,MATS.indexOf(o.mat));
+  if(!JAVA) return o.weapon==='spear'?SPEAR_CD_B[i]:0.5;
+  const sp=WEAPONS_J[o.weapon].s;
+  return Math.max(0.5,1/(Array.isArray(sp)?sp[i]:sp));
+}
+function meleeHitJava(o){
+  const w=WEAPONS_J[o.weapon];
+  let d=w.fixed!=null?w.fixed:w.d[Math.max(0,MATS.indexOf(o.mat))];
+  d=Math.max(0,d+3*(o.strength||0)-4*(o.weakness||0));
+  let ench=o.sharp?0.5*o.sharp+0.5:0;
+  if(o.target==='undead') ench+=(o.smite||0)*2.5;
+  if(o.target==='arthropod') ench+=(o.bane||0)*2.5;
+  if(o.crit&&o.weapon!=='spear') d*=1.5;
+  d+=ench;
+  if(o.weapon==='mace') d+=maceBonus(o.fall||0,o.density||0);
+  return d;
+}
 function meleeHit(o){
+  if(JAVA) return meleeHitJava(o);
   const w=WEAPONS[o.weapon];
   let d=w.fixed!=null?w.fixed:w.d[Math.max(0,MATS.indexOf(o.mat))];
   for(let i=0;i<(o.strength||0);i++) d=d*1.3+1;
@@ -2559,10 +2684,10 @@ function meleeHit(o){
   return d;
 }
 
-/* ---------- Farm rates (Bedrock estimates) ----------
-   A block gets a random tick about every 204.8 s on average. A crop grows one stage per tick with a chance
+/* ---------- Farm rates (estimates) ----------
+   A block gets a random tick about every 204.8 s on average in Bedrock, every 68.3 s in Java. A crop grows one stage per tick with a chance
    of 1/3 in alternating rows on wet farmland, 1/6 in a solid wet field, 1/13 in a solid dry field. */
-const RANDOM_TICK=204.8;
+const RANDOM_TICK=JAVA?4096/3/20:204.8; // Java's randomTickSpeed is 3, Bedrock's 1: a block's average wait for a random tick
 const CROPS={
   wheat:{name:'Wheat',steps:7,yield:[['wheat',1],['wheat_seeds',1.71]],fortune:0},
   carrots:{name:'Carrots',steps:7,yield:[['carrot',2.71]],fortune:.57},
@@ -2792,7 +2917,7 @@ function hubPlan(o){
     }
     routes.push(route);
   }
-  const all=[...shell,...dig,...pockets,...frames,...shafts].map(c=>'/execute in nether run '+c.slice(1));
+  const all=[...shell,...dig,...pockets,...frames,...shafts].map(c=>'/execute in '+DIM_CMD.nether+' run '+c.slice(1));
   return {routes,cmds:all,counts:{floor:floorN,wall:wallN,obsidian:obsN,scaffolding:scafN},tunnelLen,room:{x1:rx1,x2:rx2,z1:rz1,z2:rz2}};
 }
 /* A sensible hub spot: the middle of the portals, at the most common height. */
@@ -2840,7 +2965,7 @@ function beaconPlan(level){ const layers=[]; let total=0; for(let k=1;k<=level;k
 function beaconCommands(c,level,block){ const out=[]; for(let k=level;k>=1;k--) out.push('/fill '+(c.x-k)+' '+(c.y-k)+' '+(c.z-k)+' '+(c.x+k)+' '+(c.y-k)+' '+(c.z+k)+' '+block); out.push('/setblock '+c.x+' '+c.y+' '+c.z+' beacon'); return out; }
 
 /* ---------- Spawn-proofing ----------
-   Since 1.18, Bedrock monsters only spawn where block light is 0. Light drops by one per block walked
+   Since 1.18, monsters in both editions only spawn where block light is 0. Light drops by one per block walked
    (up, down or sideways), so on an open floor a light of level L keeps every block within L-1 steps lit. */
 const LIGHTS=[['torch','Torch',14],['lantern','Lantern',15],['sea_lantern','Sea lantern',15],['glowstone','Glowstone',15],['ochre_froglight','Froglight',15],['shroomlight','Shroomlight',15],['end_rod','End rod',14],['soul_torch','Soul torch',10],['soul_lantern','Soul lantern',10],['redstone_torch','Redstone torch',7]];
 const _spCache={};
@@ -2875,12 +3000,20 @@ function lightPlan(w,l,R,layout){
   return {pts,light:L,sp};
 }
 
-/* ---------- Ticking areas (Bedrock /tickingarea) ----------
-   Up to 10 per world. A circle has a radius of 0 to 4 chunks; a box can cover at most 100 chunks. */
-const TICK_MAX=10, TICK_BOX_MAX=100;
+/* ---------- Ticking areas (Bedrock /tickingarea, Java /forceload) ----------
+   Bedrock: up to 10 per world. A circle has a radius of 0 to 4 chunks; a box can cover at most 100 chunks.
+   Java: /forceload has no names and no limit on areas, but one command covers at most 256 chunks. The "circle"
+   becomes a square of chunks r out from the center chunk (r up to 7, 225 chunks). */
+const TICK_MAX=JAVA?100:10, TICK_BOX_MAX=JAVA?256:100;
 const tickName=n=>/^[A-Za-z0-9_]+$/.test(n)?n:'"'+String(n).replace(/"/g,'')+'"';
-function tickChunks(a){ if(a.shape==='circle') return null; return (Math.abs(Math.floor(a.x2/16)-Math.floor(a.x1/16))+1)*(Math.abs(Math.floor(a.z2/16)-Math.floor(a.z1/16))+1); }
+function tickChunks(a){ if(a.shape==='circle') return JAVA?(2*a.r+1)**2:null; return (Math.abs(Math.floor(a.x2/16)-Math.floor(a.x1/16))+1)*(Math.abs(Math.floor(a.z2/16)-Math.floor(a.z1/16))+1); }
+function forceRect(a){
+  if(a.shape!=='circle') return {x1:a.x1,z1:a.z1,x2:a.x2,z2:a.z2};
+  const cx=Math.floor(a.x/16), cz=Math.floor(a.z/16);
+  return {x1:(cx-a.r)*16,z1:(cz-a.r)*16,x2:(cx+a.r)*16+15,z2:(cz+a.r)*16+15};
+}
 function tickCmd(a){
+  if(JAVA){ const r=forceRect(a); return '/forceload add '+r.x1+' '+r.z1+' '+r.x2+' '+r.z2; }
   const tail=(a.name?' '+tickName(a.name):'')+(a.preload?(a.name?'':' area')+' true':'');
   return a.shape==='circle'?'/tickingarea add circle '+a.x+' ~ '+a.z+' '+a.r+tail:'/tickingarea add '+a.x1+' ~ '+a.z1+' '+a.x2+' ~ '+a.z2+tail;
 }
@@ -2962,6 +3095,36 @@ function dyeAdd(water,dye){
   return (((water>>16&255)+(dye>>16&255))>>1)<<16|(((water>>8&255)+(dye>>8&255))>>1)<<8|(((water&255)+(dye&255))>>1);
 }
 function dyeMix(seq){ let w=null; const steps=[]; for(const id of seq){ w=dyeAdd(w,DYE_RGB[id]); steps.push(w); } return {color:w,steps}; }
+/* Java: leather armor is dyed in a crafting grid, the armor plus up to 8 dyes. The game averages red, green and blue over
+   the armor's old color (if it has one) and every dye, then scales that up so its strongest channel equals the average
+   of each color's strongest channel (in float math, like the game). Order doesn't matter. */
+function dyeCraft(dyes,old){
+  let r=0,g=0,b=0,mx=0,n=0;
+  const add=c=>{ const R=c>>16&255,G=c>>8&255,B=c&255; r+=R; g+=G; b+=B; mx+=Math.max(R,G,B); n++; };
+  if(old!=null) add(old); dyes.forEach(id=>add(DYE_RGB[id]));
+  if(!n) return null;
+  const ar=Math.floor(r/n), ag=Math.floor(g/n), ab=Math.floor(b/n), am=Math.fround(mx/n), ma=Math.max(ar,ag,ab);
+  const sc=v=>Math.trunc(Math.fround(Math.fround(v*am)/ma));
+  return sc(ar)<<16|sc(ag)<<8|sc(ab);
+}
+/* Java: the closest one-craft mix to `target` for each dye count from 1 to maxN (every combination, with repeats). */
+function dyeMatchesJava(target,maxN){
+  const T=rgbLab(target), V=DYE_IDS.map(k=>DYE_RGB[k]), K=V.length, best=[], pick=[];
+  for(let n=1;n<=maxN;n++) best.push({n,seq:null,color:0,de:Infinity});
+  const go=(start,n,r,g,b,mx)=>{
+    if(n){
+      const ar=Math.floor(r/n), ag=Math.floor(g/n), ab=Math.floor(b/n), am=Math.fround(mx/n), ma=Math.max(ar,ag,ab);
+      const sc=v=>Math.trunc(Math.fround(Math.fround(v*am)/ma)), c=sc(ar)<<16|sc(ag)<<8|sc(ab), L=rgbLab(c);
+      const d=(L[0]-T[0])**2+(L[1]-T[1])**2+(L[2]-T[2])**2, B=best[n-1];
+      if(d<B.de){ B.de=d; B.color=c; B.seq=pick.slice(); }
+    }
+    if(n===maxN) return;
+    for(let k=start;k<K;k++){ const v=V[k], R=v>>16&255, G=v>>8&255, Bl=v&255; pick.push(DYE_IDS[k]); go(k,n+1,r+R,g+G,b+Bl,mx+Math.max(R,G,Bl)); pick.pop(); }
+  };
+  go(0,0,0,0,0,0);
+  best.forEach(m=>{ m.de=Math.sqrt(m.de); });
+  return best;
+}
 const SRGB_LIN=Float64Array.from({length:256},(_,i)=>{ const c=i/255; return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4); });
 function rgbLab(c){
   const r=SRGB_LIN[c>>16&255], g=SRGB_LIN[c>>8&255], b=SRGB_LIN[c&255];
@@ -2994,7 +3157,7 @@ function dyeMatches(target,maxN){
   return out;
 }
 
-if(typeof module!=='undefined') module.exports={eyeLine,crossLines,strongholdFix,DYE_RGB,DYE_IDS,dyeAdd,dyeMix,rgbLab,colorDiff,dyeMatches,placeRoute,hubPlan,hubCenter,signalFor,itemsForSignal,smeltPlan,dayInfo,moonPhase,beaconPlan,beaconCommands,bestSpacing,lightPlan,tickCmd,tickChunks,isSlimeChunk,nearestSlimeChunks,xpForLevel,levelForXp,anvilPoints,bookPriceRange,bookDeal,brewPlan,meleeHit,cropRate,mobRate,rawMaterials,gridRects,shapeCommands,ENCH,ITEMS,CONFLICTS,planAnvil,convertCoords,normPortal,portalSide,portalRoute,portalRoutes,portalTrip,heading,fillPlan,wallsPlan,enchName,conflictsOf,simStatus,spawnStatus,shapeResult,diskGrid,ringGrid,gridCount};
+if(typeof module!=='undefined') module.exports={eyeLine,crossLines,strongholdFix,DYE_RGB,DYE_IDS,dyeAdd,dyeMix,dyeCraft,dyeMatchesJava,rgbLab,colorDiff,dyeMatches,placeRoute,hubPlan,hubCenter,signalFor,itemsForSignal,smeltPlan,dayInfo,moonPhase,beaconPlan,beaconCommands,bestSpacing,lightPlan,tickCmd,tickChunks,forceRect,isSlimeChunk,nearestSlimeChunks,javaSlime,javaSeed,setSlimeSeed,xpForLevel,levelForXp,anvilPoints,bookPriceRange,bookDeal,brewPlan,meleeHit,meleeHitJava,hitGap,WEAPONS_J,cropRate,mobRate,rawMaterials,gridRects,shapeCommands,ENCH,ITEMS,CONFLICTS,planAnvil,convertCoords,normPortal,portalSide,portalRoute,portalRoutes,portalTrip,heading,fillPlan,wallsPlan,enchName,conflictsOf,simStatus,spawnStatus,shapeResult,diskGrid,ringGrid,gridCount};
 </script>
 
 <script>
@@ -3002,7 +3165,20 @@ if(typeof module!=='undefined') module.exports={eyeLine,crossLines,strongholdFix
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function store(k,v){ try{ if(v===undefined){ const r=localStorage.getItem(k); return r?JSON.parse(r):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+/* Lists that belong to one world are kept apart for each edition (bt.portals on Bedrock, bt.java.portals on Java). */
+const ED_SPLIT=['bt.portals','bt.places','bt.seed','bt.stronghold','bt.ticking','bt.maps','bt.currentMap','bt.build','bt.villagers','bt.hub','bt.myCmds','bt.cbPlatform'];
+const edKey=k=>JAVA&&ED_SPLIT.includes(k)?'bt.java.'+k.slice(3):k;
+function store(k,v){ k=edKey(k); try{ if(v===undefined){ const r=localStorage.getItem(k); return r?JSON.parse(r):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+/* The Bedrock / Java switch at the top. Every tool reads the edition once, so switching reloads the page (same tab). */
+function setEdition(ed){
+  ed=ed==='java'?'java':'bedrock';
+  try{ localStorage.setItem('bt.edition',JSON.stringify(ed)); }catch(e){}
+  if(ed===EDITION) return;
+  const u=new URL(location.href); u.searchParams.delete('edition');
+  if(u.href!==location.href) location.replace(u.href); else location.reload();
+}
+$$('.edsw [data-edition]').forEach(b=>{ b.setAttribute('aria-checked',String(b.dataset.edition===EDITION)); b.addEventListener('click',()=>setEdition(b.dataset.edition)); });
+window.addEventListener('storage',e=>{ if(e.key==='bt.edition'){ let v='bedrock'; try{ v=JSON.parse(e.newValue)==='java'?'java':'bedrock'; }catch(x){} if(v!==EDITION) location.reload(); } });
 
 function copyText(text,btn){
   const old=btn.textContent;
@@ -3054,7 +3230,7 @@ const MY_PORTALS=[
 ];
 let portals=store('bt.portals');
 portals=Array.isArray(portals) ? portals.map(normPortal).filter(Boolean) : [];
-if(!portals.some(p=>!p.example)) portals=MY_PORTALS.map(normPortal);
+if(!portals.some(p=>!p.example)) portals=JAVA?[]:MY_PORTALS.map(normPortal); // your Bedrock portals don't belong in a Java world
 
 function setDim(d){
   pDim=d;
@@ -3089,7 +3265,8 @@ function renderPortal(){
   if(toNether){
     if(r.y>=123) notes.push(['warn','The Nether roof is solid bedrock from Y 123 up to 127. Build lower; Y doesn\'t have to match, but keeping it close stops a different portal from being "closer".']);
     else if(r.y<=4) notes.push(['warn','The Nether floor is bedrock below about Y 5. Build a little higher and keep Y close to this.']);
-    notes.push(['','Going in, the game picks the closest existing Nether portal within 128 Nether blocks of this spot. That covers 1,024 blocks of Overworld, so build the Nether side yourself before you step through.']);
+    notes.push(['',JAVA?'Going in, the game picks the closest existing Nether portal within 16 blocks (sideways, any height) of this spot, or builds a new one here. Build the Nether side within a few blocks of these coordinates and it links.'
+      :'Going in, the game picks the closest existing Nether portal within 128 Nether blocks of this spot. That covers 1,024 blocks of Overworld, so build the Nether side yourself before you step through.']);
   }else{
     if(r.y<-64||r.y>320) notes.push(['warn','That Y is outside the Overworld (Y −64 to 320). Pick a Y inside that range.']);
     notes.push(['','Coming out, the game picks the closest Overworld portal within 128 blocks of this spot. Any portal inside that range wins, even an old one.']);
@@ -3108,7 +3285,7 @@ function renderPortal(){
   notes.push(['','1 block walked in the Nether equals 8 in the Overworld. Y isn\'t converted.']);
   $('#pNotes').innerHTML=notes.map(([c,t])=>'<li'+(c?' class="'+c+'"':'')+'>'+esc(t)+'</li>').join('');
 }
-function tpCmd(c,dim){ return '/execute in '+dim+' run tp @s '+c.x+' '+c.y+' '+c.z; }
+function tpCmd(c,dim){ return '/execute in '+(DIM_CMD[dim]||dim)+' run tp @s '+c.x+' '+c.y+' '+c.z; }
 $('#pCopyCoords').addEventListener('click',e=>{ if(pLast) copyText(pLast.x+' '+pLast.y+' '+pLast.z,e.currentTarget); });
 $('#pCopyTp').addEventListener('click',e=>{ if(pLast) copyText($('#pTpPreview').textContent,e.currentTarget); });
 
@@ -3167,8 +3344,8 @@ function routeText(i,r){
     : 'Move this Nether portal to exactly '+xyz(convertCoords('overworld',portalSide(p,'overworld').x,portalSide(p,'overworld').y,portalSide(p,'overworld').z))+' so it points straight back here.';
   if(r.kind==='ok') return ['ok',lead+'lands at its own '+dimName+' portal.'];
   if(r.kind==='close') return ['warn',lead+'lands at its own portal, but '+pnm(r.rival)+'\'s is only '+r.margin.toFixed(1)+' blocks farther away. Portal frames are several blocks wide, so this could flip. '+exact];
-  if(r.kind==='wrong') return ['bad',lead+'you\'ll come out at '+pnm(r.lands)+'\'s '+dimName+' portal instead'+(r.ownDist!=null?' (it\'s '+(r.ownDist-r.landDist).toFixed(1)+' blocks closer to the matching spot)':', because this pair\'s '+dimName+' side is more than 128 blocks from the matching spot')+'. '+exact];
-  return ['bad',lead+'no '+dimName+' portal within 128 blocks of '+xyz(r.target)+', so the game will build a brand new one there. '+(own?'This pair\'s '+dimName+' side ('+xyz(own)+') is too far from the matching spot. ':'')+exact];
+  if(r.kind==='wrong') return ['bad',lead+'you\'ll come out at '+pnm(r.lands)+'\'s '+dimName+' portal instead'+(r.ownDist!=null?' (it\'s '+(r.ownDist-r.landDist).toFixed(1)+' blocks closer to the matching spot)':', because this pair\'s '+dimName+' side is more than '+portalSearch(r.to)+' blocks from the matching spot')+'. '+exact];
+  return ['bad',lead+'no '+dimName+' portal within '+portalSearch(r.to)+' blocks of '+xyz(r.target)+', so the game will build a brand new one there. '+(own?'This pair\'s '+dimName+' side ('+xyz(own)+') is too far from the matching spot. ':'')+exact];
 }
 function renderList(){
   const box=$('#pList');
@@ -3207,7 +3384,7 @@ $('#pList').addEventListener('click',e=>{
 function renderMap(){
   const svg=$('#pMap');
   if(!portals.length){ svg.setAttribute('viewBox','0 0 400 120'); svg.innerHTML='<text x="200" y="64" text-anchor="middle" class="mt">Save a portal to see it here</text>'; return; }
-  const routes=portalRoutes(portals), S=PORTAL_SEARCH;
+  const routes=portalRoutes(portals), S=portalSearch('nether'), G=PORTAL_SEARCH;
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
   const grow=(x,z)=>{ x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z); };
   portals.forEach((p,i)=>{ const n=portalSide(p,'nether'), t=routes[i].in.target; grow(n.x,n.z); grow(t.x-S,t.z-S); grow(t.x+S,t.z+S); });
@@ -3217,8 +3394,8 @@ function renderMap(){
   if(w<h*.6){ const e=(h*.6-w)/2; x0-=e; x1+=e; w=x1-x0; }
   const k=w/Math.max(280,svg.clientWidth||620), fs=12*k, placed=[];
   let g='';
-  for(let x=Math.ceil(x0/S)*S;x<=x1;x+=S) g+='<line x1="'+x+'" y1="'+z0+'" x2="'+x+'" y2="'+z1+'" class="mg"/>';
-  for(let z=Math.ceil(z0/S)*S;z<=z1;z+=S) g+='<line x1="'+x0+'" y1="'+z+'" x2="'+x1+'" y2="'+z+'" class="mg"/>';
+  for(let x=Math.ceil(x0/G)*G;x<=x1;x+=G) g+='<line x1="'+x+'" y1="'+z0+'" x2="'+x+'" y2="'+z1+'" class="mg"/>';
+  for(let z=Math.ceil(z0/G)*G;z<=z1;z+=G) g+='<line x1="'+x0+'" y1="'+z+'" x2="'+x1+'" y2="'+z+'" class="mg"/>';
   if(x0<0&&x1>0) g+='<line x1="0" y1="'+z0+'" x2="0" y2="'+z1+'" class="ma"/>';
   if(z0<0&&z1>0) g+='<line x1="'+x0+'" y1="0" x2="'+x1+'" y2="0" class="ma"/>';
   // Nudge labels down until they don't overlap ones already placed.
@@ -3300,7 +3477,85 @@ $('#pImport').addEventListener('change',e=>{
 });
 
 /* ===== Commands ===== */
-const CMD_TYPES=[
+/* Java Edition versions of the command lists (Java 26.4: data components, text components, the 1.21.11 game rule names).
+   The Bedrock lists follow right after; JAVA picks one. */
+const CMD_TYPES_J=[
+  {id:'give',label:'Give item',title:'Give an item',hint:'Type an item ID or pick one from the list. Java\'s /give can put enchantments, a name and Unbreakable on the item straight away, even past the normal max level (Java 1.21.5 or newer).',target:true},
+  {id:'kit',label:'Enchanted gear',title:'Get a fully enchanted piece of gear',hint:'One /give puts the item in your inventory with every enchantment already on it. Armor goes on like normal.',target:true},
+  {id:'enchant',label:'Enchant held item',title:'Enchant the item in your hand',hint:'Hold the item first. /enchant won\'t go past an enchantment\'s max level or add one that conflicts with what\'s already on the item. To go past the max, use Give item with enchantments.',target:true},
+  {id:'effect',label:'Effects',title:'Give or clear an effect',hint:'Level 1 is the normal strength. "Lasts forever" uses infinite.',target:true},
+  {id:'say',label:'Chat & titles',title:'Send a colored message or a title',hint:'Pick colors and styles here and the page writes the text component for you; Java\'s chat box won\'t take § codes typed in. The preview shows how the text will look. Java takes any color, so the extra colors work too.',target:true},
+  {id:'tp',label:'Teleport',title:'Teleport',hint:'Use ~ for "where I am now". ~ ~10 ~ means ten blocks straight up. Picking a dimension lets you jump straight to the Nether or the End.',target:true},
+  {id:'summon',label:'Summon mob',title:'Summon a mob',hint:'~ ~ ~ spawns it right where you stand. Run the command again for more than one.',target:false},
+  {id:'fill',label:'Fill or clear area',title:'Fill or clear an area',hint:'Pick two opposite corners. Use air to clear an area. You can use ~ for "where I am now". Both corners need to be in loaded chunks, so stand close by.',target:false},
+  {id:'locate',label:'Find structure or biome',title:'Find the nearest structure or biome',hint:'Run it in the right dimension: fortresses, bastions and Nether biomes are in the Nether, End cities are in the End. Click the coordinates in chat to teleport there.',target:false},
+  {id:'world',label:'Time & weather',title:'Time and weather',hint:'Freezing time turns off the advance_time game rule (called doDaylightCycle before Java 1.21.11). Java has no sunrise or sunset keyword, so those use tick numbers.',target:false},
+  {id:'gamerule',label:'Game rules',title:'Change a game rule',hint:'Game rules stay on for the whole world until you change them back. These are the names Java uses since 1.21.11; older versions used names like keepInventory.',target:false},
+  {id:'xp',label:'XP',title:'Give experience',hint:'Use a negative number to take levels or points away.',target:true}
+];
+const JAVA_IDS={undyed_shulker_box:'shulker_box',empty_map:'map',villager_v2:'villager',zombie_villager_v2:'zombie_villager',ender_crystal:'end_crystal',zombie_pigman:'zombified_piglin',
+  village_hero:'hero_of_the_village',light_block_15:'light[level=15]',mushroom_island:'mushroom_fields',mesa:'badlands',ice_plains_spikes:'ice_spikes',roofed_forest:'dark_forest',
+  swampland:'swamp',soulsand_valley:'soul_sand_valley',hell:'nether_wastes'};
+const jid=id=>JAVA&&JAVA_IDS[id]||id;
+const EFFECTS_J_EXTRA=[['glowing','Glowing'],['dolphins_grace','Dolphin\'s Grace'],['luck','Luck'],['unluck','Bad Luck']];
+const STRUCTS_J=[['#village','Village'],['ancient_city','Ancient City'],['trial_chambers','Trial Chambers'],['stronghold','Stronghold (End portal)'],['mansion','Woodland Mansion'],['monument','Ocean Monument'],['pillager_outpost','Pillager Outpost'],['#shipwreck','Shipwreck'],['buried_treasure','Buried Treasure'],['#ocean_ruin','Ocean Ruins'],['desert_pyramid','Desert Temple'],['jungle_pyramid','Jungle Temple'],['swamp_hut','Witch Hut'],['igloo','Igloo'],['trail_ruins','Trail Ruins'],['#ruined_portal','Ruined Portal'],['#mineshaft','Mineshaft'],['fortress','Nether Fortress (Nether)'],['bastion_remnant','Bastion Remnant (Nether)'],['end_city','End City (End)']];
+const RULES_J=[
+  ['keep_inventory','Keep inventory when you die','bool','true'],
+  ['spawn_phantoms','Phantoms spawn when you skip sleep','bool','false'],
+  ['advance_time','Day and night cycle','bool','false'],
+  ['advance_weather','Weather changes','bool','false'],
+  ['mob_griefing','Mobs break blocks (creepers, endermen)','bool','false'],
+  ['fire_spread_radius_around_player','How far from a player fire spreads (0 = never)','num','0'],
+  ['immediate_respawn','Skip the death screen','bool','true'],
+  ['natural_health_regeneration','Health regenerates naturally','bool','true'],
+  ['fall_damage','Fall damage','bool','false'],
+  ['tnt_explodes','TNT explodes','bool','false'],
+  ['pvp','Players can hurt each other','bool','false'],
+  ['players_sleeping_percentage','Percent of players who must sleep','num','0'],
+  ['random_tick_speed','Random tick speed (crop growth, default 3)','num','3'],
+  ['spawn_mobs','Mobs spawn naturally','bool','true'],
+  ['spawn_monsters','Monsters spawn (off keeps animals)','bool','false'],
+  ['mob_drops','Mobs drop items','bool','true'],
+  ['block_drops','Broken blocks drop items','bool','true'],
+  ['entity_drops','Minecarts, boats and other objects drop items','bool','true'],
+  ['drowning_damage','Drowning damage','bool','false'],
+  ['fire_damage','Fire damage','bool','false'],
+  ['freeze_damage','Freezing damage (powder snow)','bool','false'],
+  ['projectiles_can_break_blocks','Projectiles break things like pots','bool','false'],
+  ['limited_crafting','Only craft recipes you\'ve unlocked','bool','true'],
+  ['locator_bar','Locator bar shows other players','bool','true'],
+  ['send_command_feedback','Show command results in chat','bool','true'],
+  ['command_block_output','Command blocks post to chat','bool','false'],
+  ['show_death_messages','Death messages in chat','bool','true'],
+  ['show_advancement_messages','Advancements announced in chat','bool','true'],
+  ['raids','Raids happen','bool','false'],
+  ['spawn_patrols','Pillager patrols spawn','bool','false'],
+  ['spawn_wandering_traders','Wandering traders spawn','bool','false'],
+  ['spawn_wardens','Wardens spawn from shriekers','bool','false'],
+  ['universal_anger','Angry neutral mobs attack everyone','bool','false'],
+  ['ender_pearls_vanish_on_death','Thrown ender pearls vanish when you die','bool','false'],
+  ['max_entity_cramming','Mobs in one spot before they suffocate (default 24)','num','24'],
+  ['respawn_radius','Respawn spread around world spawn (default 10)','num','10'],
+  ['reduced_debug_info','Hide coordinates on the F3 screen','bool','true']
+];
+const QUICK_J=[
+  ['/gamerule keep_inventory true','Keep your items and XP when you die'],
+  ['/effect give @s night_vision infinite 0 true','Permanent night vision with no particles'],
+  ['/gamerule spawn_phantoms false','Stop phantoms from spawning'],
+  ['/time set day','Skip straight to morning'],
+  ['/weather clear','Stop the rain'],
+  ['/kill @e[type=item]','Delete dropped items on the ground to reduce lag'],
+  ['/effect clear @s','Remove every effect on you'],
+  ['/gamerule players_sleeping_percentage 0','One player sleeping skips the night'],
+  ['/effect give @s fire_resistance infinite 0 true','Never burn, for Nether trips and lava'],
+  ['/tp @s ~ ~100 ~','Go 100 blocks straight up to look around'],
+  ['/kill @e[type=experience_orb]','Clear XP orbs piling up at a farm'],
+  ['/locate structure #village','Find the nearest village'],
+  ['/give @s netherite_sword[enchantments={sharpness:5,looting:3,sweeping_edge:3,fire_aspect:2,unbreaking:3,mending:1}]','A maxed netherite sword in one command'],
+  ['/give @s elytra[unbreakable={}]','An elytra that never breaks'],
+  ['/seed','Show your world\'s seed (click it to copy)']
+];
+const CMD_TYPES=JAVA?CMD_TYPES_J:[
   {id:'give',label:'Give item',title:'Give an item',hint:'Type an item ID or pick one from the list. Bedrock\'s /give can\'t add enchantments, so give the item first, hold it, then use Enchant held item.',target:true},
   {id:'kit',label:'Enchanted gear',title:'Get a fully enchanted piece of gear',hint:'Empty your hand first. The first command puts the item in your hand, then each /enchant adds one enchantment to it. Run them in order. Armor goes on afterwards like normal.',target:true},
   {id:'enchant',label:'Enchant held item',title:'Enchant the item in your hand',hint:'Hold the item first. Bedrock won\'t go past an enchantment\'s max level or add one that conflicts with what\'s already on the item.',target:true},
@@ -3371,6 +3626,14 @@ const QUICK=[
   ['/locate structure village','Find the nearest village'],
   ['/give @s totem_of_undying 1 0 {"minecraft:keep_on_death":{}}','A totem you keep when you die']
 ];
+if(JAVA){ // Java ids and lists
+  ITEM_IDS.forEach((v,i)=>{ ITEM_IDS[i]=jid(v); }); BLOCK_IDS.forEach((v,i)=>{ BLOCK_IDS[i]=jid(v); });
+  for(const L of [EFFECTS,MOBS,BIOMES]) for(const e of L) e[0]=jid(e[0]);
+  EFFECTS.splice(EFFECTS.findIndex(e=>e[0]==='fatal_poison'),1); EFFECTS.push(...EFFECTS_J_EXTRA);
+  STRUCTS.splice(0,STRUCTS.length,...STRUCTS_J);
+  RULES.splice(0,RULES.length,...RULES_J); RULES.sort((a,b)=>a[1].localeCompare(b[1]));
+  QUICK.splice(0,QUICK.length,...QUICK_J);
+}
 
 const opt=(v,l,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(l)+'</option>';
 $('#itemList').innerHTML=ITEM_IDS.map(i=>'<option value="'+i+'"></option>').join('');
@@ -3391,7 +3654,7 @@ function renderTpPlaces(){
   if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
 }
 renderTpPlaces();
-$('#grId').innerHTML=RULES.map(([id,n])=>opt(id,n,id==='keepinventory')).join('');
+$('#grId').innerHTML=RULES.map(([id,n])=>opt(id,n,id===(JAVA?'keep_inventory':'keepinventory'))).join('');
 $('#cmdTypes').innerHTML=CMD_TYPES.map(c=>'<button type="button" role="radio" aria-checked="false" data-cmd="'+c.id+'">'+esc(c.label)+'</button>').join('');
 $('#quickList').innerHTML=QUICK.map(([c,d],i)=>'<li><code>'+esc(c)+'</code><p>'+esc(d)+'</p><button type="button" class="btn small" data-q="'+i+'">Copy</button></li>').join('');
 $('#quickList').addEventListener('click',e=>{ const b=e.target.closest('[data-q]'); if(b) copyText(QUICK[+b.dataset.q][0],b); });
@@ -3412,16 +3675,60 @@ $('#cmdFav').addEventListener('click',e=>{
 });
 renderMyCmds();
 
+/* Java: enchantments, a name and more on a /give item (data components) */
+let GJ=[];
+if(JAVA){
+  $('#gjEnch').innerHTML=ALL_ENCH.map(id=>opt(id,ENCH[id].name,id==='sharpness')).join('');
+  const gjRender=()=>{
+    $('#gjList').innerHTML=GJ.map(([id,l],i)=>{ const clash=GJ.filter(([x])=>conflictsOf(id).includes(x)).map(([x])=>ENCH[x].name), over=l>ENCH[id].max;
+      const why=[over?'Past the normal max of '+ENCH[id].max+': only commands can do this.':'',clash.length?'Normally can\'t go with '+clash.join(', ')+', but /give allows it.':''].filter(Boolean).join(' ');
+      return '<li'+(why?' class="over" title="'+esc(why)+'"':'')+'>'+esc(ENCH[id].name+' '+(ROMAN[l]||l))+'<button type="button" data-gjdel="'+i+'" aria-label="Remove '+esc(ENCH[id].name)+'">×</button></li>'; }).join('');
+    renderCmd(); };
+  $('#gjEnch').addEventListener('change',()=>{ $('#gjLvl').value=ENCH[$('#gjEnch').value].max; });
+  $('#gjAdd').addEventListener('click',()=>{ const id=$('#gjEnch').value; let l=parseInt($('#gjLvl').value,10); if(!Number.isFinite(l)||l<1) l=1; if(l>255) l=255;
+    GJ=GJ.filter(([x])=>x!==id); GJ.push([id,l]); gjRender(); });
+  $('#gjBest').addEventListener('click',e=>{ const it=$('#gItem').value.trim().toLowerCase(), key=Object.keys(ITEMS).find(k=>it===k||it.endsWith('_'+k));
+    if(!key){ const b=e.currentTarget, old=b.textContent; b.textContent='No usual set for this item'; setTimeout(()=>{ b.textContent=old; },1600); return; }
+    GJ=Object.entries(ITEMS[key].best); gjRender(); });
+  $('#gjList').addEventListener('click',e=>{ const b=e.target.closest('[data-gjdel]'); if(b){ GJ=GJ.filter((_,i)=>i!==+b.dataset.gjdel); gjRender(); } });
+  // Java words and values in the forms
+  $('#cmdTarget option[value="name"]').textContent='A player by name';
+  $('#targetNameField span').textContent='Player name'; $('#cmdTargetName').placeholder='Player name';
+  $('#tpPlayerField span').textContent='Player\'s name'; $('#tpDest').placeholder='Player name';
+  $$('#syKind option').forEach(o=>{ o.textContent=o.textContent.replace('/titleraw','/title'); });
+  const WJ={'time set sunrise':'time set 23000','time set sunset':'time set 12000','daylock true':'gamerule advance_time false','daylock false':'gamerule advance_time true'};
+  $$('#wSet option').forEach(o=>{ if(WJ[o.value]) o.value=WJ[o.value]; });
+  // Example coordinates that aren't somebody's Bedrock base
+  [['#px',240],['#py',70],['#pz',-160],['#tpX',0],['#tpY',80],['#tpZ',0],['#fX1',0],['#fY1',64],['#fZ1',0],['#fX2',15],['#fY2',69],['#fZ2',15]].forEach(([q,v])=>{ $(q).value=v; });
+}
+/* Java text components from the same § codes: Java's chat box won't take § typed in, so colors and styles become JSON.
+   A color code clears the styles before it, like in-game. Java takes any hex color, so the extra colors work too. */
+const JAVA_COLOR={'0':'black','1':'dark_blue','2':'dark_green','3':'dark_aqua','4':'dark_red','5':'dark_purple','6':'gold','7':'gray','8':'dark_gray','9':'blue',a:'green',b:'aqua',c:'red',d:'light_purple',e:'yellow',f:'white'};
+function javaText(txt){
+  const hex=new Map(SY_COLORS.map(([c,,h])=>[c,h])), parts=[]; let st={};
+  for(const p of txt.split(/(§.)/)){
+    if(/^§.$/.test(p)){ const c=p[1].toLowerCase();
+      if(JAVA_COLOR[c]) st={color:JAVA_COLOR[c]}; else if(c==='r') st={};
+      else if(c==='l') st.bold=true; else if(c==='o') st.italic=true; else if(c==='n') st.underlined=true; else if(c==='m') st.strikethrough=true; else if(c==='k') st.obfuscated=true;
+      else if(hex.has(c)) st={color:hex.get(c)};
+      continue; }
+    if(p) parts.push(Object.keys(st).length?Object.assign({text:p},st):p);
+  }
+  if(!parts.length) return '""';
+  return JSON.stringify(parts.length===1?parts[0]:['',...parts]);   // a first "" keeps its style from spilling onto the rest
+}
+
 /* Chat & titles: Bedrock's § color and style codes, with a preview */
 const SY_COLORS=[['0','Black','#000000'],['1','Dark blue','#0000AA'],['2','Dark green','#00AA00'],['3','Dark aqua','#00AAAA'],['4','Dark red','#AA0000'],['5','Dark purple','#AA00AA'],['6','Gold','#FFAA00'],['7','Gray','#AAAAAA'],['8','Dark gray','#555555'],['9','Blue','#5555FF'],['a','Green','#55FF55'],['b','Aqua','#55FFFF'],['c','Red','#FF5555'],['d','Light purple','#FF55FF'],['e','Yellow','#FFFF55'],['f','White','#FFFFFF'],['g','Minecoin gold','#DDD605'],['h','Quartz','#E3D4D1'],['i','Iron','#CECACA'],['j','Netherite','#443A3B'],['m','Redstone','#971607'],['n','Copper','#B4684D'],['p','Gold block','#DEB12D'],['q','Emerald','#47A036'],['s','Diamond','#2CBAA8'],['t','Lapis','#21497B'],['u','Amethyst','#9A5CC6'],['v','Resin','#EB7114']];
+if(JAVA){ const keep=SY_COLORS.filter(c=>c[0]!=='m'&&c[0]!=='n'); SY_COLORS.length=0; SY_COLORS.push(...keep); }   // §m and §n are strikethrough and underline on Java
 $('#syColors').innerHTML=SY_COLORS.map(([c,n,h])=>'<button type="button" data-sy="§'+c+'" title="§'+c+'"><i style="background:'+h+'"></i><span>'+esc(n)+'</span></button>').join('');
 function syInsert(code){ const i=$('#syText'), s=i.selectionStart||0, e=i.selectionEnd||0; i.value=i.value.slice(0,s)+code+i.value.slice(e); i.focus(); i.setSelectionRange(s+code.length,s+code.length); renderCmd(); }
 $('[data-cmd="say"]').addEventListener('click',e=>{ const b=e.target.closest('[data-sy]'); if(b) syInsert(b.dataset.sy); });
 function syPreview(txt){
-  const col=new Map(SY_COLORS.map(([c,,h])=>[c,h])); let color='#FFFFFF', bold=false, ital=false, obf=false, out='';
+  const col=new Map(SY_COLORS.map(([c,,h])=>[c,h])); let color='#FFFFFF', bold=false, ital=false, obf=false, und=false, str=false, out='';
   const parts=txt.split(/(§.)/);
-  for(const p of parts){ if(/^§./.test(p)){ const c=p[1].toLowerCase(); if(col.has(c)){ color=col.get(c); bold=ital=obf=false; } else if(c==='l') bold=true; else if(c==='o') ital=true; else if(c==='k') obf=true; else if(c==='r'){ color='#FFFFFF'; bold=ital=obf=false; } continue; }
-    if(!p) continue; out+='<span style="color:'+color+(bold?';font-weight:700':'')+(ital?';font-style:italic':'')+'"'+(obf?' class="k" title="Scrambled letters that keep changing in-game"':'')+'>'+esc(obf?p.replace(/\S/g,'▒'):p)+'</span>'; }
+  for(const p of parts){ if(/^§./.test(p)){ const c=p[1].toLowerCase(); if(col.has(c)){ color=col.get(c); bold=ital=obf=und=str=false; } else if(c==='l') bold=true; else if(c==='o') ital=true; else if(c==='k') obf=true; else if(JAVA&&c==='n') und=true; else if(JAVA&&c==='m') str=true; else if(c==='r'){ color='#FFFFFF'; bold=ital=obf=und=str=false; } continue; }
+    if(!p) continue; out+='<span style="color:'+color+(bold?';font-weight:700':'')+(ital?';font-style:italic':'')+(und||str?';text-decoration:'+(und?'underline ':'')+(str?'line-through':''):'')+'"'+(obf?' class="k" title="Scrambled letters that keep changing in-game"':'')+'>'+esc(obf?p.replace(/\S/g,'▒'):p)+'</span>'; }
   return out;
 }
 
@@ -3458,20 +3765,29 @@ function renderCmd(){
   let out='', err='', many=null, manyNote='';
   const t=target();
   const needT=CMD_TYPES.find(c=>c.id===cmd).target;
-  if(needT&&t===null) err='Type the player\'s gamertag.';
+  if(needT&&t===null) err=JAVA?'Type the player\'s name.':'Type the player\'s gamertag.';
   const T=t||'@s';
   if(cmd==='give'){
     const item=$('#gItem').value.trim().toLowerCase().replace(/\s+/g,'_');
     let amt=parseInt($('#gAmt').value,10);
     if(!item) err='Type an item ID, like diamond or golden_apple.';
     if(!Number.isFinite(amt)||amt<1) amt=1; if(amt>32767) amt=32767;
-    const comp={};
-    if($('#gKeep').checked) comp['minecraft:keep_on_death']={};
-    if($('#gLock').value) comp['minecraft:item_lock']={mode:$('#gLock').value};
-    out='/give '+T+' '+(item||'diamond')+' '+amt+(Object.keys(comp).length?' 0 '+JSON.stringify(comp):'');
+    if(JAVA){ // data components in [brackets] right after the item id
+      const comps=[], nm=$('#gjName').value.trim();
+      if(GJ.length) comps.push('enchantments={'+GJ.map(([id,l])=>ENCH_ID(id)+':'+l).join(',')+'}');
+      if(nm) comps.push('custom_name='+JSON.stringify(nm));
+      if($('#gjUnb').checked) comps.push('unbreakable={}');
+      if($('#gjGlint').checked) comps.push('enchantment_glint_override=true');
+      out='/give '+T+' '+(item||'diamond')+(comps.length?'['+comps.join(',')+']':'')+(amt>1?' '+amt:'');
+    }else{
+      const comp={};
+      if($('#gKeep').checked) comp['minecraft:keep_on_death']={};
+      if($('#gLock').value) comp['minecraft:item_lock']={mode:$('#gLock').value};
+      out='/give '+T+' '+(item||'diamond')+' '+amt+(Object.keys(comp).length?' 0 '+JSON.stringify(comp):'');
+    }
   }
   if(cmd==='enchant'){
-    out='/enchant '+T+' '+$('#eId').value+' '+$('#eLvl').value;
+    out='/enchant '+T+' '+ENCH_ID($('#eId').value)+' '+$('#eLvl').value;
   }
   if(cmd==='effect'){
     const mode=$('#fxMode').value, id=$('#fxId').value;
@@ -3483,9 +3799,9 @@ function renderCmd(){
       $('#fxSecs').disabled=inf;
       let secs=parseInt($('#fxSecs').value,10); if(!Number.isFinite(secs)||secs<1) secs=1; if(secs>1000000) secs=1000000;
       let lvl=parseInt($('#fxLvl').value,10); if(!Number.isFinite(lvl)||lvl<1) lvl=1; if(lvl>256) lvl=256;
-      out='/effect '+T+' '+id+' '+(inst?1:(inf?'infinite':secs))+' '+(lvl-1)+($('#fxHide').checked?' true':'');
+      out='/effect '+(JAVA?'give ':'')+T+' '+id+' '+(inst?1:(inf?'infinite':secs))+' '+(lvl-1)+($('#fxHide').checked?' true':'');
     }else{
-      out='/effect '+T+' clear'+($('#fxClearOne').checked?' '+id:'');
+      out=JAVA?'/effect clear '+T+($('#fxClearOne').checked?' '+id:''):'/effect '+T+' clear'+($('#fxClearOne').checked?' '+id:'');
     }
   }
   if(cmd==='tp'){
@@ -3494,15 +3810,15 @@ function renderCmd(){
     if(mode==='place'){
       const [i,dim]=$('#tpPlace').value.split(':'), p=portals[+i];
       if(!p){ err='Save a portal on the Portals tab first.'; out='/tp '+T+' ~ ~ ~'; }
-      else{ const c=portalSide(p,dim); out='/execute in '+dim+' run tp '+T+' '+c.x+' '+c.y+' '+c.z; }
+      else{ const c=portalSide(p,dim); out='/execute in '+DIM_CMD[dim]+' run tp '+T+' '+c.x+' '+c.y+' '+c.z; }
     }else if(mode==='coords'){
       const c=[$('#tpX').value.trim(),$('#tpY').value.trim(),$('#tpZ').value.trim()];
       if(!c.every(v=>COORD.test(v))) err='Each coordinate needs a number, ~ or ~ plus a number (like ~5).';
       const dim=$('#tpDim').value;
-      out=(dim?'/execute in '+dim+' run tp ':'/tp ')+T+' '+c.join(' ');
+      out=(dim?'/execute in '+DIM_CMD[dim]+' run tp ':'/tp ')+T+' '+c.join(' ');
     }else{
       let d=$('#tpDest').value.trim().replace(/"/g,'');
-      if(!d) err='Type the gamertag of the player to go to.';
+      if(!d) err=JAVA?'Type the name of the player to go to.':'Type the gamertag of the player to go to.';
       if(/\s/.test(d)) d='"'+d+'"';
       out='/tp '+T+' '+(d||'Gamertag');
     }
@@ -3515,7 +3831,8 @@ function renderCmd(){
     $('#sChargedRow').hidden=ent!=='creeper';
     const charged=ent==='creeper'&&$('#sCharged').checked;
     const P=pos.join(' ');
-    if(charged) out='/summon creeper '+P+' 0 0 minecraft:become_charged'+(name?' "'+name+'"':'');
+    if(JAVA){ const nbt=[]; if(charged) nbt.push('powered:1b'); if(name) nbt.push('CustomName:'+JSON.stringify(name)); out='/summon '+ent+' '+P+(nbt.length?' {'+nbt.join(',')+'}':''); }
+    else if(charged) out='/summon creeper '+P+' 0 0 minecraft:become_charged'+(name?' "'+name+'"':'');
     else if(name) out='/summon '+ent+' "'+name+'" '+P;
     else out='/summon '+ent+' '+P;
   }
@@ -3534,7 +3851,7 @@ function renderCmd(){
     if(mode==='swap'&&!swap) err='Type the block to swap out.';
     if(rel||err){
       out='/fill '+raw.join(' ')+' '+blk+(mode==='swap'?' replace '+(swap||'dirt'):mode==='replace'||mode==='walls'?'':' '+real);
-      $('#fInfo').textContent=rel?'Using ~ means the size can\'t be checked here. Bedrock refuses a fill bigger than 32,768 blocks.':'';
+      $('#fInfo').textContent=rel?'Using ~ means the size can\'t be checked here. '+(JAVA?'Java':'Bedrock')+' refuses a fill bigger than 32,768 blocks.':'';
       if(mode==='walls'&&rel) err='Four walls needs real coordinates, not ~.';
     }else{
       const v=raw.map(Number), a={x:v[0],y:v[1],z:v[2]}, b={x:v[3],y:v[4],z:v[5]};
@@ -3544,7 +3861,7 @@ function renderCmd(){
       const r=fillBox(a,b);
       $('#fInfo').textContent=r.dx+' × '+r.dy+' × '+r.dz+' box, '+fmt(r.dx*r.dy*r.dz)+' blocks'+(mode==='walls'?' (walls: '+fmt(plan.vol)+')':'')+'.';
       if(plan.tooBig) err='A '+(mode==='hollow'?'hollow box':'outline')+' can\'t be split up and this one is over 32,768 blocks. Make it smaller, or use Four walls plus a floor and roof.';
-      if(plan.cmds.length>1){ many=plan.cmds; manyNote='Too big for one command (Bedrock\'s limit is 32,768 blocks), so it\'s split into '+plan.cmds.length+' pieces. Run them all.'; }
+      if(plan.cmds.length>1){ many=plan.cmds; manyNote='Too big for one command ('+(JAVA?'Java':'Bedrock')+'\'s limit is 32,768 blocks), so it\'s split into '+plan.cmds.length+' pieces. Run them all.'; }
       out=plan.cmds[0]||'';
     }
   }
@@ -3555,10 +3872,13 @@ function renderCmd(){
     let id=k; if(usesMat) id=mat+'_'+k;
     if(k==='helmet'||k==='chestplate'||k==='leggings'||k==='boots') id=(mat==='iron'?'iron':mat)+'_'+k;
     const list=Object.entries(it.best);
-    many=['/replaceitem entity '+T+' slot.weapon.mainhand 0 keep '+id,...list.map(([e,l])=>'/enchant '+T+' '+e+' '+l)];
-    manyNote='Run these '+many.length+' in order with an empty hand.';
     $('#kInfo').textContent=list.map(([e,l])=>enchName(e,l)).join(' · ');
-    out=many[0];
+    if(JAVA) out='/give '+T+' '+id+'[enchantments={'+list.map(([e,l])=>ENCH_ID(e)+':'+l).join(',')+'}]';
+    else{
+      many=['/replaceitem entity '+T+' slot.weapon.mainhand 0 keep '+id,...list.map(([e,l])=>'/enchant '+T+' '+e+' '+l)];
+      manyNote='Run these '+many.length+' in order with an empty hand.';
+      out=many[0];
+    }
   }
   if(cmd==='world') out='/'+$('#wSet').value;
   if(cmd==='gamerule'){
@@ -3566,7 +3886,7 @@ function renderCmd(){
     const isNum=r[2]==='num';
     $('#grBoolField').hidden=isNum; $('#grNumField').hidden=!isNum;
     if(isNum){
-      $('#grNum').max=r[0]==='playerssleepingpercentage'?'100':'4096';
+      $('#grNum').max=/players_?sleeping_?percentage/.test(r[0])?'100':'4096';
       let v=parseInt($('#grNum').value,10); if(!Number.isFinite(v)||v<0){ v=0; }
       out='/gamerule '+r[0]+' '+v;
     }else out='/gamerule '+r[0]+' '+$('#grBool').value;
@@ -3574,11 +3894,11 @@ function renderCmd(){
   if(cmd==='say'){
     const k=$('#syKind').value, txt=$('#syText').value, plain=k==='times'||k==='clear';
     $('#syTextField').hidden=plain; $('#syTools').hidden=plain; $('#syTimes').hidden=k!=='times';
-    const raw=JSON.stringify({rawtext:[{text:txt}]});
+    const raw=JAVA?javaText(txt):JSON.stringify({rawtext:[{text:txt}]});
     if(k==='chat') out='/tellraw '+T+' '+raw;
     else if(k==='times'){ const tk=s=>Math.round(Math.max(0,parseFloat($(s).value)||0)*20); out='/title '+T+' times '+tk('#syIn')+' '+tk('#syStay')+' '+tk('#syOut'); }
     else if(k==='clear') out='/title '+T+' clear';
-    else out='/titleraw '+T+' '+k+' '+raw;
+    else out=(JAVA?'/title ':'/titleraw ')+T+' '+k+' '+raw;
     if(!plain&&!txt.trim()) err='Type the text to show.';
     const pre=$('#syPre'); pre.className='sypre'+(k==='title'?' title':k==='subtitle'?' sub':k==='actionbar'?' bar':''); pre.innerHTML=syPreview(txt);
     $('#syNote').textContent=k==='subtitle'?'A subtitle only shows while a title is on screen: send the title right after it (or send the subtitle first, then the title).':k==='actionbar'?'The action bar text sits above the hotbar for a few seconds.':k==='title'?'Titles fade in, stay and fade out for the times set with "How long titles stay" (0.5 s, 3.5 s and 1 s unless you change them).':k==='chat'?'Shows in chat for the players you pick, with no name in front of it. Use /say for a plain message with your name.':'';
@@ -3586,9 +3906,13 @@ function renderCmd(){
   if(cmd==='xp'){
     let a=parseInt($('#xAmt').value,10); const u=$('#xUnit').value;
     if(!Number.isFinite(a)) { err='Enter a whole number.'; a=0; }
-    if(!u&&a<0) err='XP points can\'t be negative. Switch to levels to take levels away.';
-    out='/xp '+a+u+' '+T;
+    if(JAVA) out='/xp add '+T+' '+a+' '+(u?'levels':'points');
+    else{
+      if(!u&&a<0) err='XP points can\'t be negative. Switch to levels to take levels away.';
+      out='/xp '+a+u+' '+T;
+    }
   }
+  if(JAVA&&!err&&!many&&out.length>256) err='This one is '+out.length+' characters, more than the 256 Java\'s chat box takes. Paste it into a command block instead (/give @s command_block).';
   $('#cmdOut').textContent=out;
   $('#cmdOne').hidden=!!many; $('#cmdMany').hidden=!many;
   if(many){
@@ -3705,10 +4029,11 @@ function renderPlanCore(){
       '<div class="anvil-row">'+label(s.left)+'<span class="plus" aria-hidden="true">+</span>'+label(s.right)+'</div>'+
       '<p class="step-foot">Left slot + right slot. Result has '+s.w+' anvil use'+(s.w===1?'':'s')+'.</p></li>';
   });
-  html+='</ol><p class="fine">Bedrock only charges for the levels a book adds, so these totals differ from Java calculators.</p>';
+  html+='</ol><p class="fine">'+(JAVA?'Java charges each book its full level times its multiplier, plus both items\' anvil-use penalties. Merging two books of the same enchantment costs more on Java than on Bedrock.'
+    :'Bedrock only charges for the levels a book adds, so these totals differ from Java calculators.')+'</p>';
   html+='<details class="shortcut"><summary>Creative or cheats shortcut: copy as /enchant commands</summary>'+
     '<p class="fine">Hold the '+esc(it.name.toLowerCase())+' and run each one. No anvil and no XP needed, and the item gets no anvil penalty.</p>'+
-    '<ol class="mlist">'+picks.map(p=>'<li><code class="out">/enchant @s '+p.id+' '+p.lvl+'</code><button type="button" class="btn small" data-ac="/enchant @s '+p.id+' '+p.lvl+'">Copy</button></li>').join('')+'</ol></details>';
+    '<ol class="mlist">'+picks.map(p=>'<li><code class="out">/enchant @s '+ENCH_ID(p.id)+' '+p.lvl+'</code><button type="button" class="btn small" data-ac="/enchant @s '+ENCH_ID(p.id)+' '+p.lvl+'">Copy</button></li>').join('')+'</ol></details>';
   box.innerHTML=html;
 }
 
@@ -3743,13 +4068,17 @@ function blankBody(name){ const c=portals.length?portalSide(portals[0],'overworl
 const validZone=z=>z&&typeof z==='object'&&['x1','z1','x2','z2','id'].every(k=>Number.isFinite(z[k]));
 
 /* The map being edited */
-const B={mapId:null,name:'Example base',cx:812,cz:-1340,span:128,sim:4,snap:'block',type:'farm',afk:null,zones:[],nextId:1,updatedAt:0,sel:null,tool:'draw'};
+const SIM_OPTS=JAVA?[5,6,8,10,12,16,24,32]:[4,6,8,10,12], SIM_DEF=JAVA?12:4;
+$('#zSim').innerHTML=SIM_OPTS.map(n=>opt(String(n),n+' chunks'+(n===SIM_DEF?(JAVA?' (default in singleplayer)':' (default)'):JAVA&&n===10?' (default on servers)':''),n===SIM_DEF)).join('');
+if(JAVA){ const sd=store('bt.seed'); if(sd){ $('#zSeed').value=sd; setSlimeSeed(sd); } }
+$('#zSeed').addEventListener('input',()=>onSeed($('#zSeed').value.trim()));
+const B={mapId:null,name:'Example base',cx:812,cz:-1340,span:128,sim:SIM_DEF,snap:'block',type:'farm',afk:null,zones:[],nextId:1,updatedAt:0,sel:null,tool:'draw'};
 function loadBody(id,b){
   B.mapId=id; B.name=String(b.name||'Untitled map').slice(0,40);
   B.cx=Math.round(num0(b.cx,0)); B.cz=Math.round(num0(b.cz,0));
   B.span=SPANS.includes(b.span)?b.span:(Number.isFinite(b.chunks)?Math.min(1024,Math.max(32,b.chunks*16)):128);
   if(!SPANS.includes(B.span)) B.span=128;
-  B.sim=[4,6,8,10,12].includes(b.sim)?b.sim:4;
+  B.sim=SIM_OPTS.includes(b.sim)?b.sim:SIM_DEF;
   B.snap=b.snap==='chunk'?'chunk':'block';
   B.type=ZTYPES[b.type]?b.type:'farm';
   B.afk=b.afk&&Number.isFinite(b.afk.x)&&Number.isFinite(b.afk.z)?{x:Math.round(b.afk.x),z:Math.round(b.afk.z)}:null;
@@ -4035,7 +4364,7 @@ function drawMap(){
   const {S,x0,z0}=view(), k=W/S, X=x=>(x-x0)*k, Z=z=>(z-z0)*k;
   ctx.fillStyle=cssVar('--map-bg'); ctx.fillRect(0,0,W,W);
   const cx0=Math.floor(x0/16), cx1=Math.floor((x0+S)/16), cz0=Math.floor(z0/16), cz1=Math.floor((z0+S)/16);
-  // simulated chunks (diamond)
+  // simulated chunks (Bedrock: diamond, Java: square)
   if(B.afk){
     ctx.fillStyle=cssVar('--sim');
     for(let cx=cx0;cx<=cx1;cx++) for(let cz=cz0;cz<=cz1;cz++)
@@ -4229,7 +4558,7 @@ function zoneChips(z){
   if(t.tick){ const s=simStatus(z,B.afk,B.sim);
     out.push(s==='all'?['ok','Keeps running at AFK spot']:s==='some'?['warn','Partly stops at AFK spot']:['warn','Stops at AFK spot']); }
   if(t.spawn){ const s=spawnStatus(z,B.afk,B.sim);
-    out.push(s==='ok'?['ok','In mob spawn range']:s==='close'?['warn','Part is under 24 blocks away']:['warn','Part is past the '+spawnRange(B.sim)+'-block spawn range']); }
+    out.push(s==='ok'?['ok','In mob spawn range']:s==='close'?['warn','Part is under 24 blocks away']:['warn',JAVA?'Part is outside the 128-block spawn range or simulation distance':'Part is past the '+spawnRange(B.sim)+'-block spawn range']); }
   return out;
 }
 function renderZones(){
@@ -4437,15 +4766,34 @@ function uuid(){
   const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
   return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
 }
+/* Packs that run the commands with /function.
+   Bedrock: a .mcpack behavior pack, manifest.json + functions/toolkit/<path>.mcfunction.
+   Java: a data pack .zip, pack.mcmeta + data/toolkit/function/<path>.mcfunction (Java 1.21 and newer).
+   fns: [{path:'slug' or 'slug/part_1', lines:[commands]}]. Function files don't take the leading /. */
+const PACK_NAME=JAVA?'data pack':'behavior pack';
+const fnCmd=path=>'/function toolkit'+(JAVA?':':'/')+path;
+const PACK_STEPS=JAVA
+  ?'Put the downloaded .zip in your world\'s datapacks folder (Singleplayer, select the world, Edit, Open World Folder, then datapacks), open the world with cheats on and run /reload.'
+  :'Open the downloaded file to import it into Minecraft, then turn the pack on under Behavior Packs in your world\'s settings (this turns off achievements for that world).';
+function makePack(slug,title,desc,fns,minEngine){
+  const files=[], body=f=>f.lines.map(c=>c.replace(/^\//,'')).join('\n')+'\n';
+  if(JAVA){
+    files.push({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+title+'. '+desc,pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+    for(const f of fns) files.push({name:'data/toolkit/function/'+f.path+'.mcfunction',text:body(f)});
+  }else{
+    files.push({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+title,description:desc,uuid:uuid(),version:[1,0,0],min_engine_version:minEngine||[1,21,0]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+    for(const f of fns) files.push({name:'functions/toolkit/'+f.path+'.mcfunction',text:body(f)});
+  }
+  const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+(JAVA?'-datapack.zip':'.mcpack');
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 function downloadPack(fn,title,cmds){
   const slug=fn.toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'')||'build';
-  const manifest={format_version:2,header:{name:'Toolkit: '+title,description:'Made with Bedrock Toolkit. Run /function toolkit/'+slug,uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,0]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]};
-  const blob=zipStore([{name:'manifest.json',text:JSON.stringify(manifest,null,2)},{name:'functions/toolkit/'+slug+'.mcfunction',text:cmds.slice(0,10000).map(c=>c.replace(/^\//,'')).join('\n')+'\n'}]);
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+'.mcpack';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  makePack(slug,title,'Made with Bedrock Toolkit. Run '+fnCmd(slug),[{path:slug,lines:cmds.slice(0,10000)}]);
   return slug;
 }
-const PACK_HELP=slug=>'Open the downloaded file to import it into Minecraft. In your world\'s settings, turn on the pack under Behavior Packs (this turns off achievements for that world), then stand near the spot and run /function toolkit/'+slug+'.';
+const PACK_HELP=slug=>PACK_STEPS+' Then stand near the spot and run '+fnCmd(slug)+'.';
+$$('#hPack,#bCmdPack,#gPack,#pxPack,#spPack').forEach(b=>{ b.textContent='Download as a '+PACK_NAME; });
 
 /* Hotbar: 1-9, 0 and - jump to a tool; / opens the tool search */
 document.addEventListener('keydown',e=>{
@@ -4571,7 +4919,7 @@ function renderCrop(){
   const r=cropRate(id,n,$('#cfLayout').value,+$('#cfFort').value);
   $('#cfOut').innerHTML='<div class="summary two"><div><span>'+(c.cane?'Grows one block every':'Fully grown in about')+'</span><b>'+Math.round(r.minutes)+' min</b><small>on average</small></div>'+
     '<div><span>Per hour</span><b class="xp">'+n1(r.items[0][1])+'</b><small>'+esc(pretty(r.items[0][0]))+'</small></div></div>'+rateList(r.items)+
-    '<p class="fine">'+(c.cane?'Count each stalk you break back to one block. Bedrock gives each block a random growth tick about every 3.4 minutes, and it takes 16 of them to grow a block.':'Harvest and replant as soon as crops are ripe. Each growth tick comes about every 3.4 minutes in Bedrock, and alternating rows of different crops grow twice as fast as one solid field.')+'</p>';
+    '<p class="fine">'+(c.cane?'Count each stalk you break back to one block. '+(JAVA?'Java gives each block a random growth tick about every 68 seconds':'Bedrock gives each block a random growth tick about every 3.4 minutes')+', and it takes 16 of them to grow a block.':'Harvest and replant as soon as crops are ripe. Each growth tick comes about every '+(JAVA?'68 seconds in Java (game rule random_tick_speed 3)':'3.4 minutes in Bedrock')+', and alternating rows of different crops grow twice as fast as one solid field.')+'</p>';
 }
 function renderMob(){
   const id=$('#mfMob').value, n=Math.max(0,parseFloat($('#mfN').value)||0), r=mobRate(id,n,+$('#mfLoot').value);
@@ -4618,7 +4966,7 @@ $('#oPick').addEventListener('change',()=>{ const o=ORES.find(x=>x.id===$('#oPic
 $('#oY').addEventListener('input',renderOreInfo);
 
 /* ===== Combat ===== */
-const TARGETS=[['zombie','Zombie',20,'undead'],['frostbite','Frostbite',24,'undead'],['skeleton','Skeleton',20,'undead'],['creeper','Creeper',20,''],['spider','Spider',16,'arthropod'],['enderman','Enderman',40,''],['blaze','Blaze',20,''],['witch','Witch',26,''],['wither_skeleton','Wither Skeleton',20,'undead'],['piglin_brute','Piglin Brute',50,''],['hoglin','Hoglin',40,''],['vindicator','Vindicator',24,''],['ravager','Ravager',100,''],['breeze','Breeze',30,''],['iron_golem','Iron Golem',100,''],['elder_guardian','Elder Guardian',80,''],['ender_dragon','Ender Dragon',200,''],['warden','Warden',500,''],['wither','Wither (Bedrock)',600,'undead'],['player','Player (no armor)',20,'']];
+const TARGETS=[['zombie','Zombie',20,'undead'],['frostbite','Frostbite',24,'undead'],['skeleton','Skeleton',20,'undead'],['creeper','Creeper',20,''],['spider','Spider',16,'arthropod'],['enderman','Enderman',40,''],['blaze','Blaze',20,''],['witch','Witch',26,''],['wither_skeleton','Wither Skeleton',20,'undead'],['piglin_brute','Piglin Brute',50,''],['hoglin','Hoglin',40,''],['vindicator','Vindicator',24,''],['ravager','Ravager',100,''],['breeze','Breeze',30,''],['iron_golem','Iron Golem',100,''],['elder_guardian','Elder Guardian',80,''],['ender_dragon','Ender Dragon',200,''],['warden','Warden',500,''],(JAVA?['wither','Wither',300,'undead']:['wither','Wither (Bedrock)',600,'undead']),['player','Player (no armor)',20,'']];
 $('#wTarget').innerHTML=TARGETS.map(([k,n,hp])=>opt(k,n+' · '+hp+' HP',k==='zombie')).join('');
 const LOADOUTS=[{weapon:'sword',mat:'netherite',ench:'sharp',lvl:5,strength:0,crit:false,fall:10,density:0},{weapon:'axe',mat:'netherite',ench:'sharp',lvl:5,strength:0,crit:false,fall:10,density:0},{weapon:'mace',mat:'netherite',ench:'density',lvl:5,strength:0,crit:false,fall:10,density:5}];
 function loadoutHTML(L,i){
@@ -4642,12 +4990,12 @@ function renderCombat(rebuild){
     if(L.ench==='sharp') o.sharp=L.lvl; if(L.ench==='smite') o.smite=L.lvl; if(L.ench==='bane') o.bane=L.lvl;
     return meleeHit(o);
   });
-  const hits=res.map(d=>d>0?Math.ceil(hp/d):Infinity), best=Math.min(...hits);
+  const hits=res.map(d=>d>0?Math.ceil(hp/d):Infinity), gaps=LOADOUTS.map(hitGap), times=hits.map((h,i)=>(h-1)*gaps[i]), best=Math.min(...times);
   res.forEach((d,i)=>{
-    const h=hits[i];
-    $('#wRes'+i).innerHTML='<div class="summary three"><div><span>Per hit</span><b>'+n1(d)+'</b><small>'+n1(d/2)+' hearts</small></div><div><span>Hits to kill</span><b'+(h===best?' class="xp"':'')+'>'+(h===Infinity?'–':h)+'</b><small>'+esc(t[1])+'</small></div><div><span>Time to kill</span><b>'+(h===Infinity?'–':h===1?'1 hit':((h-1)*0.5).toFixed(1)+' s')+'</b><small>'+(h===1?'instant':'2 hits a second')+'</small></div></div>'+
+    const h=hits[i], g=gaps[i], tk=times[i];
+    $('#wRes'+i).innerHTML='<div class="summary three"><div><span>Per hit</span><b>'+n1(d)+'</b><small>'+n1(d/2)+' hearts</small></div><div><span>Hits to kill</span><b>'+(h===Infinity?'–':h)+'</b><small>'+esc(t[1])+'</small></div><div><span>Time to kill</span><b'+(tk===best&&h!==Infinity?' class="xp"':'')+'>'+(h===Infinity?'–':h===1?'1 hit':tk.toFixed(1)+' s')+'</b><small>'+(h===1?'instant':g===0.5?'2 hits a second':'a hit every '+(Math.round(g*100)/100)+' s')+'</small></div></div>'+
       (LOADOUTS[i].weapon==='trident'?'<p class="fine">Impaling adds extra damage to mobs in water or rain, which isn\'t counted here.</p>':'')+
-      (h===best&&hits.some(x=>x!==best)?'<p class="chip ok">Fastest kill</p>':'');
+      (tk===best&&h!==Infinity&&times.some(x=>x!==best)?'<p class="chip ok">Fastest kill</p>':'');
   });
 }
 $('#wGrid').addEventListener('change',e=>{
@@ -4668,9 +5016,10 @@ $('#zSlimeOn').addEventListener('change',()=>{ showSlime=$('#zSlimeOn').checked;
 function renderSlimeList(){
   const box=$('#zSlime');
   if(!showSlime){ box.innerHTML=''; return; }
+  if(JAVA&&SLIME_SEED===null){ box.innerHTML='<b>Java slime chunks depend on your world seed.</b> Type it in the Seed box above the map (type <code>/seed</code> in chat to see it; it works in singleplayer even with cheats off).'; return; }
   const near=nearestSlimeChunks(B.cx,B.cz,4,30);
   box.innerHTML='<b>Nearest slime chunks to the map center:</b> '+(near.length?near.map(c=>'<button type="button" class="linkbtn" data-slime="'+c.cx+','+c.cz+'">X '+c.cx*16+' to '+(c.cx*16+15)+', Z '+c.cz*16+' to '+(c.cz*16+15)+'</button>').join(' · '):'none close by')+
-    '. Slimes spawn in these chunks below Y 40 at any light level, so dig a big dark room there.';
+    '. Slimes spawn in these chunks below Y 40 at any light level, so dig a big dark room there'+(JAVA?' (slime chunks come from seed '+SLIME_SEED+').':'.');
 }
 $('#zSlime').addEventListener('click',e=>{ const b=e.target.closest('[data-slime]'); if(b){ const [cx,cz]=b.dataset.slime.split(',').map(Number); setCenter(cx*16+8,cz*16+8,true); renderSlimeList(); } });
 
@@ -4690,7 +5039,7 @@ function renderShapeCmds(){
   const top=c.y+Math.max(0,(bRes.layers||1)-1);
   info.textContent=(bCmds.length===1?'One command.':fmt(bCmds.length)+' commands, one or more per layer.')+' The shape is centered on X '+c.x+', Z '+c.z+(shape==='wall'?' (the wall runs east from there)':'')+' and sits on Y '+c.y+(top>319?'. Warning: the top goes above the build limit (Y 319).':'.')+(bCmds.length>20?' That\'s a lot to paste by hand, so the behavior pack is the easy way.':'');
   const lim=bShowAll?200:10, show=bCmds.slice(0,lim);
-  $('#bCmdList').innerHTML=cmdListHTML(show,'bc')+(bCmds.length>lim?'<li class="more">'+(bShowAll?'… and '+fmt(bCmds.length-lim)+' more in the behavior pack.':'<button type="button" class="linkbtn" id="bShowAll">Show '+(bCmds.length>200?'the first 200':'all '+bCmds.length)+'</button>')+'</li>':'');
+  $('#bCmdList').innerHTML=cmdListHTML(show,'bc')+(bCmds.length>lim?'<li class="more">'+(bShowAll?'… and '+fmt(bCmds.length-lim)+' more in the '+PACK_NAME+'.':'<button type="button" class="linkbtn" id="bShowAll">Show '+(bCmds.length>200?'the first 200':'all '+bCmds.length)+'</button>')+'</li>':'');
 }
 $('#bCmdBox').addEventListener('toggle',renderShapeCmds);
 ['#bcX','#bcY','#bcZ','#bcBlock'].forEach(s=>$(s).addEventListener('input',renderShapeCmds));
@@ -4736,7 +5085,7 @@ const plural=s=>/(ch|sh)$/.test(s)?s+'es':/stone$/.test(s)?s+' blocks':s+'s';
 const intIn=(sel,min,max,dflt)=>{ const v=parseInt($(sel).value,10); return Number.isFinite(v)?Math.min(max,Math.max(min,v)):dflt; };
 function listWithMore(box,cmds,key,showAll,moreId){
   const lim=showAll?200:10;
-  $(box).innerHTML=cmdListHTML(cmds.slice(0,lim),key)+(cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(cmds.length-lim)+' more in the behavior pack.':'<button type="button" class="linkbtn" id="'+moreId+'">Show '+(cmds.length>200?'the first 200':'all '+cmds.length)+'</button>')+'</li>':'');
+  $(box).innerHTML=cmdListHTML(cmds.slice(0,lim),key)+(cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(cmds.length-lim)+' more in the '+PACK_NAME+'.':'<button type="button" class="linkbtn" id="'+moreId+'">Show '+(cmds.length>200?'the first 200':'all '+cmds.length)+'</button>')+'</li>':'');
 }
 
 /* ===== Portals: Nether hub and highways ===== */
@@ -4928,7 +5277,7 @@ function renderBeacon(){
   const p=beaconPlan(bnLvl), blk=$('#bnBlock').value;
   $('#bnOut').innerHTML='<div class="summary"><div><span>Blocks</span><b>'+fmt(p.total)+'</b><small>'+p.layers.map(l=>l.size+'×'+l.size).reverse().join(', ')+'</small></div><div><span>As ingots or gems</span><b>'+fmt(p.total*9)+'</b><small>9 per block</small></div><div><span>Range</span><b>'+p.range+'</b><small>blocks out</small></div><div><span>Effects last</span><b>'+(8+2*bnLvl)+' s</b><small>after you leave</small></div></div>'+
     '<ul class="notes">'+[1,2,3,4].filter(k=>k<=bnLvl).map(k=>'<li><b>'+k+' level'+(k>1?'s':'')+':</b> '+esc(BEACON_FX[k])+'</li>').join('')+
-    '<li>Effects reach '+p.range+' blocks out ('+(p.range+1)+' to the north and west in Bedrock) and the full height of the world. Pay with one iron, gold, emerald, diamond or netherite to pick a power.</li><li>You also need a nether star (from the Wither) to craft the beacon.</li></ul>';
+    '<li>Effects reach '+p.range+' blocks out '+(JAVA?'on every side, from '+p.range+' blocks below the beacon up to the top of the world.':'('+(p.range+1)+' to the north and west in Bedrock) and the full height of the world.')+' Pay with one iron, gold, emerald, diamond or netherite to pick a power.</li><li>You also need a nether star (from the Wither) to craft the beacon.</li></ul>';
   const c={x:intIn('#bnX',-3e7,3e7,0),y:intIn('#bnY',-60,319,64),z:intIn('#bnZ',-3e7,3e7,0)};
   const cmds=beaconCommands(c,bnLvl,blk);
   $('#bnCmds').innerHTML=cmdListHTML(cmds,'bn'); $('#bnCmds').dataset.cmds=JSON.stringify(cmds);
@@ -4986,7 +5335,8 @@ function taRead(){
   if(!a||!b) return {err:'Enter each corner as two numbers, X then Z, like 100 -250.'};
   return {shape:'box',name,preload:pre,x1:a[0],z1:a[1],x2:b[0],z2:b[1]};
 }
-function taCheck(a){ if(a.err) return a.err; if(a.shape==='box'){ const c=tickChunks(a); if(c>TICK_BOX_MAX) return 'That box covers '+c+' chunks. Bedrock allows 100 at most, so make it smaller or use two areas.'; } return ''; }
+function taCheck(a){ if(a.err) return a.err; if(a.shape==='box'){ const c=tickChunks(a); if(c>TICK_BOX_MAX) return 'That box covers '+c+' chunks. '+(JAVA?'One /forceload command takes 256 at most, so make it smaller or split it in two.':'Bedrock allows 100 at most, so make it smaller or use two areas.'); } return ''; }
+if(JAVA) $('#taR').innerHTML=[0,1,2,3,4,5,6,7].map(r=>opt(String(r),r?r+' ('+(2*r+1)+' × '+(2*r+1)+' chunks)':'0 (just that chunk)',r===2)).join('');
 function renderTaForm(){
   segPick('taShape','ts',taShape); $('#taCircle').hidden=taShape!=='circle'; $('#taBox').hidden=taShape!=='box';
   const a=taRead(), err=taCheck(a);
@@ -4995,8 +5345,8 @@ function renderTaForm(){
 }
 function renderTicking(){
   store('bt.ticking',TA);
-  $('#taCount').textContent=TA.length+' of '+TICK_MAX; $('#taClear').hidden=!TA.length;
-  $('#taList').innerHTML=TA.length?TA.map((a,i)=>'<li><code>'+esc(tickCmd(a))+'</code><p>'+esc(a.name||'No name')+' · '+(a.shape==='circle'?'circle, '+a.r+' chunk'+(a.r===1?'':'s')+' (about '+(a.r*16)+' blocks) around '+a.x+', '+a.z:'box of '+tickChunks(a)+' chunks')+' · <button type="button" class="linkbtn" data-tadel="'+i+'">remove</button></p><button type="button" class="btn small" data-ta="'+i+'">Copy</button></li>').join(''):'<li><p>Nothing saved yet. Good first picks: your crop farms, a furnace array, or an iron farm\'s village.</p></li>';
+  $('#taCount').textContent=JAVA?TA.length+' saved':TA.length+' of '+TICK_MAX; $('#taClear').hidden=!TA.length;
+  $('#taList').innerHTML=TA.length?TA.map((a,i)=>'<li><code>'+esc(tickCmd(a))+'</code><p>'+esc(a.name||'No name')+' · '+(a.shape==='circle'?(JAVA?'square of '+tickChunks(a)+' chunk'+(a.r?'s':'')+' around '+a.x+', '+a.z:'circle, '+a.r+' chunk'+(a.r===1?'':'s')+' (about '+(a.r*16)+' blocks) around '+a.x+', '+a.z):'box of '+tickChunks(a)+' chunks')+' · <button type="button" class="linkbtn" data-tadel="'+i+'">remove</button></p><button type="button" class="btn small" data-ta="'+i+'">Copy</button></li>').join(''):'<li><p>Nothing saved yet. Good first picks: your crop farms, a furnace array, or an iron farm\'s village.</p></li>';
 }
 $('#taShape').addEventListener('click',e=>{ const b=e.target.closest('[data-ts]'); if(b){ taShape=b.dataset.ts; renderTaForm(); } });
 $('#taFrom').addEventListener('change',()=>{
@@ -5011,7 +5361,7 @@ $('#taCopy').addEventListener('click',e=>{ const t=$('#taCmd').textContent; if(t
 $('#taForm').addEventListener('submit',e=>{
   e.preventDefault(); const a=taRead(), err=taCheck(a);
   if(err){ renderTaForm(); return; }
-  if(TA.length>=TICK_MAX){ $('#taErr').hidden=false; $('#taErr').textContent='You already have 10, the most a world can have. Remove one first.'; return; }
+  if(TA.length>=TICK_MAX){ $('#taErr').hidden=false; $('#taErr').textContent=JAVA?'Your list is full. Remove one first.':'You already have 10, the most a world can have. Remove one first.'; return; }
   delete a.err; TA.push(a); renderTicking();
 });
 $('#taList').addEventListener('click',e=>{ const d=e.target.closest('[data-tadel]'); if(d){ TA.splice(+d.dataset.tadel,1); renderTicking(); return; } const b=e.target.closest('[data-ta]'); if(b) copyText(tickCmd(TA[+b.dataset.ta]),b); });
@@ -5197,14 +5547,21 @@ $('#smJump').addEventListener('change',()=>{ const v=$('#smJump').value; $('#smJ
   else if(v[0]==='p'){ const p=portals[+v.slice(1)], d=SM.dim==='end'?'overworld':SM.dim; if(SM.dim==='end') setSmDim('overworld'); const s=portalSide(p,d); SM.cx=s.x; SM.cz=s.z; SM.sel={x:s.x,z:s.z}; }
   else { const pl=PLACES[+v.slice(1)]; if(pl.dim!==SM.dim) setSmDim(pl.dim); SM.cx=pl.x; SM.cz=pl.z; SM.sel={x:pl.x,z:pl.z}; }
   renderSmSel(); drawSeedMap(); });
-$('#smSeed').addEventListener('input',()=>{ store('bt.seed',seedVal()); renderSmSel(); renderPlaces(); smStatus(); });
+$('#smSeed').addEventListener('input',()=>onSeed(seedVal()));
+/* One seed for the whole page. In Java it also sets the slime chunks on both maps. */
+function onSeed(v){
+  store('bt.seed',v);
+  if($('#smSeed').value.trim()!==v) $('#smSeed').value=v;
+  if(JAVA){ if($('#zSeed').value.trim()!==v) $('#zSeed').value=v; setSlimeSeed(v); drawMap(); renderSlimeList(); drawSeedMap(); }
+  renderSmSel(); renderPlaces(); smStatus();
+}
 function smStatus(){ $('#smStatus').textContent=seedVal()?'Seed saved in this browser'+(cbPlatform?' · Chunkbase version set':''):''; }
 $('#smLink').addEventListener('input',()=>{
   const v=$('#smLink').value, pf=v.match(/[#&?]platform=([a-z0-9_]+)/i), sd=v.match(/[#&?]seed=([^&]+)/);
   if(!pf){ $('#smLinkMsg').textContent=v.trim()?'That link has no version in it. Use the share button on Chunkbase\'s seed map.':''; return; }
   cbPlatform=pf[1].toLowerCase(); store('bt.cbPlatform',cbPlatform);
-  if(sd&&!seedVal()){ $('#smSeed').value=decodeURIComponent(sd[1]); store('bt.seed',seedVal()); }
-  $('#smLinkMsg').textContent='Got it. Links now open on Chunkbase\'s '+cbPlatform.replace(/_/g,' ')+' map.'+(/^java/.test(cbPlatform)?' That\'s a Java version, though, so structures won\'t match your Bedrock world.':'');
+  if(sd&&!seedVal()) onSeed(decodeURIComponent(sd[1]).trim());
+  $('#smLinkMsg').textContent='Got it. Links now open on Chunkbase\'s '+cbPlatform.replace(/_/g,' ')+' map.'+(/^java/.test(cbPlatform)!==JAVA?' That\'s a '+(JAVA?'Bedrock':'Java')+' version, though, so structures won\'t match your '+(JAVA?'Java':'Bedrock')+' world.':'');
   renderSmSel(); renderPlaces(); smStatus();
 });
 /* Saved places */
@@ -5359,6 +5716,7 @@ $('#dyHex').value=DY.hex; $('#dyPick').value=hex6(parseHex(DY.hex)).toLowerCase(
 $('#dyPal').innerHTML=DYE_IDS.map(id=>'<button type="button" class="dyebtn" data-dye="'+id+'"><i style="background:'+hex6(DYE_RGB[id])+'"></i>'+esc(dyeName(id))+'</button>').join('');
 let dyCache={t:null,res:null};
 function dyStepsHTML(seq,target,de){
+  if(JAVA) return dyCraftHTML(seq,target,de);
   const r=dyeMix(seq), counts={};
   seq.forEach(id=>{ counts[id]=(counts[id]||0)+1; });
   const close=target!=null?dyClose(de):null;
@@ -5371,20 +5729,34 @@ function dyStepsHTML(seq,target,de){
       '<li class="dlast">Then use each piece of armor on the cauldron.</li></ol>'+
     '<p class="fine">Dyes for one mix (3 pieces): '+Object.entries(counts).map(([id,n])=>n+' '+dyeName(id).toLowerCase()).join(', ')+'.</p>';
 }
+function dyCraftHTML(seq,target,de){
+  const col=dyeCraft(seq), counts={};
+  seq.forEach(id=>{ counts[id]=(counts[id]||0)+1; });
+  const close=target!=null?dyClose(de):null;
+  return '<div class="dyecmp">'+
+      (target!=null?'<div><i class="sw lg" style="background:'+hex6(target)+'"></i><span>You want</span><code>'+hex6(target)+'</code></div>':'')+
+      '<div><i class="sw lg" style="background:'+hex6(col)+'"></i><span>'+(target!=null?'You get':'Armor color')+'</span><code>'+hex6(col)+'</code></div>'+
+      (close?'<span class="chip '+close[0]+'">'+close[1]+'</span>':'')+'</div>'+
+    '<h3>Put in a crafting grid with one undyed piece</h3>'+
+    '<ol class="dsteps">'+Object.entries(counts).map(([id,n])=>'<li><i class="sw sm" style="background:'+hex6(DYE_RGB[id])+'"></i><span><b>'+n+' ×</b> '+esc(dyeName(id))+' dye</span></li>').join('')+
+      '<li class="dlast">Take the armor out. Any spots in the grid work.</li></ol>'+
+    '<p class="fine">Dyes for a full set of 4: '+Object.entries(counts).map(([id,n])=>n*4+' '+dyeName(id).toLowerCase()).join(', ')+'.</p>';
+}
 function renderDye(){
+  if(JAVA&&DY.mix.length>8) DY.mix=DY.mix.slice(0,8);
   store('bt.dye',DY); segPick('dyMode','dm',DY.mode);
   $('#dyMatch').hidden=DY.mode!=='match'; $('#dyMixer').hidden=DY.mode!=='mix';
   if(DY.mode==='mix'){
-    $('#dyOut').innerHTML=DY.mix.length?dyStepsHTML(DY.mix,null):'<p class="empty">Tap a dye to add it to the water.</p>';
+    $('#dyOut').innerHTML=DY.mix.length?dyStepsHTML(DY.mix,null):'<p class="empty">'+(JAVA?'Tap a dye to put it in the grid.':'Tap a dye to add it to the water.')+'</p>';
     $('#dyUndo').disabled=$('#dyReset').disabled=!DY.mix.length; return;
   }
   const t=parseHex(DY.hex);
   if(t==null){ $('#dyOut').innerHTML='<p class="err">Type a color code like #2F6FD0.</p>'; return; }
-  if(dyCache.t!==t) dyCache={t,res:dyeMatches(t,5)};
+  if(dyCache.t!==t) dyCache={t,res:JAVA?dyeMatchesJava(t,8):dyeMatches(t,5)};
   const rows=[]; let best=Infinity;
   dyCache.res.forEach(m=>{ if(m.de<best-1){ rows.push(m); best=m.de; } });
   const rec=rows.find(m=>m.de<=best+1), sel=rows.find(m=>m.n===DY.pick)||rec;
-  $('#dyTable').innerHTML='<thead><tr><th>Dyes</th><th>Result</th><th>Match</th><th>Order</th></tr></thead><tbody>'+rows.map(m=>{ const c=dyClose(m.de);
+  $('#dyTable').innerHTML='<thead><tr><th>Dyes</th><th>Result</th><th>Match</th><th>'+(JAVA?'Which dyes':'Order')+'</th></tr></thead><tbody>'+rows.map(m=>{ const c=dyClose(m.de);
     return '<tr tabindex="0" data-dn="'+m.n+'"'+(m===sel?' class="sel" aria-selected="true"':'')+'><td>'+m.n+(m===rec?'<span class="tag">Best pick</span>':'')+'</td>'+
       '<td><span class="dcell"><i class="sw sm" style="background:'+hex6(m.color)+'"></i>'+hex6(m.color)+'</span></td><td><span class="chip '+c[0]+'">'+c[1]+'</span></td>'+
       '<td>'+esc(m.seq.map(dyeName).join(', '))+'</td></tr>'; }).join('')+'</tbody>';
@@ -5397,7 +5769,7 @@ $('#dyHex').addEventListener('input',()=>{ const t=parseHex($('#dyHex').value); 
 const dyPickRow=e=>{ const tr=e.target.closest('[data-dn]'); if(!tr) return; DY.pick=+tr.dataset.dn; renderDye(); const s=$('#dyTable [data-dn="'+DY.pick+'"]'); if(s&&e.type==='keydown') s.focus(); };
 $('#dyTable').addEventListener('click',dyPickRow);
 $('#dyTable').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); dyPickRow(e); } });
-$('#dyPal').addEventListener('click',e=>{ const b=e.target.closest('[data-dye]'); if(!b||DY.mix.length>=12) return; DY.mix.push(b.dataset.dye); renderDye(); });
+$('#dyPal').addEventListener('click',e=>{ const b=e.target.closest('[data-dye]'); if(!b||DY.mix.length>=(JAVA?8:12)) return; DY.mix.push(b.dataset.dye); renderDye(); });
 $('#dyUndo').addEventListener('click',()=>{ DY.mix.pop(); renderDye(); });
 $('#dyReset').addEventListener('click',()=>{ DY.mix=[]; renderDye(); });
 
@@ -6659,6 +7031,28 @@ function cuboids(L,x0,z0,x1,z1){
 }
 function blockSpec(e){ const n=e.name.replace(/^minecraft:/,''); const ks=Object.keys(e.states||{}); if(!ks.length) return n;
   return n+' ['+ks.map(k=>'"'+k+'"='+(typeof e.states[k]==='string'?'"'+e.states[k]+'"':String(e.states[k]))).join(',')+']'; }
+/* Java Edition: the same blocks under Java's names and block states ("oak_stairs[facing=east,half=bottom]"). */
+const JAVA_NAME={hardened_clay:'terracotta',magma:'magma_block',melon_block:'melon',snow:'snow_block',snow_layer:'snow',lit_pumpkin:'jack_o_lantern',
+  brick_block:'bricks',undyed_shulker_box:'shulker_box',web:'cobweb',waterlily:'lily_pad',reeds:'sugar_cane',slime:'slime_block',quartz_ore:'nether_quartz_ore',
+  noteblock:'note_block',golden_rail:'powered_rail',yellow_flower:'dandelion',stonecutter_block:'stonecutter',grass_path:'dirt_path'};
+const STAIR_FACING=['east','west','south','north'];  // weirdo_direction 0-3, the way the stairs go up = Java's facing
+function javaName(n){ n=String(n).replace(/^minecraft:/,''); return JAVA_NAME[n]||n; }
+function javaSpec(e){
+  const n=e.name.replace(/^minecraft:/,''), s=e.states||{}, o={};
+  const lb=/^light_block_(\d+)$/.exec(n); if(lb) return 'light[level='+lb[1]+']';
+  if('weirdo_direction' in s) o.facing=STAIR_FACING[s.weirdo_direction]||'east';
+  if('upside_down_bit' in s) o.half=s.upside_down_bit?'top':'bottom';
+  if('minecraft:cardinal_direction' in s) o.facing=s['minecraft:cardinal_direction'];
+  if('upper_block_bit' in s) o.half=s.upper_block_bit?'upper':'lower';
+  if('door_hinge_bit' in s) o.hinge=s.door_hinge_bit?'right':'left';
+  if('open_bit' in s) o.open=!!s.open_bit;
+  if('pillar_axis' in s) o.axis=s.pillar_axis;
+  if('moisturized_amount' in s) o.moisture=s.moisturized_amount;
+  if('growth' in s) o.age=n==='beetroot'?Math.min(3,Math.round(s.growth*3/7)):s.growth;   // Java beetroots have 4 stages, not 8
+  if(n==='snow_layer') o.layers=Math.min(8,(+s.height||0)+1);
+  if(/_leaves$/.test(n)) o.persistent=true;   // leaves placed by commands would otherwise decay away from logs
+  const ks=Object.keys(o); return javaName(n)+(ks.length?'['+ks.map(k=>k+'='+o[k]).join(',')+']':'');
+}
 const LATE=/door|torch|lantern|carpet|rail|button|pressure_plate|sapling|flower|poppy|dandelion|cornflower|bluet|tulip|daisy|short_grass|fern|bush|wheat|carrots|potatoes|beetroot|snow_layer|lightning_rod/;
 // split a /fill box so no command is more than 32,768 blocks
 function splitBox(b){ const out=[], max=32768; const w=b.x1-b.x0+1, d=b.z1-b.z0+1, h=b.y1-b.y0+1; if(w*d*h<=max) return [b];
@@ -6672,7 +7066,7 @@ function commands(L,origin,o){
     if(o.clear){ const yb=(o.clearFrom||0); const top=Math.max(L.SY+4,o.clearTo||0); for(const b of splitBox({x0:px,y0:yb,z0:pz,x1,y1:top,z1})) cmds.push('/fill '+(ox+b.x0)+' '+(oy+b.y0)+' '+(oz+b.z0)+' '+(ox+b.x1)+' '+(oy+b.y1)+' '+(oz+b.z1)+' air'); }
     const bx=cuboids(L,px,pz,x1,z1); const early=[], late=[];
     for(const b of bx){ const e=L.palette[b.id]; (LATE.test(e.name)?late:early).push(b); }
-    for(const b of early.concat(late)) for(const s of splitBox(b)){ const spec=blockSpec(L.palette[b.id]);
+    for(const b of early.concat(late)) for(const s of splitBox(b)){ const spec=(o.java?javaSpec:blockSpec)(L.palette[b.id]);
       cmds.push(s.x0===s.x1&&s.y0===s.y1&&s.z0===s.z1?'/setblock '+(ox+s.x0)+' '+(oy+s.y0)+' '+(oz+s.z0)+' '+spec:'/fill '+(ox+s.x0)+' '+(oy+s.y0)+' '+(oz+s.z0)+' '+(ox+s.x1)+' '+(oy+s.y1)+' '+(oz+s.z1)+' '+spec); }
     if(cmds.length) out.push({x0:ox+px,z0:oz+pz,x1:ox+x1,z1:oz+z1,center:[ox+Math.floor((px+x1)/2),oz+Math.floor((pz+z1)/2)],cmds});
   }
@@ -6706,7 +7100,7 @@ function turnStates(s){ if(!s) return s; const o=Object.assign({},s);
   if(o.pillar_axis==='x') o.pillar_axis='z'; else if(o.pillar_axis==='z') o.pillar_axis='x';
   return o; }
 
-return {city,maze,commands,cuboids,materials,pack,unpack,rotate,blockSpec,THEMES,MAZE_THEMES,TYPES,PLAN,CITY_DEFAULTS,MAZE_DEFAULTS,seedOf,makeLayout};
+return {city,maze,commands,cuboids,materials,pack,unpack,rotate,blockSpec,javaSpec,javaName,THEMES,MAZE_THEMES,TYPES,PLAN,CITY_DEFAULTS,MAZE_DEFAULTS,seedOf,makeLayout};
 })();
 if(typeof module!=='undefined') module.exports=LGEN;
 
@@ -6812,7 +7206,7 @@ function renderNotes(){
 
 /* ---------- materials ---------- */
 function renderGenMats(){
-  const m=LGEN.materials(cur.layout); cur.mats=m;
+  const m=LGEN.materials(cur.layout).map(([k,n])=>[JAVA?LGEN.javaName(k.replace(/ \(bucket\)$/,''))+(/ \(bucket\)$/.test(k)?' (bucket)':''):k,n]); cur.mats=m;
   $('#gMats').innerHTML=m.map(([k,v])=>'<li><span>'+esc(pretty(k))+'</span><b>'+fmt(v)+(v>=64?' <small>('+stackTxt(v,64)+')</small>':'')+'</b></li>').join('');
 }
 $('#gToMats').addEventListener('click',()=>{
@@ -6932,7 +7326,7 @@ function setView(v){ GEN.view=v; saveGen(); segPick('gView','gv',v); const is3=v
   if(!cur) return; if(is3) load3d(true); else { buildPlan(); drawPlan(); } }
 
 /* ---------- commands and behavior pack ---------- */
-function ensureCmds(){ if(!cmdsDirty) return; const L=cur.layout; cmdParts=LGEN.commands(L,[GEN.ox,GEN.oy-cur.ground,GEN.oz],{part:64,clear:GEN.clear,clearFrom:cur.ground+1,clearTo:L.SY+8}); cmdsDirty=false; if(partSel>=cmdParts.length) partSel=0; }
+function ensureCmds(){ if(!cmdsDirty) return; const L=cur.layout; cmdParts=LGEN.commands(L,[GEN.ox,GEN.oy-cur.ground,GEN.oz],{part:64,clear:GEN.clear,clearFrom:cur.ground+1,clearTo:L.SY+8,java:JAVA}); cmdsDirty=false; if(partSel>=cmdParts.length) partSel=0; }
 function renderCmds(){
   if(!cur||!$('#gCmdBox').open){ return; }
   ensureCmds(); const total=cmdParts.reduce((a,p)=>a+p.cmds.length,0), L=cur.layout;
@@ -6950,13 +7344,10 @@ $('#gTpCopy').addEventListener('click',e=>copyText($('#gTp').textContent,e.curre
 $('#gPack').addEventListener('click',()=>{
   if(!cur) return; ensureCmds();
   const slug=((cur.kind==='city'?'city_':'maze_')+String(P().seed)).toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'layout';
-  const files=[], L=cur.layout, lines=[];
-  cmdParts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,''));
-    for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); files.push({name:'functions/toolkit/'+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit/'+slug+'/'+nm+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
-  const manifest={format_version:2,header:{name:'Toolkit: '+cur.name,description:'Made with Bedrock Toolkit. Seed '+P().seed+'. Run /function toolkit/'+slug+'/part_1 and so on.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]};
-  files.unshift({name:'manifest.json',text:JSON.stringify(manifest,null,2)});
-  const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#gPackMsg').innerHTML='Open the downloaded file to import it into Minecraft, then turn the pack on under Behavior Packs in your world\'s settings (this turns off achievements for that world). Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
+  const fns=[], lines=[];
+  cmdParts.forEach((p,i)=>{ for(let k=0,j=0;k<p.cmds.length;k+=9000,j++){ const nm=slug+'/part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); fns.push({path:nm,lines:p.cmds.slice(k,k+9000)}); lines.push(fnCmd(nm)+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
+  makePack(slug,cur.name,'Made with Bedrock Toolkit. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
+  $('#gPackMsg').innerHTML=esc(PACK_STEPS)+' Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
 /* ---------- hand-off to the World Viewer ---------- */
@@ -7099,7 +7490,7 @@ cv.addEventListener('pointermove',e=>{ if(!cur) return; const r=cv.getBoundingCl
 cv.addEventListener('pointerleave',()=>{ hoverCell=null; draw(); });
 
 /* ---------- output: stats, materials, commands, notes ---------- */
-function mats(){ if(!cur) return []; return [...cur.counts].map(([k,n])=>[cur.pal[k].name,n]).sort((a,b)=>b[1]-a[1]); }
+function mats(){ if(!cur) return []; return [...cur.counts].map(([k,n])=>[JAVA?LGEN.javaName(cur.pal[k].name):cur.pal[k].name,n]).sort((a,b)=>b[1]-a[1]); }
 function renderOut(){
   const st=$('#pxStats');
   if(!cur){ st.innerHTML=''; $('#pxMats').innerHTML=''; $('#pxNotes').innerHTML=''; $('#pxCmdList').innerHTML=''; $('#pxCmdInfo').textContent=''; return; }
@@ -7112,7 +7503,7 @@ function renderOut(){
   if(PX.mode==='map'&&(cur.w>128||cur.h>128)) notes.push('Bigger than one map: the dashed lines show where each 128 × 128 map ends. Each map is a separate item to frame.');
   if(PX.mode==='map') notes.push('To draw the map: stand on the finished art and use an empty map (or a locator map). Maps snap to a 128-block grid, so the Snap button in Build it with commands lines the corner up.');
   if(PX.mode==='wall') notes.push('Rows go from the top down, so the bottom-left block of the picture sits at Left edge X, Bottom Y.');
-  if(total>2000) notes.push('That\'s a lot of blocks. The behavior pack builds it all at once in survival-free creative worlds; by hand, print the Blocks needed list and build one row at a time.');
+  if(total>2000) notes.push('That\'s a lot of blocks. The '+PACK_NAME+' builds it all at once in creative worlds; by hand, print the Blocks needed list and build one row at a time.');
   $('#pxNotes').innerHTML=notes.map(n=>'<li>'+esc(n)+'</li>').join('');
   renderCmds();
 }
@@ -7127,7 +7518,7 @@ function buildCmds(){
   cmdParts=[]; if(!cur) return; const W=cur.w, H=cur.h, part=64;
   for(let c0=0;c0<W;c0+=part){ const c1=Math.min(W-1,c0+part-1), cmds=[];
     for(let r=0;r<H;r++){ let c=c0; while(c<=c1){ const v=cur.cells[r*W+c]; let e=c; while(e+1<=c1&&cur.cells[r*W+e+1]===v) e++;
-        if(v){ const a=spot(c,r), b=spot(e,r), name=cur.pal[v-1].name; cmds.push(c===e?'/setblock '+a.join(' ')+' '+name:'/fill '+a.join(' ')+' '+b.join(' ')+' '+name); } c=e+1; } }
+        if(v){ const a=spot(c,r), b=spot(e,r), name=JAVA?LGEN.javaName(cur.pal[v-1].name):cur.pal[v-1].name; cmds.push(c===e?'/setblock '+a.join(' ')+' '+name:'/fill '+a.join(' ')+' '+b.join(' ')+' '+name); } c=e+1; } }
     const mid=spot(Math.floor((c0+c1)/2),Math.floor(H/2)); cmdParts.push({c0,c1,cmds,center:mid}); }
 }
 function renderCmds(){
@@ -7138,19 +7529,16 @@ function renderCmds(){
   const i=Math.min(cmdParts.length-1,+sel.value||0); sel.value=String(i); const p=cmdParts[i];
   $('#pxTpWrap').hidden=false; $('#pxTp').textContent='/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2];
   const lim=showAll?400:12, show=p.cmds.slice(0,lim);
-  list.innerHTML=cmdListHTML(show,'pxc')+(p.cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(p.cmds.length-lim)+' more in the behavior pack.':'<button type="button" class="linkbtn" id="pxShowAll">Show '+(p.cmds.length>400?'the first 400':'all '+p.cmds.length)+'</button>')+'</li>':'');
+  list.innerHTML=cmdListHTML(show,'pxc')+(p.cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(p.cmds.length-lim)+' more in the '+PACK_NAME+'.':'<button type="button" class="linkbtn" id="pxShowAll">Show '+(p.cmds.length>400?'the first 400':'all '+p.cmds.length)+'</button>')+'</li>':'');
 }
 $('#pxPart').addEventListener('change',()=>{ showAll=false; renderCmds(); });
 $('#pxCmdList').addEventListener('click',e=>{ if(e.target.id==='pxShowAll'){ showAll=true; renderCmds(); return; } const b=e.target.closest('[data-pxc]'); if(b){ const p=cmdParts[+$('#pxPart').value||0]; copyText(p.cmds[+b.dataset.pxc],b); b.closest('li').classList.add('done'); } });
 $('#pxTpCopy').addEventListener('click',e=>copyText($('#pxTp').textContent,e.currentTarget));
 $('#pxPack').addEventListener('click',()=>{
   if(!cur||!cmdParts.length) return; const slug=('pixel_'+(imgName||'art')).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'pixel_art';
-  const files=cmdParts.map((p,i)=>({name:'functions/toolkit/'+slug+'/part_'+(i+1)+'.mcfunction',text:p.cmds.map(c=>c.replace(/^\//,'')).join('\n')+'\n'}));
-  const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   /function toolkit/'+slug+'/part_'+(i+1));
-  const manifest={format_version:2,header:{name:'Toolkit: pixel art '+cur.w+'x'+cur.h,description:'Made with Bedrock Toolkit. Run /function toolkit/'+slug+'/part_1 and so on.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]};
-  files.unshift({name:'manifest.json',text:JSON.stringify(manifest,null,2)});
-  const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#pxPackMsg').innerHTML='Open the downloaded file to import it into Minecraft, then turn the pack on under Behavior Packs in your world\'s settings (this turns off achievements for that world). '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
+  const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   '+fnCmd(slug+'/part_'+(i+1)));
+  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Bedrock Toolkit. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
+  $('#pxPackMsg').innerHTML=esc(PACK_STEPS)+' '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
 /* ---------- layout hand-off (World Viewer) and files ---------- */

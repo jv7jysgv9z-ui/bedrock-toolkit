@@ -274,7 +274,10 @@ def tool_features(html, tab):
     if not m:
         sys.exit(f"build stopped: panel {tab} not found")
     out = []
-    for h in re.finditer(r"<h2[^>]*>(.*?)</h2>(.*?)(?=<h2|$)", m.group(1), re.S):
+    # The landing pages describe the Bedrock side: drop the Java-only text (class ed-j) the toolkit shows in Java mode.
+    body = re.sub(r'<span class="ed-j">.*?</span>', "", m.group(1), flags=re.S)
+    body = re.sub(r'<(p|li) class="[^"]*\bed-j\b[^"]*"[^>]*>.*?</\1>', "", body, flags=re.S)
+    for h in re.finditer(r"<h2[^>]*>(.*?)</h2>(.*?)(?=<h2|$)", body, re.S):
         head = strip_tags(h.group(1))
         hint = re.search(r'<p class="hint[^"]*"[^>]*>(.*?)</p>', h.group(2), re.S)
         text = strip_tags(hint.group(1)) if hint else ""
@@ -335,7 +338,7 @@ def build_landing(url, tool, parts, toolkit_html):
     </section>
     <section class="pane">
       <h2>How the toolkit works</h2>
-      <p class="hint">Eleven tools on one page, free, with no account. Everything runs in your browser: what you type and save stays on your device, and once the page has loaded it works offline too. Every rule follows Bedrock Edition, which differs from Java in portal linking, anvil costs, trades, brewing times, redstone and more.</p>
+      <p class="hint">Eleven tools on one page, free, with no account. Everything runs in your browser: what you type and save stays on your device, and once the page has loaded it works offline too. Every rule follows Bedrock Edition unless you switch the toolkit to Java at the top; the two differ in portal linking, anvil costs, slime chunks, brewing times, damage, redstone and more.</p>
       <p class="hint">On a phone or tablet, open the site in your browser and choose <b>Add to Home Screen</b> to use it like an app.</p>
     </section>
   </main>
@@ -448,7 +451,7 @@ def build(url):
     html = regex_once(html, r"// Aaron's world\.[^\n]*\nconst MY_PORTALS=\[.*?\n\];",
                       SAMPLE_PORTALS.replace("\\", "\\\\"), "default portal list", re.S)
     # Samples load only on a first visit, so "Remove the examples" sticks after a reload.
-    html = replace_once(html, "if(!portals.some(p=>!p.example)) portals=MY_PORTALS.map(normPortal);",
+    html = replace_once(html, "if(!portals.some(p=>!p.example)) portals=JAVA?[]:MY_PORTALS.map(normPortal); // your Bedrock portals don't belong in a Java world",
                         "if(!Array.isArray(store('bt.portals'))) portals=MY_PORTALS.map(normPortal);",
                         "first-visit portal check")
     for box, value in SAMPLE_INPUTS.items():
@@ -458,8 +461,8 @@ def build(url):
     html = replace_once(html, f"<title>{NAME}</title>", head_tags(url), "page title")
     html = replace_once(html, '<meta name="claude:viewport-fit-sides" content="cover">\n', "",
                         "viewport-fit meta")
-    html = replace_once(html, '<p class="eyebrow">Minecraft · Bedrock Edition</p>',
-                        '<p class="eyebrow">Fan-made · for Minecraft Bedrock Edition</p>', "eyebrow")
+    html = replace_once(html, '<p class="eyebrow">Minecraft · <span class="ed-b">Bedrock</span><span class="ed-j">Java</span> Edition</p>',
+                        '<p class="eyebrow">Fan-made · for Minecraft <span class="ed-b">Bedrock</span><span class="ed-j">Java</span> Edition</p>', "eyebrow")
     html = replace_once(html, "Press 1 to 9, 0 and - to switch tools, or / to search.",
                         '<span class="keys-hint">Press 1 to 9, 0 and - to switch tools, or / to search.</span>',
                         "keyboard hint")

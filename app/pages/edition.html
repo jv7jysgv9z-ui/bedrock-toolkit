@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<title>Pick your edition</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* The desktop app's start screen: pick Bedrock or Java, then the toolkit opens with the right tools.
+   Same look as the toolkit (copper on warm stone, amber on slate). */
+:root{--bg:#F3F1EC;--card:#FFFFFF;--ink:#1B2028;--muted:#5C6370;--line:#DDD8CE;--accent:#B4530A;--accent-ink:#FFFFFF;--ring:rgba(180,83,10,.28);--dot:rgba(27,32,40,.07);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1216;--card:#171B21;--ink:#EEF1F5;--muted:#9AA3AF;--line:#2A3038;--accent:#F2B544;--accent-ink:#1B2028;--ring:rgba(242,181,68,.3);--dot:rgba(238,241,245,.06);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1216;--card:#171B21;--ink:#EEF1F5;--muted:#9AA3AF;--line:#2A3038;--accent:#F2B544;--accent-ink:#1B2028;--ring:rgba(242,181,68,.3);--dot:rgba(238,241,245,.06);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg) radial-gradient(var(--dot) 1px,transparent 1px) 0 0/18px 18px;color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:32px 20px}
+main{width:min(880px,100%)}
+.eyebrow{margin:0 0 6px;font:700 .78rem/1 Manrope,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0 0 8px;font:800 clamp(1.9rem,4.2vw,2.8rem)/1.08 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
+.lede{margin:0 0 28px;color:var(--muted);max-width:60ch}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:640px){.picks{grid-template-columns:1fr}}
+.pick{position:relative;display:flex;flex-direction:column;gap:10px;padding:26px 24px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit;text-decoration:none;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.pick::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.0;transition:opacity .15s}
+.pick:hover,.pick:focus-visible{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring);outline:none;transform:translateY(-1px)}
+.pick:hover::before,.pick:focus-visible::before,.pick.last::before{opacity:1}
+.pick h2{margin:0;font:800 1.5rem/1.15 "Bricolage Grotesque",system-ui,sans-serif}
+.pick p{margin:0;color:var(--muted)}
+.pick ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:.93rem}
+.pick .go{margin-top:auto;padding-top:10px;font-weight:800;color:var(--accent)}
+.pick .key{position:absolute;right:16px;top:16px;font:600 .75rem/1 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.tag{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:99px;background:var(--ring);color:var(--ink);font:700 .7rem/1.2 Manrope,system-ui,sans-serif;vertical-align:middle;letter-spacing:.02em}
+.icon{width:44px;height:44px;color:var(--accent)}
+.foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:22px;color:var(--muted);font-size:.92rem}
+.check{display:inline-flex;gap:10px;align-items:center;cursor:pointer;color:var(--ink)}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.fine{margin:18px 0 0;font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Welcome</p>
+  <h1>Which edition do you play?</h1>
+  <p class="lede">Commands, portal rules, slime chunks, damage, farm speeds and downloads all change between the two, so the toolkit sets itself up for yours. Each edition keeps its own portals, places and saved commands.</p>
+  <div class="picks">
+    <a class="pick" id="pickBedrock" data-edition="bedrock" href="./?edition=bedrock">
+      <span class="key" aria-hidden="true">B</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
+      <h2>Bedrock Edition</h2>
+      <p>Windows, Xbox, PlayStation, Switch, phones and tablets.</p>
+      <ul><li>Ticking areas and behavior packs (.mcpack)</li><li>Every Bedrock world has the same slime chunks</li></ul>
+      <span class="go">Use Bedrock tools →</span>
+    </a>
+    <a class="pick" id="pickJava" data-edition="java" href="./?edition=java">
+      <span class="key" aria-hidden="true">J</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v10H4z"/><path d="M8 11h2M14 11h2M8 14h8"/><path d="M9 20h6M12 17v3"/></svg>
+      <h2>Java Edition</h2>
+      <p>Java Edition from the Minecraft Launcher on Windows, Mac and Linux.</p>
+      <ul><li>/forceload and data packs (.zip)</li><li>Slime chunks worked out from your seed</li></ul>
+      <span class="go">Use Java tools →</span>
+    </a>
+  </div>
+  <div class="foot">
+    <label class="check"><input type="checkbox" id="askAgain"> Ask me every time the app starts</label>
+    <span>Switch any time with the Bedrock / Java switch at the top of the toolkit, or the Edition menu (press Alt).</span>
+  </div>
+  <p class="fine">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
+</main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), hash=location.hash||'';
+  var last=q.get('current');
+  var app=window.btApp||null;
+  var box=document.getElementById('askAgain');
+  box.checked=q.get('ask')==='1';
+  box.addEventListener('change',function(){ if(app) app.askEdition(box.checked); });
+  [].forEach.call(document.querySelectorAll('.pick'),function(a){
+    a.href='./?edition='+a.dataset.edition+hash;   // keeps the tool the app was asked to open
+    if(a.dataset.edition===last){ a.classList.add('last'); a.querySelector('h2').insertAdjacentHTML('beforeend','<span class="tag">Last used</span>'); }
+    a.addEventListener('click',function(){ if(app) app.askEdition(box.checked); });
+  });
+  addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target===box) return;
+    var k=e.key.toLowerCase(), a=k==='b'?document.getElementById('pickBedrock'):k==='j'?document.getElementById('pickJava'):null;
+    if(a){ e.preventDefault(); a.click(); }
+  });
+  (document.querySelector('.pick.last')||document.getElementById('pickBedrock')).focus();
+})();
+</script>
+</body>
+</html>

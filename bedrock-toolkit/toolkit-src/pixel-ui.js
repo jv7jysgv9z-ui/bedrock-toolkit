@@ -94,7 +94,7 @@ cv.addEventListener('pointermove',e=>{ if(!cur) return; const r=cv.getBoundingCl
 cv.addEventListener('pointerleave',()=>{ hoverCell=null; draw(); });
 
 /* ---------- output: stats, materials, commands, notes ---------- */
-function mats(){ if(!cur) return []; return [...cur.counts].map(([k,n])=>[cur.pal[k].name,n]).sort((a,b)=>b[1]-a[1]); }
+function mats(){ if(!cur) return []; return [...cur.counts].map(([k,n])=>[JAVA?LGEN.javaName(cur.pal[k].name):cur.pal[k].name,n]).sort((a,b)=>b[1]-a[1]); }
 function renderOut(){
   const st=$('#pxStats');
   if(!cur){ st.innerHTML=''; $('#pxMats').innerHTML=''; $('#pxNotes').innerHTML=''; $('#pxCmdList').innerHTML=''; $('#pxCmdInfo').textContent=''; return; }
@@ -107,7 +107,7 @@ function renderOut(){
   if(PX.mode==='map'&&(cur.w>128||cur.h>128)) notes.push('Bigger than one map: the dashed lines show where each 128 × 128 map ends. Each map is a separate item to frame.');
   if(PX.mode==='map') notes.push('To draw the map: stand on the finished art and use an empty map (or a locator map). Maps snap to a 128-block grid, so the Snap button in Build it with commands lines the corner up.');
   if(PX.mode==='wall') notes.push('Rows go from the top down, so the bottom-left block of the picture sits at Left edge X, Bottom Y.');
-  if(total>2000) notes.push('That\'s a lot of blocks. The behavior pack builds it all at once in survival-free creative worlds; by hand, print the Blocks needed list and build one row at a time.');
+  if(total>2000) notes.push('That\'s a lot of blocks. The '+PACK_NAME+' builds it all at once in creative worlds; by hand, print the Blocks needed list and build one row at a time.');
   $('#pxNotes').innerHTML=notes.map(n=>'<li>'+esc(n)+'</li>').join('');
   renderCmds();
 }
@@ -122,7 +122,7 @@ function buildCmds(){
   cmdParts=[]; if(!cur) return; const W=cur.w, H=cur.h, part=64;
   for(let c0=0;c0<W;c0+=part){ const c1=Math.min(W-1,c0+part-1), cmds=[];
     for(let r=0;r<H;r++){ let c=c0; while(c<=c1){ const v=cur.cells[r*W+c]; let e=c; while(e+1<=c1&&cur.cells[r*W+e+1]===v) e++;
-        if(v){ const a=spot(c,r), b=spot(e,r), name=cur.pal[v-1].name; cmds.push(c===e?'/setblock '+a.join(' ')+' '+name:'/fill '+a.join(' ')+' '+b.join(' ')+' '+name); } c=e+1; } }
+        if(v){ const a=spot(c,r), b=spot(e,r), name=JAVA?LGEN.javaName(cur.pal[v-1].name):cur.pal[v-1].name; cmds.push(c===e?'/setblock '+a.join(' ')+' '+name:'/fill '+a.join(' ')+' '+b.join(' ')+' '+name); } c=e+1; } }
     const mid=spot(Math.floor((c0+c1)/2),Math.floor(H/2)); cmdParts.push({c0,c1,cmds,center:mid}); }
 }
 function renderCmds(){
@@ -133,19 +133,16 @@ function renderCmds(){
   const i=Math.min(cmdParts.length-1,+sel.value||0); sel.value=String(i); const p=cmdParts[i];
   $('#pxTpWrap').hidden=false; $('#pxTp').textContent='/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2];
   const lim=showAll?400:12, show=p.cmds.slice(0,lim);
-  list.innerHTML=cmdListHTML(show,'pxc')+(p.cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(p.cmds.length-lim)+' more in the behavior pack.':'<button type="button" class="linkbtn" id="pxShowAll">Show '+(p.cmds.length>400?'the first 400':'all '+p.cmds.length)+'</button>')+'</li>':'');
+  list.innerHTML=cmdListHTML(show,'pxc')+(p.cmds.length>lim?'<li class="more">'+(showAll?'… and '+fmt(p.cmds.length-lim)+' more in the '+PACK_NAME+'.':'<button type="button" class="linkbtn" id="pxShowAll">Show '+(p.cmds.length>400?'the first 400':'all '+p.cmds.length)+'</button>')+'</li>':'');
 }
 $('#pxPart').addEventListener('change',()=>{ showAll=false; renderCmds(); });
 $('#pxCmdList').addEventListener('click',e=>{ if(e.target.id==='pxShowAll'){ showAll=true; renderCmds(); return; } const b=e.target.closest('[data-pxc]'); if(b){ const p=cmdParts[+$('#pxPart').value||0]; copyText(p.cmds[+b.dataset.pxc],b); b.closest('li').classList.add('done'); } });
 $('#pxTpCopy').addEventListener('click',e=>copyText($('#pxTp').textContent,e.currentTarget));
 $('#pxPack').addEventListener('click',()=>{
   if(!cur||!cmdParts.length) return; const slug=('pixel_'+(imgName||'art')).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'pixel_art';
-  const files=cmdParts.map((p,i)=>({name:'functions/toolkit/'+slug+'/part_'+(i+1)+'.mcfunction',text:p.cmds.map(c=>c.replace(/^\//,'')).join('\n')+'\n'}));
-  const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   /function toolkit/'+slug+'/part_'+(i+1));
-  const manifest={format_version:2,header:{name:'Toolkit: pixel art '+cur.w+'x'+cur.h,description:'Made with Bedrock Toolkit. Run /function toolkit/'+slug+'/part_1 and so on.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]};
-  files.unshift({name:'manifest.json',text:JSON.stringify(manifest,null,2)});
-  const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#pxPackMsg').innerHTML='Open the downloaded file to import it into Minecraft, then turn the pack on under Behavior Packs in your world\'s settings (this turns off achievements for that world). '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
+  const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   '+fnCmd(slug+'/part_'+(i+1)));
+  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Bedrock Toolkit. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
+  $('#pxPackMsg').innerHTML=esc(PACK_STEPS)+' '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
 /* ---------- layout hand-off (World Viewer) and files ---------- */
