@@ -223,6 +223,18 @@ a{color:var(--accent)}
 .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .lede{color:var(--muted);max-width:78ch;font-size:.95rem}
 .lede b{color:var(--ink)}
+/* Edition: <html data-edition> is set before paint. .ed-b shows only on Bedrock, .ed-j only on Java. */
+html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:none!important}
+.edsw{grid-auto-columns:auto;padding:2px;gap:2px}
+.edsw button{padding:6px 12px;font-size:.84rem;white-space:nowrap}
+.edsw button[aria-checked="true"]{color:var(--accent)}
+.ednote{border-left-color:var(--accent);background:var(--accent-soft)}
+.gjlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.gjlist:empty{display:none}
+.gjlist li{display:inline-flex;align-items:center;gap:6px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:.86rem}
+.gjlist li.over{border-color:var(--warn)}
+.gjlist button{border:0;background:transparent;color:var(--muted);font:inherit;cursor:var(--cur-point);padding:0 6px;border-radius:999px}
+.gjlist button:hover{color:var(--ink);background:var(--surface)}
 @media (max-width:999px){ .lede.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:var(--cur-point)} }
 
 /* Header: logo mark, title, tool search, backups and the theme button */
@@ -341,7 +353,7 @@ footer .fine{max-width:none}
     <section class="pane">
       <h2>What's on the Redstone tab</h2>
       <ul class="inside">
-        <li><b>Redstone build plans</b>Block-by-block plans for redstone builds that work in Bedrock, each one checked with a redstone simulation. Step through the layers, turn the 3D view, and tick off materials and build steps.</li>
+        <li><b>Redstone build plans</b>Block-by-block plans for redstone builds, each one checked with a redstone simulation. Step through the layers, turn the 3D view, and tick off materials and build steps.</li>
         <li><b>Comparator signal</b>A comparator reading a container gives a stronger signal the fuller it is. Use this to set up item sorters, storage alarms and timers.</li>
         <li><b>Storage and hoppers</b>How much room your items take, and how many hopper lines a farm needs to keep up. One hopper moves 2.5 items a second, which is 9,000 an hour.</li>
         <li><b>Redstone timing</b>Bedrock runs 20 game ticks a second. A redstone tick is 2 game ticks, or 0.1 seconds, and a repeater can be set from 1 to 4 redstone ticks.</li>
@@ -350,7 +362,7 @@ footer .fine{max-width:none}
     </section>
     <section class="pane">
       <h2>How the toolkit works</h2>
-      <p class="hint">Eleven tools on one page, free, with no account. Everything runs in your browser: what you type and save stays on your device, and once the page has loaded it works offline too. Every rule follows Bedrock Edition, which differs from Java in portal linking, anvil costs, trades, brewing times, redstone and more.</p>
+      <p class="hint">Eleven tools on one page, free, with no account. Everything runs in your browser: what you type and save stays on your device, and once the page has loaded it works offline too. Every rule follows Bedrock Edition unless you switch the toolkit to Java at the top; the two differ in portal linking, anvil costs, slime chunks, brewing times, damage, redstone and more.</p>
       <p class="hint">On a phone or tablet, open the site in your browser and choose <b>Add to Home Screen</b> to use it like an app.</p>
     </section>
   </main>

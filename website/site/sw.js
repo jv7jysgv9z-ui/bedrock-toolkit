@@ -1,7 +1,7 @@
 /* Bedrock Toolkit service worker, written by build_public.py. Keeps the site working offline:
    pages and files come from the network when it's there (so updates show up straight away) and from the
    cache when it isn't. Fonts are kept once and reused. */
-const VERSION='bt-39b118c4dc';
+const VERSION='bt-71169f3509';
 const FONTS='bt-fonts';
 const PRECACHE=["./", "favicon.svg", "manifest.webmanifest", "icon-192.png", "farms", "world"];
 async function clean(r){ if(!r.redirected) return r; return new Response(await r.arrayBuffer(),{status:200,statusText:'OK',headers:r.headers}); }
