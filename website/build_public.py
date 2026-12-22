@@ -52,7 +52,7 @@ FARMS_DESCRIPTION = (
     "Each plan has a layer-by-layer viewer, a material list and build notes."
 )
 WORLD_DESCRIPTION = (
-    "Open your Minecraft Bedrock world in the browser to see it from above and in 3D, measure distances, "
+    "Open your Minecraft Bedrock or Java world in the browser to see it from above and in 3D, measure distances, "
     "heights and areas, and try a generated city, maze or pixel art in it before you build. Your world never leaves your device."
 )
 DISCLAIMER = (
@@ -382,11 +382,11 @@ def build_world(url):
     if not src.exists():
         sys.exit("build stopped: the toolkit links to World Viewer.html but it isn't there")
     html = src.read_text(encoding="utf-8")
-    head = head_tags(url, f"World Viewer for Minecraft Bedrock worlds · {NAME}", WORLD_DESCRIPTION, "world")
+    head = head_tags(url, f"World Viewer for Minecraft Bedrock and Java worlds · {NAME}", WORLD_DESCRIPTION, "world")
     html = replace_once(html, "<title>World Viewer</title>", head, "world page title")
     html = replace_all(html, 'href="Bedrock Toolkit.html"', 'href="./"', "world page links back")
-    html = replace_once(html, " · Minecraft · Bedrock Edition</p>",
-                        " · Fan-made · for Minecraft Bedrock Edition</p>", "world page eyebrow")
+    html = replace_once(html, ' · Minecraft · <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>',
+                        ' · Fan-made · for Minecraft <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>', "world page eyebrow")
     i = html.index("</style>")
     if i > html.index("</head>"):
         sys.exit("build stopped: world page has no <style> in its head")

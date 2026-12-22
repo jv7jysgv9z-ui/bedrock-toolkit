@@ -1,6 +1,7 @@
-/* ---------- Bedrock world reader ----------
+/* ---------- Minecraft world reader ----------
    Reads a Bedrock world (.mcworld zip or the world folder's files): Mojang's LevelDB (zlib-compressed
    tables and the write-ahead log), little-endian NBT and the paletted sub-chunk format.
+   Reads a Java world folder too (Anvil region files, big-endian NBT): see "Java Edition worlds" below.
    No DOM. Runs inside a Web Worker on the World Viewer page, and in node for the tests. */
 const WR=(()=>{
 'use strict';
@@ -374,50 +375,60 @@ function worldInfo(W,levelDat,levelName){
 function surfaceMap(W,dim,cutY,progress){
   progress=progress||(()=>{});
   const P=W.palette, see=seeThrough(P);
-  const list=[...W.dims[dim]], n=list.length;
-  const cx=new Int32Array(n), cz=new Int32Array(n), top=new Int16Array(n*256).fill(-32768), id=new Uint16Array(n*256), floor=new Int16Array(n*256).fill(-32768), biome=new Int16Array(n*256).fill(-1);
-  const cut=cutY===undefined||cutY===null?32767:cutY;
-  const byChunk=new Map(); list.forEach((s,i)=>{ const [x,z]=s.split(',').map(Number); cx[i]=x; cz[i]=z; byChunk.set(s,i); });
+  const M=mapArrays([...W.dims[dim]]), cut=cutY===undefined||cutY===null?32767:cutY;
   // gather sub-chunk entries per chunk, sorted top-down so most columns are done after one or two
   const subs=new Map();
   for(const [k,e] of W.keys){ if(e.del||e.ck.dim!==dim||e.ck.tag!==TAG.SUB) continue; const s=e.ck.x+','+e.ck.z; let a=subs.get(s); if(!a){ a=[]; subs.set(s,a); } a.push(e); }
   let ci=0;
   for(const [s,arr] of subs){
-    const i=byChunk.get(s); if(i===undefined) continue;
+    const i=M.byChunk.get(s); if(i===undefined) continue;
     arr.sort((a,b)=>b.ck.idx-a.ck.idx);
-    const base=i*256; let todo=256;
-    const doneTop=new Uint8Array(256), doneFloor=new Uint8Array(256); let todoF=256;
-    for(const e of arr){
-      if(todo===0&&todoF===0) break;
-      const y0=e.ck.idx*16; if(y0>cut) continue;
-      let sc; try{ sc=decodeSubChunk(P,valueOf(W,e.loc),e.ck.idx); }catch(err){ W.errors++; continue; }
-      if(!sc.layers.length) continue;
-      const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
-      for(let c=0;c<256;c++){
-        if(doneTop[c]&&doneFloor[c]) continue;
-        const x=c&15, z=c>>4, col=x*256+z*16;
-        for(let ly=Math.min(15,cut-yb);ly>=0;ly--){
-          let b=L0[col+ly]; const w=L1?L1[col+ly]:0;
-          if(b===0&&w) b=w;
-          if(b===0) continue;
-          if(see.cover.has(b)&&!w) continue; // grass tufts, flowers and leaf litter: show the ground under them
-          const wet=w&&see.water.has(w)||see.water.has(b);
-          if(!doneTop[c]){ doneTop[c]=1; todo--; top[base+c]=yb+ly; id[base+c]=wet&&!see.solidTop.has(b)?(see.water.has(b)?b:w):b; }
-          if(!doneFloor[c]&&!wet&&!see.water.has(b)){ doneFloor[c]=1; todoF--; floor[base+c]=yb+ly; break; }
-          if(doneFloor[c]) break;
-        }
-      }
-    }
+    scanChunk(W,arr.map(e=>({y0:e.ck.idx*16,get:()=>decodeSubChunk(P,valueOf(W,e.loc),e.ck.idx)})),cut,see,M,i*256);
     // biome at the top block
-    const d3=getVal(W,dim,cx[i],cz[i],TAG.DATA3D);
-    if(d3){ const bs=decodeBiomes(d3); if(bs){ const minY=dim===0?(bs.length>=24?-64:0):0;
-      for(let c=0;c<256;c++){ const t=top[base+c]; if(t===-32768) continue; const si=Math.floor((t-minY)/16), st=bs[Math.max(0,Math.min(bs.length-1,si))]; if(!st) continue;
-        const x=c&15, z=c>>4; biome[base+c]=st.ids?st.pal[st.ids[x*256+z*16+((t-minY)&15)]]:st.pal[0]; } } }
+    const d3=getVal(W,dim,M.cx[i],M.cz[i],TAG.DATA3D);
+    if(d3){ const bs=decodeBiomes(d3); if(bs){ const minY=dim===0?(bs.length>=24?-64:0):0, base=i*256;
+      for(let c=0;c<256;c++){ const t=M.top[base+c]; if(t===-32768) continue; const si=Math.floor((t-minY)/16), st=bs[Math.max(0,Math.min(bs.length-1,si))]; if(!st) continue;
+        const x=c&15, z=c>>4; M.biome[base+c]=st.ids?st.pal[st.ids[x*256+z*16+((t-minY)&15)]]:st.pal[0]; } } }
     if(++ci%64===0) progress(ci/subs.size,'Drawing the map');
   }
-  const depth=new Uint8Array(n*256);
+  return finishMap(M,see);
+}
+function mapArrays(list){
+  const n=list.length, M={n,cx:new Int32Array(n),cz:new Int32Array(n),top:new Int16Array(n*256).fill(-32768),id:new Uint16Array(n*256),floor:new Int16Array(n*256).fill(-32768),biome:new Int16Array(n*256).fill(-1),byChunk:new Map()};
+  list.forEach((s,i)=>{ const [x,z]=s.split(',').map(Number); M.cx[i]=x; M.cz[i]=z; M.byChunk.set(s,i); });
+  return M;
+}
+function finishMap(M,see){
+  const n=M.n, depth=new Uint8Array(n*256), {top,floor,id}=M;
   for(let k=0;k<n*256;k++){ if(top[k]!==-32768&&floor[k]!==-32768&&see.water.has(id[k])) depth[k]=Math.min(255,top[k]-floor[k]); else if(see.water.has(id[k])) depth[k]=255; }
-  return {cx,cz,top,id,depth,biome,n};
+  return {cx:M.cx,cz:M.cz,top,id,depth,biome:M.biome,n};
+}
+// One chunk's columns: the highest block (at or below cut) and the floor under any water.
+// list: [{y0, get()->{y, layers:[Uint16Array(4096) XZY]}}], top sub-chunk first.
+function scanChunk(W,list,cut,see,M,base){
+  const {top,id,floor}=M;
+  let todo=256, todoF=256; const doneTop=new Uint8Array(256), doneFloor=new Uint8Array(256);
+  for(const e of list){
+    if(todo===0&&todoF===0) break;
+    if(e.y0>cut) continue;
+    let sc; try{ sc=e.get(); }catch(err){ W.errors++; continue; }
+    if(!sc||!sc.layers.length) continue;
+    const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
+    for(let c=0;c<256;c++){
+      if(doneTop[c]&&doneFloor[c]) continue;
+      const x=c&15, z=c>>4, col=x*256+z*16;
+      for(let ly=Math.min(15,cut-yb);ly>=0;ly--){
+        let b=L0[col+ly]; const w=L1?L1[col+ly]:0;
+        if(b===0&&w) b=w;
+        if(b===0) continue;
+        if(see.cover.has(b)&&!w) continue; // grass tufts, flowers and leaf litter: show the ground under them
+        const wet=w&&see.water.has(w)||see.water.has(b);
+        if(!doneTop[c]){ doneTop[c]=1; todo--; top[base+c]=yb+ly; id[base+c]=wet&&!see.solidTop.has(b)?(see.water.has(b)?b:w):b; }
+        if(!doneFloor[c]&&!wet&&!see.water.has(b)){ doneFloor[c]=1; todoF--; floor[base+c]=yb+ly; break; }
+        if(doneFloor[c]) break;
+      }
+    }
+  }
 }
 // which palette ids are water, which "wet" blocks still show on top (lily pads), and which are ground cover.
 // The palette grows while sub-chunks are decoded, so each id is sorted out the first time it's asked about.
@@ -436,16 +447,19 @@ function readVolume(W,dim,x0,z0,x1,z1,y0,y1){
     for(let si=Math.floor(y0/16);si<=Math.floor(y1/16);si++){
       const v=getVal(W,dim,cx,cz,TAG.SUB,si); if(!v) continue;
       let sc; try{ sc=decodeSubChunk(P,v,si); }catch(e){ W.errors++; continue; }
-      if(!sc.layers.length) continue;
-      const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
-      for(let lx=0;lx<16;lx++){ const x=cx*16+lx; if(x<x0||x>x1) continue;
-        for(let lz=0;lz<16;lz++){ const z=cz*16+lz; if(z<z0||z>z1) continue;
-          for(let ly=0;ly<16;ly++){ const y=yb+ly; if(y<y0||y>y1) continue;
-            const k=lx*256+lz*16+ly; let b=L0[k]; if(b===0&&L1&&L1[k]&&see.water.has(L1[k])) b=L1[k];
-            vol[((y-y0)*SZ+(z-z0))*SX+(x-x0)]=b; } } }
+      putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see);
     }
   }
   return {vol,SX,SY,SZ};
+}
+function putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see){
+  if(!sc.layers.length) return;
+  const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
+  for(let lx=0;lx<16;lx++){ const x=cx*16+lx; if(x<x0||x>x1) continue;
+    for(let lz=0;lz<16;lz++){ const z=cz*16+lz; if(z<z0||z>z1) continue;
+      for(let ly=0;ly<16;ly++){ const y=yb+ly; if(y<y0||y>y1) continue;
+        const k=lx*256+lz*16+ly; let b=L0[k]; if(b===0&&L1&&L1[k]&&see.water.has(L1[k])) b=L1[k];
+        vol[((y-y0)*SZ+(z-z0))*SX+(x-x0)]=b; } } }
 }
 // Lowest and highest sub-chunk with data in an area, for picking a sensible height range
 function yRange(W,dim,x0,z0,x1,z1){
@@ -454,6 +468,282 @@ function yRange(W,dim,x0,z0,x1,z1){
   return lo>hi?null:[lo*16,hi*16+15];
 }
 
-return {inflate,unsnappy,zipList,zipRead,tableBlocks,blockContents,eachEntry,eachLogRecord,nbtRead,readLevelDat,decodeSubChunk,decodeBiomes,chunkKey,openWorld,worldInfo,surfaceMap,readVolume,yRange,getVal,TAG};
+/* ---------- Java Edition worlds ----------
+   A Java world folder: level.dat (gzip, big-endian NBT), region/r.X.Z.mca for each dimension (Anvil:
+   an 8 KiB table of chunk offsets, then each chunk as zlib, gzip, LZ4 or plain big-endian NBT), poi/ for
+   portals and the player's file. Since Java 26.1 the dimensions live in dimensions/minecraft/<name>/ and
+   players in players/data/. Chunks from 1.13 on are read (block palettes); older chunks are skipped.
+   Region files are read only when needed, so big worlds don't have to fit in memory at once. */
+const u32be=(b,p)=>(b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3])>>>0;
+const i32be=(b,p)=>b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3];
+function gunzip(b){
+  if(b[0]!==0x1f||b[1]!==0x8b) throw new Error('not gzip');
+  const flg=b[3]; let p=10;
+  if(flg&4) p+=2+(b[p]|b[p+1]<<8);
+  if(flg&8){ while(b[p]) p++; p++; }
+  if(flg&16){ while(b[p]) p++; p++; }
+  if(flg&2) p+=2;
+  return inflate(b.subarray(p),false,b.length*6);
+}
+// lz4-java's block stream ("LZ4Block" + token, lengths and checksum per block), as Minecraft writes it
+function unlz4(b){
+  const parts=[]; let p=0, total=0;
+  while(p+21<=b.length&&b[p]===0x4c&&b[p+1]===0x5a&&b[p+2]===0x34){
+    const tok=b[p+8], clen=u32(b,p+9), dlen=u32(b,p+13); p+=21;
+    if(!dlen&&!clen) break;
+    const src=b.subarray(p,p+clen); p+=clen;
+    if((tok&0xF0)===0x10){ parts.push(src); total+=src.length; continue; }
+    const out=new Uint8Array(dlen); let s=0, o=0;
+    while(s<src.length){
+      const t=src[s++]; let lit=t>>4;
+      if(lit===15){ let k; do{ k=src[s++]; lit+=k; }while(k===255); }
+      out.set(src.subarray(s,s+lit),o); o+=lit; s+=lit;
+      if(s>=src.length) break;
+      const off=src[s]|src[s+1]<<8; s+=2; let ml=t&15;
+      if(ml===15){ let k; do{ k=src[s++]; ml+=k; }while(k===255); }
+      ml+=4; if(!off||off>o) throw new Error('bad lz4 offset');
+      for(let k=0;k<ml;k++,o++) out[o]=out[o-off];
+    }
+    parts.push(out.subarray(0,o)); total+=o;
+  }
+  if(parts.length===1) return parts[0];
+  const all=new Uint8Array(total); let o=0; for(const x of parts){ all.set(x,o); o+=x.length; } return all;
+}
+/* big-endian NBT. Long arrays stay as bytes ({L: Uint8Array, n}) so packed block data needs no BigInt. */
+function nbtBE(b,p){
+  const st={p:p||0}; const tag=b[st.p++]; if(tag!==10) throw new Error('NBT root is not a compound');
+  const nl=b[st.p]<<8|b[st.p+1]; st.p+=2+nl;
+  return beVal(b,st,10);
+}
+function beVal(b,st,t){
+  let p=st.p;
+  switch(t){
+    case 1: st.p=p+1; return (b[p]<<24)>>24;
+    case 2: st.p=p+2; return ((b[p]<<8|b[p+1])<<16)>>16;
+    case 3: st.p=p+4; return i32be(b,p);
+    case 4: st.p=p+8; return (BigInt(i32be(b,p))<<32n)|BigInt(u32be(b,p+4));
+    case 5: st.p=p+4; return new DataView(b.buffer,b.byteOffset+p,4).getFloat32(0,false);
+    case 6: st.p=p+8; return new DataView(b.buffer,b.byteOffset+p,8).getFloat64(0,false);
+    case 7: { const n=i32be(b,p); st.p=p+4+n; return b.subarray(p+4,p+4+n); }
+    case 8: { const n=b[p]<<8|b[p+1]; st.p=p+2+n; return TD.decode(b.subarray(p+2,p+2+n)); }
+    case 9: { const et=b[p], n=i32be(b,p+1); st.p=p+5; const a=new Array(Math.max(0,n)); for(let i=0;i<n;i++) a[i]=beVal(b,st,et); return a; }
+    case 10: { const o={}; for(;;){ const ct=b[st.p++]; if(ct===0||ct===undefined) break; const n=b[st.p]<<8|b[st.p+1]; const k=TD.decode(b.subarray(st.p+2,st.p+2+n)); st.p+=2+n; o[k]=beVal(b,st,ct); } return o; }
+    case 11: { const n=i32be(b,p); st.p=p+4+n*4; const a=new Array(n); for(let i=0;i<n;i++) a[i]=i32be(b,p+4+i*4); return a; }
+    case 12: { const n=i32be(b,p); st.p=p+4+n*8; return {L:b.subarray(p+4,p+4+n*8),n}; }
+  }
+  throw new Error('bad NBT tag '+t);
+}
+// value number i of a packed long array, entries of `bits` bits. Since 1.16 (data version 2529) entries
+// don't cross from one long into the next; before that they do.
+function packedGet(L,i,bits,per){
+  let bit;
+  if(per){ const w=Math.floor(i/per); bit=w*64+(i-w*per)*bits; } else bit=i*bits;
+  let v=0, got=0;
+  while(got<bits){
+    const w32=bit>>5, off=bit&31, lw=w32>>1, word=(w32&1)?u32be(L,lw*8):u32be(L,lw*8+4); // low half of each long first
+    const take=Math.min(bits-got,32-off);
+    v|=((word>>>off)&((1<<take)-1))<<got; got+=take; bit+=take;
+  }
+  return v;
+}
+function packedBits(len,n,minBits,spans){ // bits per entry for `len` entries in n longs
+  if(spans) return Math.round(n*64/len);
+  for(let b=minBits;b<=16;b++) if(Math.ceil(len/Math.floor(64/b))===n) return b;
+  return Math.max(minBits,Math.ceil(Math.log2(len)));
+}
+const JAVA_RENAME={grass:'short_grass',snow:'snow_layer',snow_block:'snow',jack_o_lantern:'lit_pumpkin',beetroots:'beetroot',cave_air:'air',void_air:'air'};
+const JAVA_WET=/^(seagrass|tall_seagrass|kelp|kelp_plant)$/;
+const STAIR_DIR={east:0,west:1,south:2,north:3};
+// a Java palette entry {Name, Properties} -> [palette id, holds water]
+function javaBlock(W,e){
+  const props=e.Properties||null, nm=String(e.Name||'minecraft:air');
+  const key=props?nm+'|'+Object.keys(props).sort().map(k=>k+'='+props[k]).join(','):nm;
+  let r=W.jcache.get(key); if(r) return r;
+  let n=nm.replace(/^minecraft:/,''); const ns=nm.indexOf(':')>0?nm.slice(0,nm.indexOf(':')):'minecraft';
+  n=JAVA_RENAME[n]||n; const s=[]; const q=props||{};
+  if(q.axis) s.push('pillar_axis='+q.axis);
+  if((n==='water'||n==='lava')&&q.level!==undefined) s.push('liquid_depth='+q.level);
+  if(/_slab$/.test(n)){ if(q.type==='double') n=n.replace(/_slab$/,'_double_slab'); else if(q.type==='top') s.push('vertical_half=top'); }
+  if(/_stairs$/.test(n)){ if(q.half==='top') s.push('upside_down_bit=1'); s.push('weirdo_direction='+(STAIR_DIR[q.facing]||0)); }
+  if(/_door$/.test(n)&&!/trapdoor/.test(n)){ if(q.half==='upper') s.push('upper_block_bit=1'); if(q.open==='true') s.push('open_bit=1'); }
+  if(/_trapdoor$/.test(n)){ if(q.half==='top') s.push('upside_down_bit=1'); if(q.open==='true') s.push('open_bit=1'); }
+  if(q.age!==undefined&&/^(wheat|carrots|potatoes|beetroot)$/.test(n)) s.push('growth='+(n==='beetroot'?Math.round(+q.age*7/3):q.age));
+  if(n==='snow_layer'&&q.layers) s.push('height='+(+q.layers-1));
+  if(q.lit==='true') s.push('lit=1');
+  const id=n==='air'?0:W.palette.id(ns+':'+n,s.sort().join(','));
+  r=[id,q.waterlogged==='true'||JAVA_WET.test(n)?1:0]; W.jcache.set(key,r); return r;
+}
+// one section -> {y, layers:[blocks, water]} in Bedrock's XZY order, so the map and 3D code work for both
+function javaSection(W,sec,spans){
+  const bs=sec.block_states, pal=bs?bs.palette:sec.Palette, data=bs?bs.data:sec.BlockStates;
+  if(!pal||!pal.length) return null;
+  const ids=new Uint16Array(pal.length), wet=new Uint8Array(pal.length); let anyWet=0, solid=0;
+  for(let i=0;i<pal.length;i++){ const r=javaBlock(W,pal[i]); ids[i]=r[0]; wet[i]=r[1]; anyWet|=r[1]; if(r[0]) solid=1; }
+  if(!solid&&!anyWet) return {y:sec.Y,layers:[]};
+  const L0=new Uint16Array(4096), L1=anyWet?new Uint16Array(4096):null, water=W.waterId;
+  if(pal.length===1||!data||!data.n){ L0.fill(ids[0]); if(L1&&wet[0]) L1.fill(water); }
+  else {
+    const bits=packedBits(4096,data.n,4,spans), per=spans?0:Math.floor(64/bits), L=data.L;
+    for(let i=0;i<4096;i++){
+      const v=packedGet(L,i,bits,per), j=(i&15)*256+((i>>4)&15)*16+(i>>8); // Java YZX -> XZY
+      if(v<ids.length){ L0[j]=ids[v]; if(L1&&wet[v]) L1[j]=water; }
+    }
+  }
+  return {y:sec.Y,layers:L1?[L0,L1]:[L0]};
+}
+const JAVA_BIOME={ocean:0,plains:1,desert:2,windswept_hills:3,mountains:3,forest:4,taiga:5,swamp:6,river:7,nether_wastes:8,nether:8,the_end:9,small_end_islands:9,end_midlands:9,end_highlands:9,end_barrens:9,
+  frozen_river:11,snowy_plains:12,snowy_tundra:12,mushroom_fields:14,beach:16,jungle:21,sparse_jungle:23,jungle_edge:23,deep_ocean:24,stony_shore:25,stone_shore:25,snowy_beach:26,birch_forest:27,dark_forest:29,
+  snowy_taiga:30,old_growth_pine_taiga:32,giant_tree_taiga:32,windswept_forest:34,wooded_mountains:34,savanna:35,savanna_plateau:36,badlands:37,wooded_badlands:38,wooded_badlands_plateau:38,warm_ocean:40,deep_warm_ocean:41,lukewarm_ocean:42,
+  deep_lukewarm_ocean:43,cold_ocean:44,deep_cold_ocean:45,frozen_ocean:46,deep_frozen_ocean:47,bamboo_jungle:48,sunflower_plains:129,windswept_gravelly_hills:131,gravelly_mountains:131,flower_forest:132,ice_spikes:140,
+  old_growth_birch_forest:155,tall_birch_forest:155,old_growth_spruce_taiga:160,giant_spruce_taiga:160,windswept_savanna:163,shattered_savanna:163,eroded_badlands:165,soul_sand_valley:178,crimson_forest:179,warped_forest:180,basalt_deltas:181,
+  jagged_peaks:182,frozen_peaks:183,snowy_slopes:184,grove:185,meadow:186,lush_caves:187,dripstone_caves:188,stony_peaks:189,deep_dark:190,mangrove_swamp:191,cherry_grove:192,pale_garden:193};
+const JAVA_OLD_BIOME={170:178,171:179,172:180,173:181}; // numeric ids before 1.18; the rest match Bedrock's
+const javaBiomeId=v=>typeof v==='number'?(JAVA_OLD_BIOME[v]!==undefined?JAVA_OLD_BIOME[v]:v):(JAVA_BIOME[String(v).replace(/^minecraft:/,'')]!==undefined?JAVA_BIOME[String(v).replace(/^minecraft:/,'')]:-1);
+// a chunk's NBT -> {sections:[{y0, get}] top-down, biome(x,y,z)} or null when it isn't generated far enough or is too old
+const JAVA_DONE=/^(minecraft:)?(features|initialize_light|light|spawn|heightmaps|full|decorated|lighted|mobs_spawned|finalized|fullchunk|postprocessed)$/;
+function javaChunk(W,root){
+  const lv=root.Level||root, secs=lv.sections||lv.Sections, dv=root.DataVersion|0;
+  if(!Array.isArray(secs)) return null;
+  if(lv.Status!==undefined&&!JAVA_DONE.test(String(lv.Status))) return null;
+  if(secs.some(s=>s.Blocks&&!s.Palette&&!s.block_states)){ W.old++; return null; }
+  const spans=dv>0&&dv<2529, list=[];
+  for(const sec of secs){ if(typeof sec.Y!=='number') continue; if(!(sec.block_states||sec.Palette)) continue; let sc;
+    list.push({y0:sec.Y*16,sec,get:()=>sc!==undefined?sc:(sc=javaSection(W,sec,spans))}); }
+  list.sort((a,b)=>b.y0-a.y0);
+  let biome;
+  if(secs.some(s=>s.biomes)){ const by=new Map(); for(const s of secs) if(s.biomes) by.set(s.Y,s.biomes);
+    biome=(x,y,z)=>{ const b=by.get(Math.floor(y/16)); if(!b||!b.palette||!b.palette.length) return -1; if(b.palette.length===1||!b.data) return javaBiomeId(b.palette[0]);
+      const bits=packedBits(64,b.data.n,1,false), i=(((y&15)>>2)<<4)|((z>>2)<<2)|(x>>2), v=packedGet(b.data.L,i,bits,Math.floor(64/bits)); return v<b.palette.length?javaBiomeId(b.palette[v]):-1; }; }
+  else if(Array.isArray(lv.Biomes)||lv.Biomes&&lv.Biomes.length){ const a=lv.Biomes;
+    biome=a.length>=1024?(x,y,z)=>javaBiomeId(a[(Math.max(0,Math.min(a.length/16-1,y>>2))<<4)|((z>>2)<<2)|(x>>2)]):(x,y,z)=>javaBiomeId(a[z*16+x]); }
+  else biome=()=>-1;
+  return {sections:list,biome};
+}
+// where a region file sits: [dim, rx, rz, kind] or null. kind: 'region' or 'poi'
+function javaRegionPath(name){
+  const seg=name.replace(/\\/g,'/').split('/'), f=seg[seg.length-1], m=/^[rc]\.(-?\d+)\.(-?\d+)\.mc([ac])$/.exec(f);
+  if(!m) return null; const kind=seg[seg.length-2]; if(kind!=='region'&&kind!=='poi') return null;
+  const up=seg[seg.length-3]||'', up2=seg[seg.length-4]||'', up3=seg[seg.length-5]||'';
+  let dim=0;
+  if(up3==='dimensions'){ if(up2!=='minecraft') return null; dim={overworld:0,the_nether:1,the_end:2}[up]; if(dim===undefined) return null; }
+  else if(up==='DIM-1') dim=1; else if(up==='DIM1') dim=2;
+  return {dim,rx:+m[1],rz:+m[2],kind,ext:m[3]==='c'};
+}
+function isJavaFile(name){ return /(^|\/)level\.dat$/i.test(name)||!!javaRegionPath(name)||/(^|\/)(players\/data|playerdata)\/[^/]+\.dat$/.test(name)||/(^|\/)data\/minecraft\/world_gen_settings\.dat$/.test(name); }
+// files: [{name, size, read(offset,length)->Promise<Uint8Array>}]
+async function openJava(files,progress){
+  progress=progress||(()=>{});
+  const W={java:true,palette:makePalette(),dims:[new Set(),new Set(),new Set()],regions:new Map(),poi:[],mcc:new Map(),errors:0,old:0,jcache:new Map()};
+  W.waterId=W.palette.id('minecraft:water','liquid_depth=0');
+  const regs=[];
+  for(const f of files){ const r=javaRegionPath(f.name); if(!r) continue;
+    if(r.ext){ W.mcc.set(r.dim+','+r.kind+','+f.name.split('/').pop(),f); continue; }
+    if(r.kind==='poi'){ W.poi.push({f,r}); continue; }
+    if(f.size<8192) continue; regs.push({f,r}); }
+  let done=0;
+  for(const {f,r} of regs){
+    let head; try{ head=await f.read(0,4096); }catch(e){ W.errors++; continue; }
+    const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head,name:f.name.split('/').pop()}; W.regions.set(r.dim+','+r.rx+','+r.rz,R);
+    for(let i=0;i<1024;i++){ if(head[i*4+3]&&(head[i*4]|head[i*4+1]|head[i*4+2])) W.dims[r.dim].add((r.rx*32+(i&31))+','+(r.rz*32+(i>>5))); }
+    if(++done%16===0) progress(done/regs.length*.5,'Reading '+R.name);
+  }
+  if(!regs.length) throw new Error('There\'s no region folder in what you picked. Pick the Java world\'s own folder (the one with level.dat and a region folder inside it).');
+  return W;
+}
+// one chunk's NBT from a region (bytes: the whole region file when it's already read)
+async function javaChunkNBT(W,R,lx,lz,bytes){
+  const i=lz*32+lx, h=R.head, off=(h[i*4]<<16|h[i*4+1]<<8|h[i*4+2])*4096, cnt=h[i*4+3];
+  if(!off||!cnt) return null;
+  const raw=bytes?bytes.subarray(off,off+cnt*4096):await R.f.read(off,cnt*4096);
+  if(raw.length<5) return null;
+  const len=u32be(raw,0), type=raw[4]; let data=raw.subarray(5,4+len);
+  if(type&128){ const ext=W.mcc.get(R.dim+',region,c.'+(R.rx*32+lx)+'.'+(R.rz*32+lz)+'.mcc'); if(!ext) return null; data=await ext.read(0,ext.size); }
+  const t=type&127;
+  const nbt=t===2?inflate(data,true,data.length*5):t===1?gunzip(data):t===3?data:t===4?unlz4(data):null;
+  if(!nbt) throw new Error('unknown chunk compression '+t);
+  return nbtBE(nbt,0);
+}
+// chunks of one dimension grouped by region, each region read once
+function byRegion(W,dim,keys){
+  const g=new Map();
+  for(const s of keys){ const c=s.indexOf(','), x=+s.slice(0,c), z=+s.slice(c+1), k=dim+','+(x>>5)+','+(z>>5); let a=g.get(k); if(!a){ a=[]; g.set(k,a); } a.push([x,z,s]); }
+  return g;
+}
+async function javaSurfaceMap(W,dim,cutY,progress){
+  progress=progress||(()=>{});
+  const P=W.palette, see=seeThrough(P), M=mapArrays([...W.dims[dim]]), cut=cutY===undefined||cutY===null?32767:cutY;
+  const groups=byRegion(W,dim,W.dims[dim]); let gi=0;
+  for(const [k,list] of groups){
+    const R=W.regions.get(k); gi++; if(!R) continue;
+    let bytes; try{ bytes=await R.f.read(0,R.f.size); }catch(e){ W.errors++; continue; }
+    for(const [x,z,s] of list){
+      let ch; try{ const nbt=await javaChunkNBT(W,R,x&31,z&31,bytes); ch=nbt&&javaChunk(W,nbt); }catch(e){ W.errors++; continue; }
+      if(!ch) continue;
+      const i=M.byChunk.get(s), base=i*256;
+      scanChunk(W,ch.sections,cut,see,M,base);
+      for(let c=0;c<256;c++){ const t=M.top[base+c]; if(t!==-32768) M.biome[base+c]=ch.biome(c&15,t,c>>4); }
+    }
+    progress(gi/groups.size,'Drawing the map');
+  }
+  return finishMap(M,see);
+}
+async function javaReadVolume(W,dim,x0,z0,x1,z1,y0,y1){
+  const SX=x1-x0+1, SZ=z1-z0+1, SY=y1-y0+1, vol=new Uint16Array(SX*SY*SZ), see=seeThrough(W.palette);
+  for(let cx=Math.floor(x0/16);cx<=Math.floor(x1/16);cx++) for(let cz=Math.floor(z0/16);cz<=Math.floor(z1/16);cz++){
+    const R=W.regions.get(dim+','+(cx>>5)+','+(cz>>5)); if(!R) continue;
+    let ch; try{ const nbt=await javaChunkNBT(W,R,cx&31,cz&31); ch=nbt&&javaChunk(W,nbt); }catch(e){ W.errors++; continue; }
+    if(!ch) continue;
+    for(const e of ch.sections){ if(e.y0+15<y0||e.y0>y1) continue; let sc; try{ sc=e.get(); }catch(err){ W.errors++; continue; } if(sc) putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see); }
+  }
+  return {vol,SX,SY,SZ};
+}
+// portals from the poi files: every portal block is a record there, so neighbours are grouped into one portal
+async function javaPortals(W){
+  const pts=[];
+  for(const {f,r} of W.poi){
+    let bytes; try{ bytes=await f.read(0,f.size); }catch(e){ continue; } if(bytes.length<8192) continue;
+    const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head:bytes.subarray(0,4096)};
+    for(let i=0;i<1024;i++){ let nbt; try{ nbt=await javaChunkNBT(W,R,i&31,i>>5,bytes); }catch(e){ continue; } if(!nbt) continue;
+      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'&&Array.isArray(q.pos)) pts.push([r.dim,q.pos[0],q.pos[1],q.pos[2]]); } } }
+  }
+  const seen=new Set(), key=p=>p.join(','), all=new Map(pts.map(p=>[key(p),p])), out=[];
+  for(const p of pts){ if(seen.has(key(p))) continue; const grp=[p], st=[p]; seen.add(key(p));
+    while(st.length){ const [d,x,y,z]=st.pop(); for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const k=[d,x+a,y+b,z+c].join(','); if(all.has(k)&&!seen.has(k)){ seen.add(k); const q=all.get(k); grp.push(q); st.push(q); } } }
+    let lx=1e9,ly=1e9,lz=1e9,hx=-1e9,hz=-1e9; for(const q of grp){ lx=Math.min(lx,q[1]); ly=Math.min(ly,q[2]); lz=Math.min(lz,q[3]); hx=Math.max(hx,q[1]); hz=Math.max(hz,q[3]); }
+    out.push({dim:p[0],x:Math.floor((lx+hx)/2),y:ly,z:Math.floor((lz+hz)/2),span:Math.max(hx-lx,hz-lz)+1,xa:hx>lx?1:0,za:hz>lz?1:0}); }
+  return out;
+}
+const JAVA_DIM=d=>typeof d==='number'?(d===-1?1:d===1?2:0):({'minecraft:the_nether':1,'minecraft:the_end':2}[String(d)]||0);
+const uuidStr=a=>Array.isArray(a)&&a.length===4?a.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'):null;
+function findKey(o,k,depth){ if(!o||typeof o!=='object'||depth<0) return undefined; if(k in o) return o[k]; for(const v of Object.values(o)){ if(v&&typeof v==='object'&&!(v instanceof Uint8Array)&&!v.L){ const r=findKey(v,k,depth-1); if(r!==undefined) return r; } } return undefined; }
+async function javaInfo(W,files){
+  const info={name:'',spawn:null,seed:null,version:null,player:null,players:[],portals:[],chunks:W.dims.map(s=>s.size),errors:W.errors,edition:'java'};
+  const readNBT=async f=>{ const b=await f.read(0,f.size); return nbtBE(b[0]===0x1f?gunzip(b):b,0); };
+  const ld=files.filter(f=>/(^|\/)level\.dat$/i.test(f.name)).sort((a,b)=>a.name.split('/').length-b.name.split('/').length)[0];
+  let D=null;
+  if(ld){ try{ const r=await readNBT(ld); D=r.Data||r; }catch(e){ W.errors++; } }
+  if(D){
+    info.name=D.LevelName||'';
+    if(D.Version&&D.Version.Name) info.version=String(D.Version.Name);
+    const seed=D.WorldGenSettings&&D.WorldGenSettings.seed!==undefined?D.WorldGenSettings.seed:D.RandomSeed; if(seed!==undefined) info.seed=String(seed);
+    if(D.SpawnX!==undefined) info.spawn=[D.SpawnX,D.SpawnY,D.SpawnZ];
+    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=D.spawn.pos.slice(0,3);
+    info.gameType=D.GameType; info.time=D.Time!==undefined?Number(D.Time):null;
+    const gen=findKey(D.WorldGenSettings,'generator',3); info.flat=!!(gen&&/flat/.test(String(gen.type)));
+    if(D.Player&&Array.isArray(D.Player.Pos)) info.player={pos:D.Player.Pos.map(Number),dim:JAVA_DIM(D.Player.Dimension)};
+  }
+  if(!info.seed){ const wg=files.find(f=>/(^|\/)data\/minecraft\/world_gen_settings\.dat$/.test(f.name)); if(wg){ try{ const s=findKey(await readNBT(wg),'seed',3); if(s!==undefined) info.seed=String(s); }catch(e){} } }
+  const pf=files.filter(f=>/(^|\/)(players\/data|playerdata)\/[^/]+\.dat$/.test(f.name));
+  const mine=D&&uuidStr(D.singleplayer_uuid);
+  for(const f of pf){ try{ const p=await readNBT(f); if(!Array.isArray(p.Pos)) continue; const one={pos:p.Pos.map(Number),dim:JAVA_DIM(p.Dimension)};
+    if(mine&&f.name.split('/').pop().toLowerCase()===mine+'.dat') info.player=one; else info.players.push(one); }catch(e){} }
+  if(!info.player&&info.players.length===1) info.player=info.players.shift();
+  try{ info.portals=await javaPortals(W); }catch(e){}
+  info.errors=W.errors; info.old=W.old;
+  return info;
+}
+
+return {inflate,unsnappy,zipList,zipRead,tableBlocks,blockContents,eachEntry,eachLogRecord,nbtRead,readLevelDat,decodeSubChunk,decodeBiomes,chunkKey,openWorld,worldInfo,surfaceMap,readVolume,yRange,getVal,TAG,
+  gunzip,unlz4,nbtBE,packedGet,javaRegionPath,isJavaFile,openJava,javaChunkNBT,javaChunk,javaSection,javaSurfaceMap,javaReadVolume,javaInfo,javaPortals};
 })();
 if(typeof module!=='undefined') module.exports=WR;

@@ -724,6 +724,7 @@ footer .fine{max-width:none}
 .top{margin-bottom:0}
 .brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .toolbar{margin-left:0;width:auto}
+@media (max-width:600px){ .brand{grid-template-columns:auto minmax(0,1fr)} .brand .toolbar{grid-column:1/-1} }
 .back{font-weight:600;color:var(--accent);text-decoration:none}
 .eyebrow a{color:var(--accent);text-decoration:none}
 .eyebrow a:hover{text-decoration:underline}
@@ -786,32 +787,47 @@ footer .fine{max-width:none}
 </head>
 <body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
       <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · Bedrock Edition</p>
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
         <h1>World Viewer</h1>
       </div>
-      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+      <div class="toolbar">
+        <div class="seg edsw" role="radiogroup" aria-label="Which Minecraft do you play?" title="Which Minecraft do you play? Either kind of world opens here; this sets the help text and which commands the sample land gets.">
+          <button type="button" role="radio" data-edition="bedrock" aria-checked="true">Bedrock</button>
+          <button type="button" role="radio" data-edition="java" aria-checked="false">Java</button>
+        </div>
+        <button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button>
+      </div>
     </div>
-    <p class="lede">Open a Bedrock world to see it from above or in 3D. Move around, measure distances, heights and areas, and try a city or maze in it before you build anything.</p>
+    <p class="lede">Open a Bedrock or Java world to see it from above or in 3D. Move around, measure distances, heights and areas, and try a city or maze in it before you build anything.</p>
   </header>
 
   <section id="open" class="pane drop" aria-labelledby="openTitle">
     <h2 id="openTitle">Open a world</h2>
     <p id="pendingLayout" class="callout" hidden></p>
     <div class="row-btns">
-      <label class="btn primary filebtn">Choose a .mcworld file<input type="file" id="pickFile" accept=".mcworld,.zip"></label>
-      <label class="btn filebtn">Choose a world folder<input type="file" id="pickDir" webkitdirectory multiple></label>
+      <label class="btn primary filebtn ed-b">Choose a .mcworld file<input type="file" id="pickFile" accept=".mcworld,.zip"></label>
+      <label class="btn filebtn ed-b">Choose a world folder<input type="file" id="pickDir" webkitdirectory multiple></label>
+      <label class="btn primary filebtn ed-j">Choose a world folder<input type="file" id="pickDirJ" webkitdirectory multiple></label>
+      <label class="btn filebtn ed-j">Choose a .zip of a world<input type="file" id="pickFileJ" accept=".zip"></label>
       <button type="button" class="btn ghost" id="demo">Try it on sample land</button>
     </div>
-    <p class="drophint">Or drop a .mcworld file or a world folder anywhere on this page.</p>
+    <p class="drophint"><span class="ed-b">Or drop a .mcworld file or a world folder anywhere on this page.</span><span class="ed-j">Or drop the world folder (or a .zip of it) anywhere on this page.</span> Bedrock and Java worlds both open here.</p>
     <p class="err" id="openErr" hidden role="alert"></p>
     <details class="shortcut">
       <summary>Where do I find my world?</summary>
-      <ol class="steps">
+      <ol class="steps ed-j">
+        <li>In Minecraft Java, go to <b>Singleplayer</b>, select the world, press <b>Edit</b> and then <b>Open World Folder</b>. That opens the folder to pick here (it has <b>level.dat</b> and a <b>region</b> folder inside).</li>
+        <li>Or find it yourself: press Windows+R, paste <code>%APPDATA%\.minecraft\saves</code> and press Enter. Each world is a folder named after the world. On a Mac it's <code>~/Library/Application Support/minecraft/saves</code>.</li>
+        <li>Other launchers (Prism, CurseForge, Modrinth) keep each instance's worlds in that instance's own <b>saves</b> folder. Server worlds are the <b>world</b> folder next to the server.</li>
+        <li>Leave the world in Minecraft first (or close the game) so your latest changes are saved. Worlds from Java 1.13 to 26.x open; older chunks are skipped.</li>
+      </ol>
+      <ol class="steps ed-b">
         <li><b>Easiest, on any device:</b> in Minecraft, press the pencil next to the world, scroll to the bottom of the Game settings and choose <b>Export World</b>. That saves a .mcworld file you can pick here.</li>
         <li><b>On a Windows PC</b> you can pick the folder instead. Press Windows+R, paste <code>%APPDATA%\Minecraft Bedrock\Users</code> and open your user folder, then <b>games → com.mojang → minecraftWorlds</b>. Older installs keep it in <code>%LOCALAPPDATA%\Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang\minecraftWorlds</code>.</li>
         <li>Each world there is a folder with a random name. The file <b>levelname.txt</b> inside says which world it is. Pick that whole folder.</li>
@@ -820,7 +836,8 @@ footer .fine{max-width:none}
     </details>
     <ul class="notes">
       <li>Your world stays on your device. This page reads it in your browser and never uploads it, and it only reads: it can't change your world.</li>
-      <li class="warn">Tested on worlds from Bedrock 26.x. Very old worlds or unusual saves may show gaps; anything it can't read is skipped.</li>
+      <li class="warn ed-j">Checked on real Java region files from 1.13 to 1.21 and a Java 26 layout. Chunks from before 1.13 and modded blocks may show gaps; anything it can't read is skipped.</li>
+      <li class="warn ed-b">Tested on worlds from Bedrock 26.x. Very old worlds or unusual saves may show gaps; anything it can't read is skipped.</li>
     </ul>
   </section>
 
@@ -2253,9 +2270,10 @@ if(typeof module!=='undefined') module.exports=LGEN;
 
 </script>
 <script id="wr-src">
-/* ---------- Bedrock world reader ----------
+/* ---------- Minecraft world reader ----------
    Reads a Bedrock world (.mcworld zip or the world folder's files): Mojang's LevelDB (zlib-compressed
    tables and the write-ahead log), little-endian NBT and the paletted sub-chunk format.
+   Reads a Java world folder too (Anvil region files, big-endian NBT): see "Java Edition worlds" below.
    No DOM. Runs inside a Web Worker on the World Viewer page, and in node for the tests. */
 const WR=(()=>{
 'use strict';
@@ -2629,50 +2647,60 @@ function worldInfo(W,levelDat,levelName){
 function surfaceMap(W,dim,cutY,progress){
   progress=progress||(()=>{});
   const P=W.palette, see=seeThrough(P);
-  const list=[...W.dims[dim]], n=list.length;
-  const cx=new Int32Array(n), cz=new Int32Array(n), top=new Int16Array(n*256).fill(-32768), id=new Uint16Array(n*256), floor=new Int16Array(n*256).fill(-32768), biome=new Int16Array(n*256).fill(-1);
-  const cut=cutY===undefined||cutY===null?32767:cutY;
-  const byChunk=new Map(); list.forEach((s,i)=>{ const [x,z]=s.split(',').map(Number); cx[i]=x; cz[i]=z; byChunk.set(s,i); });
+  const M=mapArrays([...W.dims[dim]]), cut=cutY===undefined||cutY===null?32767:cutY;
   // gather sub-chunk entries per chunk, sorted top-down so most columns are done after one or two
   const subs=new Map();
   for(const [k,e] of W.keys){ if(e.del||e.ck.dim!==dim||e.ck.tag!==TAG.SUB) continue; const s=e.ck.x+','+e.ck.z; let a=subs.get(s); if(!a){ a=[]; subs.set(s,a); } a.push(e); }
   let ci=0;
   for(const [s,arr] of subs){
-    const i=byChunk.get(s); if(i===undefined) continue;
+    const i=M.byChunk.get(s); if(i===undefined) continue;
     arr.sort((a,b)=>b.ck.idx-a.ck.idx);
-    const base=i*256; let todo=256;
-    const doneTop=new Uint8Array(256), doneFloor=new Uint8Array(256); let todoF=256;
-    for(const e of arr){
-      if(todo===0&&todoF===0) break;
-      const y0=e.ck.idx*16; if(y0>cut) continue;
-      let sc; try{ sc=decodeSubChunk(P,valueOf(W,e.loc),e.ck.idx); }catch(err){ W.errors++; continue; }
-      if(!sc.layers.length) continue;
-      const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
-      for(let c=0;c<256;c++){
-        if(doneTop[c]&&doneFloor[c]) continue;
-        const x=c&15, z=c>>4, col=x*256+z*16;
-        for(let ly=Math.min(15,cut-yb);ly>=0;ly--){
-          let b=L0[col+ly]; const w=L1?L1[col+ly]:0;
-          if(b===0&&w) b=w;
-          if(b===0) continue;
-          if(see.cover.has(b)&&!w) continue; // grass tufts, flowers and leaf litter: show the ground under them
-          const wet=w&&see.water.has(w)||see.water.has(b);
-          if(!doneTop[c]){ doneTop[c]=1; todo--; top[base+c]=yb+ly; id[base+c]=wet&&!see.solidTop.has(b)?(see.water.has(b)?b:w):b; }
-          if(!doneFloor[c]&&!wet&&!see.water.has(b)){ doneFloor[c]=1; todoF--; floor[base+c]=yb+ly; break; }
-          if(doneFloor[c]) break;
-        }
-      }
-    }
+    scanChunk(W,arr.map(e=>({y0:e.ck.idx*16,get:()=>decodeSubChunk(P,valueOf(W,e.loc),e.ck.idx)})),cut,see,M,i*256);
     // biome at the top block
-    const d3=getVal(W,dim,cx[i],cz[i],TAG.DATA3D);
-    if(d3){ const bs=decodeBiomes(d3); if(bs){ const minY=dim===0?(bs.length>=24?-64:0):0;
-      for(let c=0;c<256;c++){ const t=top[base+c]; if(t===-32768) continue; const si=Math.floor((t-minY)/16), st=bs[Math.max(0,Math.min(bs.length-1,si))]; if(!st) continue;
-        const x=c&15, z=c>>4; biome[base+c]=st.ids?st.pal[st.ids[x*256+z*16+((t-minY)&15)]]:st.pal[0]; } } }
+    const d3=getVal(W,dim,M.cx[i],M.cz[i],TAG.DATA3D);
+    if(d3){ const bs=decodeBiomes(d3); if(bs){ const minY=dim===0?(bs.length>=24?-64:0):0, base=i*256;
+      for(let c=0;c<256;c++){ const t=M.top[base+c]; if(t===-32768) continue; const si=Math.floor((t-minY)/16), st=bs[Math.max(0,Math.min(bs.length-1,si))]; if(!st) continue;
+        const x=c&15, z=c>>4; M.biome[base+c]=st.ids?st.pal[st.ids[x*256+z*16+((t-minY)&15)]]:st.pal[0]; } } }
     if(++ci%64===0) progress(ci/subs.size,'Drawing the map');
   }
-  const depth=new Uint8Array(n*256);
+  return finishMap(M,see);
+}
+function mapArrays(list){
+  const n=list.length, M={n,cx:new Int32Array(n),cz:new Int32Array(n),top:new Int16Array(n*256).fill(-32768),id:new Uint16Array(n*256),floor:new Int16Array(n*256).fill(-32768),biome:new Int16Array(n*256).fill(-1),byChunk:new Map()};
+  list.forEach((s,i)=>{ const [x,z]=s.split(',').map(Number); M.cx[i]=x; M.cz[i]=z; M.byChunk.set(s,i); });
+  return M;
+}
+function finishMap(M,see){
+  const n=M.n, depth=new Uint8Array(n*256), {top,floor,id}=M;
   for(let k=0;k<n*256;k++){ if(top[k]!==-32768&&floor[k]!==-32768&&see.water.has(id[k])) depth[k]=Math.min(255,top[k]-floor[k]); else if(see.water.has(id[k])) depth[k]=255; }
-  return {cx,cz,top,id,depth,biome,n};
+  return {cx:M.cx,cz:M.cz,top,id,depth,biome:M.biome,n};
+}
+// One chunk's columns: the highest block (at or below cut) and the floor under any water.
+// list: [{y0, get()->{y, layers:[Uint16Array(4096) XZY]}}], top sub-chunk first.
+function scanChunk(W,list,cut,see,M,base){
+  const {top,id,floor}=M;
+  let todo=256, todoF=256; const doneTop=new Uint8Array(256), doneFloor=new Uint8Array(256);
+  for(const e of list){
+    if(todo===0&&todoF===0) break;
+    if(e.y0>cut) continue;
+    let sc; try{ sc=e.get(); }catch(err){ W.errors++; continue; }
+    if(!sc||!sc.layers.length) continue;
+    const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
+    for(let c=0;c<256;c++){
+      if(doneTop[c]&&doneFloor[c]) continue;
+      const x=c&15, z=c>>4, col=x*256+z*16;
+      for(let ly=Math.min(15,cut-yb);ly>=0;ly--){
+        let b=L0[col+ly]; const w=L1?L1[col+ly]:0;
+        if(b===0&&w) b=w;
+        if(b===0) continue;
+        if(see.cover.has(b)&&!w) continue; // grass tufts, flowers and leaf litter: show the ground under them
+        const wet=w&&see.water.has(w)||see.water.has(b);
+        if(!doneTop[c]){ doneTop[c]=1; todo--; top[base+c]=yb+ly; id[base+c]=wet&&!see.solidTop.has(b)?(see.water.has(b)?b:w):b; }
+        if(!doneFloor[c]&&!wet&&!see.water.has(b)){ doneFloor[c]=1; todoF--; floor[base+c]=yb+ly; break; }
+        if(doneFloor[c]) break;
+      }
+    }
+  }
 }
 // which palette ids are water, which "wet" blocks still show on top (lily pads), and which are ground cover.
 // The palette grows while sub-chunks are decoded, so each id is sorted out the first time it's asked about.
@@ -2691,16 +2719,19 @@ function readVolume(W,dim,x0,z0,x1,z1,y0,y1){
     for(let si=Math.floor(y0/16);si<=Math.floor(y1/16);si++){
       const v=getVal(W,dim,cx,cz,TAG.SUB,si); if(!v) continue;
       let sc; try{ sc=decodeSubChunk(P,v,si); }catch(e){ W.errors++; continue; }
-      if(!sc.layers.length) continue;
-      const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
-      for(let lx=0;lx<16;lx++){ const x=cx*16+lx; if(x<x0||x>x1) continue;
-        for(let lz=0;lz<16;lz++){ const z=cz*16+lz; if(z<z0||z>z1) continue;
-          for(let ly=0;ly<16;ly++){ const y=yb+ly; if(y<y0||y>y1) continue;
-            const k=lx*256+lz*16+ly; let b=L0[k]; if(b===0&&L1&&L1[k]&&see.water.has(L1[k])) b=L1[k];
-            vol[((y-y0)*SZ+(z-z0))*SX+(x-x0)]=b; } } }
+      putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see);
     }
   }
   return {vol,SX,SY,SZ};
+}
+function putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see){
+  if(!sc.layers.length) return;
+  const L0=sc.layers[0], L1=sc.layers[1], yb=sc.y*16;
+  for(let lx=0;lx<16;lx++){ const x=cx*16+lx; if(x<x0||x>x1) continue;
+    for(let lz=0;lz<16;lz++){ const z=cz*16+lz; if(z<z0||z>z1) continue;
+      for(let ly=0;ly<16;ly++){ const y=yb+ly; if(y<y0||y>y1) continue;
+        const k=lx*256+lz*16+ly; let b=L0[k]; if(b===0&&L1&&L1[k]&&see.water.has(L1[k])) b=L1[k];
+        vol[((y-y0)*SZ+(z-z0))*SX+(x-x0)]=b; } } }
 }
 // Lowest and highest sub-chunk with data in an area, for picking a sensible height range
 function yRange(W,dim,x0,z0,x1,z1){
@@ -2709,14 +2740,290 @@ function yRange(W,dim,x0,z0,x1,z1){
   return lo>hi?null:[lo*16,hi*16+15];
 }
 
-return {inflate,unsnappy,zipList,zipRead,tableBlocks,blockContents,eachEntry,eachLogRecord,nbtRead,readLevelDat,decodeSubChunk,decodeBiomes,chunkKey,openWorld,worldInfo,surfaceMap,readVolume,yRange,getVal,TAG};
+/* ---------- Java Edition worlds ----------
+   A Java world folder: level.dat (gzip, big-endian NBT), region/r.X.Z.mca for each dimension (Anvil:
+   an 8 KiB table of chunk offsets, then each chunk as zlib, gzip, LZ4 or plain big-endian NBT), poi/ for
+   portals and the player's file. Since Java 26.1 the dimensions live in dimensions/minecraft/<name>/ and
+   players in players/data/. Chunks from 1.13 on are read (block palettes); older chunks are skipped.
+   Region files are read only when needed, so big worlds don't have to fit in memory at once. */
+const u32be=(b,p)=>(b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3])>>>0;
+const i32be=(b,p)=>b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3];
+function gunzip(b){
+  if(b[0]!==0x1f||b[1]!==0x8b) throw new Error('not gzip');
+  const flg=b[3]; let p=10;
+  if(flg&4) p+=2+(b[p]|b[p+1]<<8);
+  if(flg&8){ while(b[p]) p++; p++; }
+  if(flg&16){ while(b[p]) p++; p++; }
+  if(flg&2) p+=2;
+  return inflate(b.subarray(p),false,b.length*6);
+}
+// lz4-java's block stream ("LZ4Block" + token, lengths and checksum per block), as Minecraft writes it
+function unlz4(b){
+  const parts=[]; let p=0, total=0;
+  while(p+21<=b.length&&b[p]===0x4c&&b[p+1]===0x5a&&b[p+2]===0x34){
+    const tok=b[p+8], clen=u32(b,p+9), dlen=u32(b,p+13); p+=21;
+    if(!dlen&&!clen) break;
+    const src=b.subarray(p,p+clen); p+=clen;
+    if((tok&0xF0)===0x10){ parts.push(src); total+=src.length; continue; }
+    const out=new Uint8Array(dlen); let s=0, o=0;
+    while(s<src.length){
+      const t=src[s++]; let lit=t>>4;
+      if(lit===15){ let k; do{ k=src[s++]; lit+=k; }while(k===255); }
+      out.set(src.subarray(s,s+lit),o); o+=lit; s+=lit;
+      if(s>=src.length) break;
+      const off=src[s]|src[s+1]<<8; s+=2; let ml=t&15;
+      if(ml===15){ let k; do{ k=src[s++]; ml+=k; }while(k===255); }
+      ml+=4; if(!off||off>o) throw new Error('bad lz4 offset');
+      for(let k=0;k<ml;k++,o++) out[o]=out[o-off];
+    }
+    parts.push(out.subarray(0,o)); total+=o;
+  }
+  if(parts.length===1) return parts[0];
+  const all=new Uint8Array(total); let o=0; for(const x of parts){ all.set(x,o); o+=x.length; } return all;
+}
+/* big-endian NBT. Long arrays stay as bytes ({L: Uint8Array, n}) so packed block data needs no BigInt. */
+function nbtBE(b,p){
+  const st={p:p||0}; const tag=b[st.p++]; if(tag!==10) throw new Error('NBT root is not a compound');
+  const nl=b[st.p]<<8|b[st.p+1]; st.p+=2+nl;
+  return beVal(b,st,10);
+}
+function beVal(b,st,t){
+  let p=st.p;
+  switch(t){
+    case 1: st.p=p+1; return (b[p]<<24)>>24;
+    case 2: st.p=p+2; return ((b[p]<<8|b[p+1])<<16)>>16;
+    case 3: st.p=p+4; return i32be(b,p);
+    case 4: st.p=p+8; return (BigInt(i32be(b,p))<<32n)|BigInt(u32be(b,p+4));
+    case 5: st.p=p+4; return new DataView(b.buffer,b.byteOffset+p,4).getFloat32(0,false);
+    case 6: st.p=p+8; return new DataView(b.buffer,b.byteOffset+p,8).getFloat64(0,false);
+    case 7: { const n=i32be(b,p); st.p=p+4+n; return b.subarray(p+4,p+4+n); }
+    case 8: { const n=b[p]<<8|b[p+1]; st.p=p+2+n; return TD.decode(b.subarray(p+2,p+2+n)); }
+    case 9: { const et=b[p], n=i32be(b,p+1); st.p=p+5; const a=new Array(Math.max(0,n)); for(let i=0;i<n;i++) a[i]=beVal(b,st,et); return a; }
+    case 10: { const o={}; for(;;){ const ct=b[st.p++]; if(ct===0||ct===undefined) break; const n=b[st.p]<<8|b[st.p+1]; const k=TD.decode(b.subarray(st.p+2,st.p+2+n)); st.p+=2+n; o[k]=beVal(b,st,ct); } return o; }
+    case 11: { const n=i32be(b,p); st.p=p+4+n*4; const a=new Array(n); for(let i=0;i<n;i++) a[i]=i32be(b,p+4+i*4); return a; }
+    case 12: { const n=i32be(b,p); st.p=p+4+n*8; return {L:b.subarray(p+4,p+4+n*8),n}; }
+  }
+  throw new Error('bad NBT tag '+t);
+}
+// value number i of a packed long array, entries of `bits` bits. Since 1.16 (data version 2529) entries
+// don't cross from one long into the next; before that they do.
+function packedGet(L,i,bits,per){
+  let bit;
+  if(per){ const w=Math.floor(i/per); bit=w*64+(i-w*per)*bits; } else bit=i*bits;
+  let v=0, got=0;
+  while(got<bits){
+    const w32=bit>>5, off=bit&31, lw=w32>>1, word=(w32&1)?u32be(L,lw*8):u32be(L,lw*8+4); // low half of each long first
+    const take=Math.min(bits-got,32-off);
+    v|=((word>>>off)&((1<<take)-1))<<got; got+=take; bit+=take;
+  }
+  return v;
+}
+function packedBits(len,n,minBits,spans){ // bits per entry for `len` entries in n longs
+  if(spans) return Math.round(n*64/len);
+  for(let b=minBits;b<=16;b++) if(Math.ceil(len/Math.floor(64/b))===n) return b;
+  return Math.max(minBits,Math.ceil(Math.log2(len)));
+}
+const JAVA_RENAME={grass:'short_grass',snow:'snow_layer',snow_block:'snow',jack_o_lantern:'lit_pumpkin',beetroots:'beetroot',cave_air:'air',void_air:'air'};
+const JAVA_WET=/^(seagrass|tall_seagrass|kelp|kelp_plant)$/;
+const STAIR_DIR={east:0,west:1,south:2,north:3};
+// a Java palette entry {Name, Properties} -> [palette id, holds water]
+function javaBlock(W,e){
+  const props=e.Properties||null, nm=String(e.Name||'minecraft:air');
+  const key=props?nm+'|'+Object.keys(props).sort().map(k=>k+'='+props[k]).join(','):nm;
+  let r=W.jcache.get(key); if(r) return r;
+  let n=nm.replace(/^minecraft:/,''); const ns=nm.indexOf(':')>0?nm.slice(0,nm.indexOf(':')):'minecraft';
+  n=JAVA_RENAME[n]||n; const s=[]; const q=props||{};
+  if(q.axis) s.push('pillar_axis='+q.axis);
+  if((n==='water'||n==='lava')&&q.level!==undefined) s.push('liquid_depth='+q.level);
+  if(/_slab$/.test(n)){ if(q.type==='double') n=n.replace(/_slab$/,'_double_slab'); else if(q.type==='top') s.push('vertical_half=top'); }
+  if(/_stairs$/.test(n)){ if(q.half==='top') s.push('upside_down_bit=1'); s.push('weirdo_direction='+(STAIR_DIR[q.facing]||0)); }
+  if(/_door$/.test(n)&&!/trapdoor/.test(n)){ if(q.half==='upper') s.push('upper_block_bit=1'); if(q.open==='true') s.push('open_bit=1'); }
+  if(/_trapdoor$/.test(n)){ if(q.half==='top') s.push('upside_down_bit=1'); if(q.open==='true') s.push('open_bit=1'); }
+  if(q.age!==undefined&&/^(wheat|carrots|potatoes|beetroot)$/.test(n)) s.push('growth='+(n==='beetroot'?Math.round(+q.age*7/3):q.age));
+  if(n==='snow_layer'&&q.layers) s.push('height='+(+q.layers-1));
+  if(q.lit==='true') s.push('lit=1');
+  const id=n==='air'?0:W.palette.id(ns+':'+n,s.sort().join(','));
+  r=[id,q.waterlogged==='true'||JAVA_WET.test(n)?1:0]; W.jcache.set(key,r); return r;
+}
+// one section -> {y, layers:[blocks, water]} in Bedrock's XZY order, so the map and 3D code work for both
+function javaSection(W,sec,spans){
+  const bs=sec.block_states, pal=bs?bs.palette:sec.Palette, data=bs?bs.data:sec.BlockStates;
+  if(!pal||!pal.length) return null;
+  const ids=new Uint16Array(pal.length), wet=new Uint8Array(pal.length); let anyWet=0, solid=0;
+  for(let i=0;i<pal.length;i++){ const r=javaBlock(W,pal[i]); ids[i]=r[0]; wet[i]=r[1]; anyWet|=r[1]; if(r[0]) solid=1; }
+  if(!solid&&!anyWet) return {y:sec.Y,layers:[]};
+  const L0=new Uint16Array(4096), L1=anyWet?new Uint16Array(4096):null, water=W.waterId;
+  if(pal.length===1||!data||!data.n){ L0.fill(ids[0]); if(L1&&wet[0]) L1.fill(water); }
+  else {
+    const bits=packedBits(4096,data.n,4,spans), per=spans?0:Math.floor(64/bits), L=data.L;
+    for(let i=0;i<4096;i++){
+      const v=packedGet(L,i,bits,per), j=(i&15)*256+((i>>4)&15)*16+(i>>8); // Java YZX -> XZY
+      if(v<ids.length){ L0[j]=ids[v]; if(L1&&wet[v]) L1[j]=water; }
+    }
+  }
+  return {y:sec.Y,layers:L1?[L0,L1]:[L0]};
+}
+const JAVA_BIOME={ocean:0,plains:1,desert:2,windswept_hills:3,mountains:3,forest:4,taiga:5,swamp:6,river:7,nether_wastes:8,nether:8,the_end:9,small_end_islands:9,end_midlands:9,end_highlands:9,end_barrens:9,
+  frozen_river:11,snowy_plains:12,snowy_tundra:12,mushroom_fields:14,beach:16,jungle:21,sparse_jungle:23,jungle_edge:23,deep_ocean:24,stony_shore:25,stone_shore:25,snowy_beach:26,birch_forest:27,dark_forest:29,
+  snowy_taiga:30,old_growth_pine_taiga:32,giant_tree_taiga:32,windswept_forest:34,wooded_mountains:34,savanna:35,savanna_plateau:36,badlands:37,wooded_badlands:38,wooded_badlands_plateau:38,warm_ocean:40,deep_warm_ocean:41,lukewarm_ocean:42,
+  deep_lukewarm_ocean:43,cold_ocean:44,deep_cold_ocean:45,frozen_ocean:46,deep_frozen_ocean:47,bamboo_jungle:48,sunflower_plains:129,windswept_gravelly_hills:131,gravelly_mountains:131,flower_forest:132,ice_spikes:140,
+  old_growth_birch_forest:155,tall_birch_forest:155,old_growth_spruce_taiga:160,giant_spruce_taiga:160,windswept_savanna:163,shattered_savanna:163,eroded_badlands:165,soul_sand_valley:178,crimson_forest:179,warped_forest:180,basalt_deltas:181,
+  jagged_peaks:182,frozen_peaks:183,snowy_slopes:184,grove:185,meadow:186,lush_caves:187,dripstone_caves:188,stony_peaks:189,deep_dark:190,mangrove_swamp:191,cherry_grove:192,pale_garden:193};
+const JAVA_OLD_BIOME={170:178,171:179,172:180,173:181}; // numeric ids before 1.18; the rest match Bedrock's
+const javaBiomeId=v=>typeof v==='number'?(JAVA_OLD_BIOME[v]!==undefined?JAVA_OLD_BIOME[v]:v):(JAVA_BIOME[String(v).replace(/^minecraft:/,'')]!==undefined?JAVA_BIOME[String(v).replace(/^minecraft:/,'')]:-1);
+// a chunk's NBT -> {sections:[{y0, get}] top-down, biome(x,y,z)} or null when it isn't generated far enough or is too old
+const JAVA_DONE=/^(minecraft:)?(features|initialize_light|light|spawn|heightmaps|full|decorated|lighted|mobs_spawned|finalized|fullchunk|postprocessed)$/;
+function javaChunk(W,root){
+  const lv=root.Level||root, secs=lv.sections||lv.Sections, dv=root.DataVersion|0;
+  if(!Array.isArray(secs)) return null;
+  if(lv.Status!==undefined&&!JAVA_DONE.test(String(lv.Status))) return null;
+  if(secs.some(s=>s.Blocks&&!s.Palette&&!s.block_states)){ W.old++; return null; }
+  const spans=dv>0&&dv<2529, list=[];
+  for(const sec of secs){ if(typeof sec.Y!=='number') continue; if(!(sec.block_states||sec.Palette)) continue; let sc;
+    list.push({y0:sec.Y*16,sec,get:()=>sc!==undefined?sc:(sc=javaSection(W,sec,spans))}); }
+  list.sort((a,b)=>b.y0-a.y0);
+  let biome;
+  if(secs.some(s=>s.biomes)){ const by=new Map(); for(const s of secs) if(s.biomes) by.set(s.Y,s.biomes);
+    biome=(x,y,z)=>{ const b=by.get(Math.floor(y/16)); if(!b||!b.palette||!b.palette.length) return -1; if(b.palette.length===1||!b.data) return javaBiomeId(b.palette[0]);
+      const bits=packedBits(64,b.data.n,1,false), i=(((y&15)>>2)<<4)|((z>>2)<<2)|(x>>2), v=packedGet(b.data.L,i,bits,Math.floor(64/bits)); return v<b.palette.length?javaBiomeId(b.palette[v]):-1; }; }
+  else if(Array.isArray(lv.Biomes)||lv.Biomes&&lv.Biomes.length){ const a=lv.Biomes;
+    biome=a.length>=1024?(x,y,z)=>javaBiomeId(a[(Math.max(0,Math.min(a.length/16-1,y>>2))<<4)|((z>>2)<<2)|(x>>2)]):(x,y,z)=>javaBiomeId(a[z*16+x]); }
+  else biome=()=>-1;
+  return {sections:list,biome};
+}
+// where a region file sits: [dim, rx, rz, kind] or null. kind: 'region' or 'poi'
+function javaRegionPath(name){
+  const seg=name.replace(/\\/g,'/').split('/'), f=seg[seg.length-1], m=/^[rc]\.(-?\d+)\.(-?\d+)\.mc([ac])$/.exec(f);
+  if(!m) return null; const kind=seg[seg.length-2]; if(kind!=='region'&&kind!=='poi') return null;
+  const up=seg[seg.length-3]||'', up2=seg[seg.length-4]||'', up3=seg[seg.length-5]||'';
+  let dim=0;
+  if(up3==='dimensions'){ if(up2!=='minecraft') return null; dim={overworld:0,the_nether:1,the_end:2}[up]; if(dim===undefined) return null; }
+  else if(up==='DIM-1') dim=1; else if(up==='DIM1') dim=2;
+  return {dim,rx:+m[1],rz:+m[2],kind,ext:m[3]==='c'};
+}
+function isJavaFile(name){ return /(^|\/)level\.dat$/i.test(name)||!!javaRegionPath(name)||/(^|\/)(players\/data|playerdata)\/[^/]+\.dat$/.test(name)||/(^|\/)data\/minecraft\/world_gen_settings\.dat$/.test(name); }
+// files: [{name, size, read(offset,length)->Promise<Uint8Array>}]
+async function openJava(files,progress){
+  progress=progress||(()=>{});
+  const W={java:true,palette:makePalette(),dims:[new Set(),new Set(),new Set()],regions:new Map(),poi:[],mcc:new Map(),errors:0,old:0,jcache:new Map()};
+  W.waterId=W.palette.id('minecraft:water','liquid_depth=0');
+  const regs=[];
+  for(const f of files){ const r=javaRegionPath(f.name); if(!r) continue;
+    if(r.ext){ W.mcc.set(r.dim+','+r.kind+','+f.name.split('/').pop(),f); continue; }
+    if(r.kind==='poi'){ W.poi.push({f,r}); continue; }
+    if(f.size<8192) continue; regs.push({f,r}); }
+  let done=0;
+  for(const {f,r} of regs){
+    let head; try{ head=await f.read(0,4096); }catch(e){ W.errors++; continue; }
+    const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head,name:f.name.split('/').pop()}; W.regions.set(r.dim+','+r.rx+','+r.rz,R);
+    for(let i=0;i<1024;i++){ if(head[i*4+3]&&(head[i*4]|head[i*4+1]|head[i*4+2])) W.dims[r.dim].add((r.rx*32+(i&31))+','+(r.rz*32+(i>>5))); }
+    if(++done%16===0) progress(done/regs.length*.5,'Reading '+R.name);
+  }
+  if(!regs.length) throw new Error('There\'s no region folder in what you picked. Pick the Java world\'s own folder (the one with level.dat and a region folder inside it).');
+  return W;
+}
+// one chunk's NBT from a region (bytes: the whole region file when it's already read)
+async function javaChunkNBT(W,R,lx,lz,bytes){
+  const i=lz*32+lx, h=R.head, off=(h[i*4]<<16|h[i*4+1]<<8|h[i*4+2])*4096, cnt=h[i*4+3];
+  if(!off||!cnt) return null;
+  const raw=bytes?bytes.subarray(off,off+cnt*4096):await R.f.read(off,cnt*4096);
+  if(raw.length<5) return null;
+  const len=u32be(raw,0), type=raw[4]; let data=raw.subarray(5,4+len);
+  if(type&128){ const ext=W.mcc.get(R.dim+',region,c.'+(R.rx*32+lx)+'.'+(R.rz*32+lz)+'.mcc'); if(!ext) return null; data=await ext.read(0,ext.size); }
+  const t=type&127;
+  const nbt=t===2?inflate(data,true,data.length*5):t===1?gunzip(data):t===3?data:t===4?unlz4(data):null;
+  if(!nbt) throw new Error('unknown chunk compression '+t);
+  return nbtBE(nbt,0);
+}
+// chunks of one dimension grouped by region, each region read once
+function byRegion(W,dim,keys){
+  const g=new Map();
+  for(const s of keys){ const c=s.indexOf(','), x=+s.slice(0,c), z=+s.slice(c+1), k=dim+','+(x>>5)+','+(z>>5); let a=g.get(k); if(!a){ a=[]; g.set(k,a); } a.push([x,z,s]); }
+  return g;
+}
+async function javaSurfaceMap(W,dim,cutY,progress){
+  progress=progress||(()=>{});
+  const P=W.palette, see=seeThrough(P), M=mapArrays([...W.dims[dim]]), cut=cutY===undefined||cutY===null?32767:cutY;
+  const groups=byRegion(W,dim,W.dims[dim]); let gi=0;
+  for(const [k,list] of groups){
+    const R=W.regions.get(k); gi++; if(!R) continue;
+    let bytes; try{ bytes=await R.f.read(0,R.f.size); }catch(e){ W.errors++; continue; }
+    for(const [x,z,s] of list){
+      let ch; try{ const nbt=await javaChunkNBT(W,R,x&31,z&31,bytes); ch=nbt&&javaChunk(W,nbt); }catch(e){ W.errors++; continue; }
+      if(!ch) continue;
+      const i=M.byChunk.get(s), base=i*256;
+      scanChunk(W,ch.sections,cut,see,M,base);
+      for(let c=0;c<256;c++){ const t=M.top[base+c]; if(t!==-32768) M.biome[base+c]=ch.biome(c&15,t,c>>4); }
+    }
+    progress(gi/groups.size,'Drawing the map');
+  }
+  return finishMap(M,see);
+}
+async function javaReadVolume(W,dim,x0,z0,x1,z1,y0,y1){
+  const SX=x1-x0+1, SZ=z1-z0+1, SY=y1-y0+1, vol=new Uint16Array(SX*SY*SZ), see=seeThrough(W.palette);
+  for(let cx=Math.floor(x0/16);cx<=Math.floor(x1/16);cx++) for(let cz=Math.floor(z0/16);cz<=Math.floor(z1/16);cz++){
+    const R=W.regions.get(dim+','+(cx>>5)+','+(cz>>5)); if(!R) continue;
+    let ch; try{ const nbt=await javaChunkNBT(W,R,cx&31,cz&31); ch=nbt&&javaChunk(W,nbt); }catch(e){ W.errors++; continue; }
+    if(!ch) continue;
+    for(const e of ch.sections){ if(e.y0+15<y0||e.y0>y1) continue; let sc; try{ sc=e.get(); }catch(err){ W.errors++; continue; } if(sc) putSection(vol,sc,cx,cz,x0,z0,x1,z1,y0,y1,SX,SZ,see); }
+  }
+  return {vol,SX,SY,SZ};
+}
+// portals from the poi files: every portal block is a record there, so neighbours are grouped into one portal
+async function javaPortals(W){
+  const pts=[];
+  for(const {f,r} of W.poi){
+    let bytes; try{ bytes=await f.read(0,f.size); }catch(e){ continue; } if(bytes.length<8192) continue;
+    const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head:bytes.subarray(0,4096)};
+    for(let i=0;i<1024;i++){ let nbt; try{ nbt=await javaChunkNBT(W,R,i&31,i>>5,bytes); }catch(e){ continue; } if(!nbt) continue;
+      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'&&Array.isArray(q.pos)) pts.push([r.dim,q.pos[0],q.pos[1],q.pos[2]]); } } }
+  }
+  const seen=new Set(), key=p=>p.join(','), all=new Map(pts.map(p=>[key(p),p])), out=[];
+  for(const p of pts){ if(seen.has(key(p))) continue; const grp=[p], st=[p]; seen.add(key(p));
+    while(st.length){ const [d,x,y,z]=st.pop(); for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const k=[d,x+a,y+b,z+c].join(','); if(all.has(k)&&!seen.has(k)){ seen.add(k); const q=all.get(k); grp.push(q); st.push(q); } } }
+    let lx=1e9,ly=1e9,lz=1e9,hx=-1e9,hz=-1e9; for(const q of grp){ lx=Math.min(lx,q[1]); ly=Math.min(ly,q[2]); lz=Math.min(lz,q[3]); hx=Math.max(hx,q[1]); hz=Math.max(hz,q[3]); }
+    out.push({dim:p[0],x:Math.floor((lx+hx)/2),y:ly,z:Math.floor((lz+hz)/2),span:Math.max(hx-lx,hz-lz)+1,xa:hx>lx?1:0,za:hz>lz?1:0}); }
+  return out;
+}
+const JAVA_DIM=d=>typeof d==='number'?(d===-1?1:d===1?2:0):({'minecraft:the_nether':1,'minecraft:the_end':2}[String(d)]||0);
+const uuidStr=a=>Array.isArray(a)&&a.length===4?a.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'):null;
+function findKey(o,k,depth){ if(!o||typeof o!=='object'||depth<0) return undefined; if(k in o) return o[k]; for(const v of Object.values(o)){ if(v&&typeof v==='object'&&!(v instanceof Uint8Array)&&!v.L){ const r=findKey(v,k,depth-1); if(r!==undefined) return r; } } return undefined; }
+async function javaInfo(W,files){
+  const info={name:'',spawn:null,seed:null,version:null,player:null,players:[],portals:[],chunks:W.dims.map(s=>s.size),errors:W.errors,edition:'java'};
+  const readNBT=async f=>{ const b=await f.read(0,f.size); return nbtBE(b[0]===0x1f?gunzip(b):b,0); };
+  const ld=files.filter(f=>/(^|\/)level\.dat$/i.test(f.name)).sort((a,b)=>a.name.split('/').length-b.name.split('/').length)[0];
+  let D=null;
+  if(ld){ try{ const r=await readNBT(ld); D=r.Data||r; }catch(e){ W.errors++; } }
+  if(D){
+    info.name=D.LevelName||'';
+    if(D.Version&&D.Version.Name) info.version=String(D.Version.Name);
+    const seed=D.WorldGenSettings&&D.WorldGenSettings.seed!==undefined?D.WorldGenSettings.seed:D.RandomSeed; if(seed!==undefined) info.seed=String(seed);
+    if(D.SpawnX!==undefined) info.spawn=[D.SpawnX,D.SpawnY,D.SpawnZ];
+    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=D.spawn.pos.slice(0,3);
+    info.gameType=D.GameType; info.time=D.Time!==undefined?Number(D.Time):null;
+    const gen=findKey(D.WorldGenSettings,'generator',3); info.flat=!!(gen&&/flat/.test(String(gen.type)));
+    if(D.Player&&Array.isArray(D.Player.Pos)) info.player={pos:D.Player.Pos.map(Number),dim:JAVA_DIM(D.Player.Dimension)};
+  }
+  if(!info.seed){ const wg=files.find(f=>/(^|\/)data\/minecraft\/world_gen_settings\.dat$/.test(f.name)); if(wg){ try{ const s=findKey(await readNBT(wg),'seed',3); if(s!==undefined) info.seed=String(s); }catch(e){} } }
+  const pf=files.filter(f=>/(^|\/)(players\/data|playerdata)\/[^/]+\.dat$/.test(f.name));
+  const mine=D&&uuidStr(D.singleplayer_uuid);
+  for(const f of pf){ try{ const p=await readNBT(f); if(!Array.isArray(p.Pos)) continue; const one={pos:p.Pos.map(Number),dim:JAVA_DIM(p.Dimension)};
+    if(mine&&f.name.split('/').pop().toLowerCase()===mine+'.dat') info.player=one; else info.players.push(one); }catch(e){} }
+  if(!info.player&&info.players.length===1) info.player=info.players.shift();
+  try{ info.portals=await javaPortals(W); }catch(e){}
+  info.errors=W.errors; info.old=W.old;
+  return info;
+}
+
+return {inflate,unsnappy,zipList,zipRead,tableBlocks,blockContents,eachEntry,eachLogRecord,nbtRead,readLevelDat,decodeSubChunk,decodeBiomes,chunkKey,openWorld,worldInfo,surfaceMap,readVolume,yRange,getVal,TAG,
+  gunzip,unlz4,nbtBE,packedGet,javaRegionPath,isJavaFile,openJava,javaChunkNBT,javaChunk,javaSection,javaSurfaceMap,javaReadVolume,javaInfo,javaPortals};
 })();
 if(typeof module!=='undefined') module.exports=WR;
 
 </script>
 <script>
 /* ---------- World Viewer ----------
-   Reads a Bedrock world in a Web Worker (worldread.js), draws a top-down map from the highest block in each
+   Reads a Bedrock or Java world in a Web Worker (worldread.js), draws a top-down map from the highest block in each
    column, opens any area in 3D (voxel3d.js), measures, and places cities and mazes (layoutgen.js). */
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2730,34 +3037,53 @@ function copyText(text,btn){ const old=btn.textContent, done=m=>{ btn.textConten
   try{ navigator.clipboard.writeText(text).then(()=>done('Copied'),fb); }catch(e){ fb(); } }
 const BIOME_NAMES={0:'Ocean',1:'Plains',2:'Desert',3:'Windswept hills',4:'Forest',5:'Taiga',6:'Swamp',7:'River',8:'Nether wastes',9:'The End',10:'Legacy frozen ocean',11:'Frozen river',12:'Snowy plains',13:'Snowy mountains',14:'Mushroom fields',15:'Mushroom shore',16:'Beach',17:'Desert hills',18:'Wooded hills',19:'Taiga hills',20:'Mountain edge',21:'Jungle',22:'Jungle hills',23:'Sparse jungle',24:'Deep ocean',25:'Stony shore',26:'Snowy beach',27:'Birch forest',28:'Birch forest hills',29:'Dark forest',30:'Snowy taiga',31:'Snowy taiga hills',32:'Old growth pine taiga',33:'Giant tree taiga hills',34:'Windswept forest',35:'Savanna',36:'Savanna plateau',37:'Badlands',38:'Wooded badlands',39:'Badlands plateau',40:'Warm ocean',41:'Deep warm ocean',42:'Lukewarm ocean',43:'Deep lukewarm ocean',44:'Cold ocean',45:'Deep cold ocean',46:'Frozen ocean',47:'Deep frozen ocean',48:'Bamboo jungle',49:'Bamboo jungle hills',129:'Sunflower plains',130:'Desert lakes',131:'Windswept gravelly hills',132:'Flower forest',133:'Taiga mountains',134:'Swamp hills',140:'Ice spikes',149:'Modified jungle',151:'Modified jungle edge',155:'Old growth birch forest',156:'Tall birch hills',157:'Dark forest hills',158:'Snowy taiga mountains',160:'Old growth spruce taiga',161:'Giant spruce taiga hills',162:'Windswept gravelly hills+',163:'Windswept savanna',164:'Shattered savanna plateau',165:'Eroded badlands',166:'Modified wooded badlands',167:'Modified badlands plateau',178:'Soul sand valley',179:'Crimson forest',180:'Warped forest',181:'Basalt deltas',182:'Jagged peaks',183:'Frozen peaks',184:'Snowy slopes',185:'Grove',186:'Meadow',187:'Lush caves',188:'Dripstone caves',189:'Stony peaks',190:'Deep dark',191:'Mangrove swamp',192:'Cherry grove',193:'Pale garden'};
 const DIMS=['Overworld','Nether','End'];
+// the edition picked on the toolkit (or here): help text, and which commands the sample land gets. Worlds open either way.
+let JAVA=document.documentElement.getAttribute('data-edition')==='java';
 const NONE=-32768;
 
 /* ---------- the reader runs in a worker when it can ---------- */
 function makeHandler(WR,send){
   let W=null; const td=new TextDecoder();
   const bytesOf=async f=>f.bytes||new Uint8Array(await f.file.arrayBuffer());
+  // a Java world's files are read in pieces when needed: [{name, size, read(offset,length)}]
+  const javaFiles=(entries,zip)=>entries.filter(e=>WR.isJavaFile(e.name)).map(e=>{
+    if(e.file) return {name:e.name,size:e.file.size,read:async(o,n)=>new Uint8Array(await e.file.slice(o,o+n).arrayBuffer())};
+    if(e.bytes) return {name:e.name,size:e.bytes.length,read:async(o,n)=>e.bytes.subarray(o,o+n)};
+    // inside a zip: unpack the file on first use, and keep the last few
+    return {name:e.name,size:e.zip.usize,read:async(o,n)=>{ let b=zip.cache.get(e.name); if(!b){ b=await WR.zipRead(zip.readAt,e.zip); zip.cache.set(e.name,b); if(zip.cache.size>6) zip.cache.delete(zip.cache.keys().next().value); } return b.subarray(o,o+n); }};
+  });
+  const bounds=dims=>dims.map(s=>{ if(!s.size) return null; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const k of s){ const i=k.indexOf(','), x=+k.slice(0,i), z=+k.slice(i+1); if(x<a)a=x; if(x>b)b=x; if(z<c)c=z; if(z>d)d=z; } return [a,c,b,d]; });
   return async function(m){ try{
     if(m.op==='open'){
-      let entries=m.files.map(f=>({name:(f.path||f.name).replace(/\\/g,'/'),file:f.file}));
+      let entries=m.files.map(f=>({name:(f.path||f.name).replace(/\\/g,'/'),file:f.file})), zip=null;
       if(entries.length===1&&/\.(mcworld|zip)$/i.test(entries[0].name)){ const file=entries[0].file;
         const readAt=async(o,n)=>new Uint8Array(await file.slice(o,o+n).arrayBuffer());
         send({op:'progress',id:m.id,p:0,t:'Unpacking '+entries[0].name});
         const list=(await WR.zipList(readAt,file.size)).filter(e=>!/\/$/.test(e.name));
+        if(!list.some(e=>/(^|\/)db\/[^/]+$/i.test(e.name))&&list.some(e=>WR.isJavaFile(e.name))){ zip={readAt,cache:new Map()}; entries=list.map(e=>({name:e.name,zip:e})); }
+        else {
         const want=list.filter(e=>/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(e.name)); let done=0;
-        entries=[]; for(const e of want){ entries.push({name:e.name,bytes:await WR.zipRead(readAt,e)}); done+=e.csize; send({op:'progress',id:m.id,p:.25*done/Math.max(1,want.reduce((a,b)=>a+b.csize,0)),t:'Unpacking '+e.name.split('/').pop()}); } }
+        entries=[]; for(const e of want){ entries.push({name:e.name,bytes:await WR.zipRead(readAt,e)}); done+=e.csize; send({op:'progress',id:m.id,p:.25*done/Math.max(1,want.reduce((a,b)=>a+b.csize,0)),t:'Unpacking '+e.name.split('/').pop()}); } } }
       const dbe=entries.filter(f=>/(^|\/)db\/[^/]+$/i.test(f.name)&&/\.(ldb|sst|log)$/i.test(f.name));
-      if(!dbe.length) throw new Error('There\'s no db folder in what you picked. Pick the world\'s own folder (the one with level.dat and a db folder inside it), or a .mcworld file.');
+      if(!dbe.length&&entries.some(e=>{ const r=WR.javaRegionPath(e.name); return r&&r.kind==='region'; })){
+        const files=javaFiles(entries,zip);
+        W=await WR.openJava(files,(p,t)=>send({op:'progress',id:m.id,p:p*.5,t}));
+        send({op:'progress',id:m.id,p:.5,t:'Reading level.dat and portals'});
+        const info=await WR.javaInfo(W,files); info.bounds=bounds(W.dims);
+        send({op:'opened',id:m.id,info}); return;
+      }
+      if(!dbe.length) throw new Error('There\'s no world in what you picked. For Bedrock, pick a .mcworld file or the world\'s folder (it has a db folder inside). For Java, pick the world\'s folder from .minecraft\\saves (it has level.dat and a region folder inside).');
       const db=[]; for(const f of dbe) db.push({name:f.name.split('/').pop(),bytes:await bytesOf(f)});
       const ld=entries.find(f=>/(^|\/)level\.dat$/i.test(f.name)), ln=entries.find(f=>/(^|\/)levelname\.txt$/i.test(f.name));
       W=WR.openWorld(db,(p,t)=>send({op:'progress',id:m.id,p:.25+p*1.3,t}));
       const info=WR.worldInfo(W,ld?await bytesOf(ld):null,ln?td.decode(await bytesOf(ln)).trim():'');
-      info.bounds=W.dims.map(s=>{ if(!s.size) return null; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const k of s){ const i=k.indexOf(','), x=+k.slice(0,i), z=+k.slice(i+1); if(x<a)a=x; if(x>b)b=x; if(z<c)c=z; if(z>d)d=z; } return [a,c,b,d]; });
+      info.edition='bedrock'; info.bounds=bounds(W.dims);
       send({op:'opened',id:m.id,info});
     } else if(m.op==='map'){
-      const r=WR.surfaceMap(W,m.dim,m.cut,(p,t)=>send({op:'progress',id:m.id,p,t}));
+      const r=await (W.java?WR.javaSurfaceMap:WR.surfaceMap)(W,m.dim,m.cut,(p,t)=>send({op:'progress',id:m.id,p,t}));
       send({op:'map',id:m.id,r,names:W.palette.names.slice(),states:W.palette.states.slice()},[r.cx.buffer,r.cz.buffer,r.top.buffer,r.id.buffer,r.depth.buffer,r.biome.buffer]);
     } else if(m.op==='volume'){
-      const r=WR.readVolume(W,m.dim,m.x0,m.z0,m.x1,m.z1,m.y0,m.y1);
+      const r=await (W.java?WR.javaReadVolume:WR.readVolume)(W,m.dim,m.x0,m.z0,m.x1,m.z1,m.y0,m.y1);
       send({op:'volume',id:m.id,r,names:W.palette.names.slice(),states:W.palette.states.slice()},[r.vol.buffer]);
     }
   }catch(err){ send({op:'error',id:m.id,message:String(err&&err.message||err)}); } };
@@ -2819,8 +3145,8 @@ const cv=$('#map'), g=cv.getContext('2d');
 /* ---------- opening a world ---------- */
 function progress(p,t){ const box=$('#prog'); if(p===null){ box.hidden=true; return; } box.hidden=false; $('#progBar').style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%'; if(t) $('#progText').textContent=t; }
 async function openFiles(list){
-  const files=[...list].filter(f=>{ const p=(f.webkitRelativePath||f.name).replace(/\\/g,'/'); return /\.(mcworld|zip)$/i.test(p)||/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(p); });
-  if(!files.length){ showOpenErr('That doesn\'t look like a Bedrock world. Pick a .mcworld file, or the world\'s folder (it has a db folder and level.dat inside).'); return; }
+  const files=[...list].filter(f=>{ const p=(f.webkitRelativePath||f.relPath||f.name).replace(/\\/g,'/'); return /\.(mcworld|zip)$/i.test(p)||/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(p)||WR.isJavaFile(p); });
+  if(!files.length){ showOpenErr(JAVA?'That doesn\'t look like a Java world. Pick the world\'s folder from .minecraft\\saves (it has level.dat and a region folder inside), or a .zip of it.':'That doesn\'t look like a Bedrock world. Pick a .mcworld file, or the world\'s folder (it has a db folder and level.dat inside).'); return; }
   S.demo=false; startReader(); await openWith(files.map(f=>({name:f.name,path:f.webkitRelativePath||f.relPath||f.name,file:f})));
 }
 async function openWith(files){
@@ -3014,11 +3340,13 @@ function readout(b,pin){
 function renderInfo(){
   const i=S.info; $('#wName').textContent=i.name||'Your world';
   const rows=[]; if(i.seed) rows.push(['Seed','<span class="mono">'+esc(i.seed)+'</span> <button type="button" class="linkbtn" id="copySeed">copy</button>']);
-  if(i.version) rows.push(['Last played on','Bedrock '+esc(i.version)]);
+  if(i.version) rows.push(['Last played on',(i.edition==='java'?'Java ':'Bedrock ')+esc(i.version)]);
+  if(i.edition==='java') rows.push(['Edition','Java'+(JAVA?'':' (places and commands below use Java\'s syntax for this world)')]);
   rows.push(['Saved chunks',i.chunks.map((n,d)=>n?DIMS[d]+' '+fmt(n):'').filter(Boolean).join(', ')||'none']);
   if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+i.spawn.join(' ')+'</span>']);
   if(i.player) rows.push(['You were at','<span class="mono">'+i.player.pos.map(v=>Math.floor(v)).join(' ')+'</span> in the '+DIMS[i.player.dim]]);
   if(i.errors) rows.push(['Unreadable parts',fmt(i.errors)+' (skipped)']);
+  if(i.old) rows.push(['Chunks from before Java 1.13',fmt(i.old)+' (skipped). Walk through them in a newer Java version and they update.']);
   $('#wInfo').innerHTML=rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('');
   $$('#dimSeg [data-dim]').forEach(b=>{ const d=+b.dataset.dim; b.disabled=!i.bounds[d]; b.setAttribute('aria-checked',String(d===S.dim)); });
   const cs=$('#copySeed'); if(cs) cs.addEventListener('click',e=>copyText(i.seed,e.target));
@@ -3123,17 +3451,22 @@ $('#plRot').addEventListener('click',()=>{ const P=S.place; if(!P) return; const
 $('#plRemove').addEventListener('click',()=>{ S.place=null; renderPlace(); draw(); });
 $('#pl3d').addEventListener('click',()=>{ const P=S.place; if(!P) return; const m=12; open3d({x0:P.x-m,z0:P.z-m,x1:P.x+P.L.SX-1+m,z1:P.z+P.L.SZ-1+m},P); });
 function placeCmds(){ const P=S.place; if(P.cmds) return P.cmds; const L=P.L, base=P.y-P.ground, top=P.stats&&P.stats.hi!==null?Math.max(L.SY+8,P.stats.hi-base+2):L.SY+8;
-  P.cmds=LGEN.commands(L,[P.x,base,P.z],{part:64,clear:P.clear,clearFrom:P.ground+1,clearTo:top}); return P.cmds; }
-function renderPlaceCmds(){ const P=S.place; if(!P||!$('#plCmdBox').open) return; const parts=placeCmds(), n=parts.reduce((a,p)=>a+p.cmds.length,0);
-  $('#plCmdInfo').textContent=fmt(n)+' commands in '+parts.length+' part'+(parts.length===1?'':'s')+', at the real coordinates above. The behavior pack runs each part with one /function command while you stand in it.';
+  P.cmds=LGEN.commands(L,[P.x,base,P.z],{part:64,clear:P.clear,clearFrom:P.ground+1,clearTo:top,java:worldJava()}); return P.cmds; }
+// commands follow the world that's open (a Java world gets Java commands), or the page's edition for the sample land
+function worldJava(){ return S.info&&!S.demo&&S.info.edition?S.info.edition==='java':JAVA; }
+function renderPlaceCmds(){ const P=S.place; $('#plPack').textContent=worldJava()?'Download as a data pack':'Download as a behavior pack'; if(!P||!$('#plCmdBox').open) return; const parts=placeCmds(), n=parts.reduce((a,p)=>a+p.cmds.length,0);
+  $('#plCmdInfo').textContent=fmt(n)+' commands in '+parts.length+' part'+(parts.length===1?'':'s')+', at the real coordinates above. The '+(worldJava()?'data pack':'behavior pack')+' runs each part with one /function command while you stand in it.';
   $('#plCmdList').innerHTML=parts.map((p,i)=>'<li><span>Part '+(i+1)+': X '+p.x0+' to '+p.x1+', Z '+p.z0+' to '+p.z1+' · '+fmt(p.cmds.length)+' commands</span><code class="out">/tp @s '+p.center[0]+' '+(P.y-P.ground+P.L.SY+2)+' '+p.center[1]+'</code><button type="button" class="btn small" data-ptp="'+i+'">Copy /tp</button></li>').join(''); }
 $('#plCmdBox').addEventListener('toggle',renderPlaceCmds);
 $('#plCmdList').addEventListener('click',e=>{ const b=e.target.closest('[data-ptp]'); if(b) copyText(b.parentNode.querySelector('code').textContent,b); });
 $('#plPack').addEventListener('click',()=>{ const P=S.place; if(!P) return; const parts=placeCmds(); const slug=(P.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,32)||'layout')+'_'+Math.abs(P.x)+'_'+Math.abs(P.z);
-  const files=[], lines=[]; parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); files.push({name:'functions/toolkit/'+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit/'+slug+'/'+nm); } });
-  files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#placeMsg').innerHTML='Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
+  const java=worldJava(), files=[], lines=[];
+  parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):'');
+    files.push({name:(java?'data/toolkit/function/':'functions/toolkit/')+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit'+(java?':':'/')+slug+'/'+nm); } });
+  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+(java?'-datapack.zip':'.mcpack'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('#placeMsg').innerHTML=(java?'Put the .zip in the world\'s datapacks folder (Singleplayer, select the world, Edit, Open World Folder, then datapacks), open the world with cheats on and run /reload. Then stand in each part and run:':'Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
 // make a city or maze right here
 $('#genBox').addEventListener('toggle',()=>{ if($('#genBox').open&&!$('#gnSeed').value) $('#gnSeed').value='here-'+(100+Math.floor(Math.random()*900)); });
 $('#gnKind').addEventListener('change',e=>{ const m=e.target.value==='maze'; $$('.gn-city').forEach(x=>x.hidden=m); $$('.gn-maze').forEach(x=>x.hidden=!m); });
@@ -3201,6 +3534,14 @@ function uuid(){ try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(e
 /* ---------- opening screen ---------- */
 $('#pickFile').addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; });
 $('#pickDir').addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; });
+['#pickFileJ','#pickDirJ'].forEach(s=>$(s).addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; }));
+// switching edition here needs no reload, so an open world stays open
+function useEdition(ed){ JAVA=ed==='java'; document.documentElement.setAttribute('data-edition',JAVA?'java':'bedrock');
+  $$('.edsw [data-edition]').forEach(b=>b.setAttribute('aria-checked',String((b.dataset.edition==='java')===JAVA)));
+  if(S.info&&!$('#app').hidden) renderInfo(); if(S.place){ S.place.cmds=null; renderPlaceCmds(); } }
+$$('.edsw [data-edition]').forEach(b=>b.addEventListener('click',()=>{ store('bt.edition',b.dataset.edition); useEdition(b.dataset.edition); }));
+window.addEventListener('storage',e=>{ if(e.key==='bt.edition'){ let v='bedrock'; try{ v=JSON.parse(e.newValue)==='java'?'java':'bedrock'; }catch(x){} useEdition(v); } });
+useEdition(JAVA?'java':'bedrock');
 $('#again').addEventListener('click',()=>{ $('#app').hidden=true; $('#open').hidden=false; });
 $('#demo').addEventListener('click',()=>{ S.demo=true; openWith([]); });
 const drop=document.body;

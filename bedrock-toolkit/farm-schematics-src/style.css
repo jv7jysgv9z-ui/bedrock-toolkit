@@ -169,3 +169,6 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 .picker .tags{display:flex;flex-wrap:wrap;gap:6px}
 .picker button.s-bedrock .pn{opacity:.75}
 
+
+/* Phones: the edition switch and theme button get their own row under the title */
+@media (max-width:600px){ .brand{grid-template-columns:auto minmax(0,1fr)} .brand .toolbar{grid-column:1/-1;margin-left:0} }

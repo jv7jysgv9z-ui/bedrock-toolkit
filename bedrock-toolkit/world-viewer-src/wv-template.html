@@ -15,6 +15,7 @@
 .top{margin-bottom:0}
 .brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .toolbar{margin-left:0;width:auto}
+@media (max-width:600px){ .brand{grid-template-columns:auto minmax(0,1fr)} .brand .toolbar{grid-column:1/-1} }
 .back{font-weight:600;color:var(--accent);text-decoration:none}
 .eyebrow a{color:var(--accent);text-decoration:none}
 .eyebrow a:hover{text-decoration:underline}
@@ -77,32 +78,47 @@
 </head>
 <body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
       <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · Bedrock Edition</p>
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
         <h1>World Viewer</h1>
       </div>
-      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+      <div class="toolbar">
+        <div class="seg edsw" role="radiogroup" aria-label="Which Minecraft do you play?" title="Which Minecraft do you play? Either kind of world opens here; this sets the help text and which commands the sample land gets.">
+          <button type="button" role="radio" data-edition="bedrock" aria-checked="true">Bedrock</button>
+          <button type="button" role="radio" data-edition="java" aria-checked="false">Java</button>
+        </div>
+        <button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button>
+      </div>
     </div>
-    <p class="lede">Open a Bedrock world to see it from above or in 3D. Move around, measure distances, heights and areas, and try a city or maze in it before you build anything.</p>
+    <p class="lede">Open a Bedrock or Java world to see it from above or in 3D. Move around, measure distances, heights and areas, and try a city or maze in it before you build anything.</p>
   </header>
 
   <section id="open" class="pane drop" aria-labelledby="openTitle">
     <h2 id="openTitle">Open a world</h2>
     <p id="pendingLayout" class="callout" hidden></p>
     <div class="row-btns">
-      <label class="btn primary filebtn">Choose a .mcworld file<input type="file" id="pickFile" accept=".mcworld,.zip"></label>
-      <label class="btn filebtn">Choose a world folder<input type="file" id="pickDir" webkitdirectory multiple></label>
+      <label class="btn primary filebtn ed-b">Choose a .mcworld file<input type="file" id="pickFile" accept=".mcworld,.zip"></label>
+      <label class="btn filebtn ed-b">Choose a world folder<input type="file" id="pickDir" webkitdirectory multiple></label>
+      <label class="btn primary filebtn ed-j">Choose a world folder<input type="file" id="pickDirJ" webkitdirectory multiple></label>
+      <label class="btn filebtn ed-j">Choose a .zip of a world<input type="file" id="pickFileJ" accept=".zip"></label>
       <button type="button" class="btn ghost" id="demo">Try it on sample land</button>
     </div>
-    <p class="drophint">Or drop a .mcworld file or a world folder anywhere on this page.</p>
+    <p class="drophint"><span class="ed-b">Or drop a .mcworld file or a world folder anywhere on this page.</span><span class="ed-j">Or drop the world folder (or a .zip of it) anywhere on this page.</span> Bedrock and Java worlds both open here.</p>
     <p class="err" id="openErr" hidden role="alert"></p>
     <details class="shortcut">
       <summary>Where do I find my world?</summary>
-      <ol class="steps">
+      <ol class="steps ed-j">
+        <li>In Minecraft Java, go to <b>Singleplayer</b>, select the world, press <b>Edit</b> and then <b>Open World Folder</b>. That opens the folder to pick here (it has <b>level.dat</b> and a <b>region</b> folder inside).</li>
+        <li>Or find it yourself: press Windows+R, paste <code>%APPDATA%\.minecraft\saves</code> and press Enter. Each world is a folder named after the world. On a Mac it's <code>~/Library/Application Support/minecraft/saves</code>.</li>
+        <li>Other launchers (Prism, CurseForge, Modrinth) keep each instance's worlds in that instance's own <b>saves</b> folder. Server worlds are the <b>world</b> folder next to the server.</li>
+        <li>Leave the world in Minecraft first (or close the game) so your latest changes are saved. Worlds from Java 1.13 to 26.x open; older chunks are skipped.</li>
+      </ol>
+      <ol class="steps ed-b">
         <li><b>Easiest, on any device:</b> in Minecraft, press the pencil next to the world, scroll to the bottom of the Game settings and choose <b>Export World</b>. That saves a .mcworld file you can pick here.</li>
         <li><b>On a Windows PC</b> you can pick the folder instead. Press Windows+R, paste <code>%APPDATA%\Minecraft Bedrock\Users</code> and open your user folder, then <b>games → com.mojang → minecraftWorlds</b>. Older installs keep it in <code>%LOCALAPPDATA%\Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang\minecraftWorlds</code>.</li>
         <li>Each world there is a folder with a random name. The file <b>levelname.txt</b> inside says which world it is. Pick that whole folder.</li>
@@ -111,7 +127,8 @@
     </details>
     <ul class="notes">
       <li>Your world stays on your device. This page reads it in your browser and never uploads it, and it only reads: it can't change your world.</li>
-      <li class="warn">Tested on worlds from Bedrock 26.x. Very old worlds or unusual saves may show gaps; anything it can't read is skipped.</li>
+      <li class="warn ed-j">Checked on real Java region files from 1.13 to 1.21 and a Java 26 layout. Chunks from before 1.13 and modded blocks may show gaps; anything it can't read is skipped.</li>
+      <li class="warn ed-b">Tested on worlds from Bedrock 26.x. Very old worlds or unusual saves may show gaps; anything it can't read is skipped.</li>
     </ul>
   </section>
 
