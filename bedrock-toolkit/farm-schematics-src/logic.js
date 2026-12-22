@@ -31,6 +31,7 @@ const BLOCKS={
   fruit:{n:'Leave empty: fruit grows here',hint:'A pumpkin or melon appears here.',c:'#F2B046',marker:1},
   stand:{n:'You stand here',hint:'Keep this space clear for yourself.',c:'#C7B8F2',marker:1},
   keep:{n:'Leave empty',hint:'Nothing goes here.',c:'#E7E9E4',marker:1},
+  zombie:{n:'The zombie stands here',hint:'One zombie, with a name tag so it never despawns.',c:'#7DA45E',marker:1},
   grass:{n:'Grass block',hint:'The flowers grow on these. Dig them with Silk Touch, or lay dirt next to grass and wait for it to spread.',c:'#6FA845',stack:64},
   flower:{n:'Flower',hint:'One flower that is one block tall: a dandelion or poppy is easiest. Not a wither rose or torchflower, and not a tall flower.',c:'#F2C53D',plant:1,stack:64},
   dispenser:{n:'Dispenser',hint:'Facing down at the flower. Fill it with bone meal.',c:'#7B7F86',dir:1,stack:64},
@@ -108,6 +109,35 @@ function buildIron(){
   for(const x of [9,11]){ put(v,x,B+1,5,'job'); put(v,x,B+1,14,'job'); }
   box(v,7,B+3,5,13,B+3,14,'slab');
   v.names=['Hoppers and chest','Glass ring','Signs','Lava','Shaft','Platform','Water and rim','Fences','Golem headroom','Pod floor','Beds','Workstations','Pod walls','Pod roof'];
+  return v;
+}
+
+/* Iron farm, Java version. Java villagers don't use Bedrock's village rule: 3 or more scared villagers
+   that slept in the last 20 minutes summon a golem every 5 seconds or so, unless one of them saw a
+   golem in the last 30 seconds. So 3 villagers on beds in a glass pod look through a 1-high slot at
+   a zombie in a cell 3 blocks away. Golems spawn within 8 blocks sideways and 6 up or down of a
+   villager, never on glass, so the only place they fit is the water platform from the Bedrock farm. */
+function buildIronJava(){
+  const v=vol(20,15,20), K=0, P=5, B=10;
+  for(let y=K;y<P;y++) ring(v,8,8,11,11,y,'solid');
+  ring(v,8,8,11,11,K+1,'glass');
+  put(v,9,K,9,'hopper','e'); put(v,10,K,9,'hopper','s'); put(v,9,K,10,'hopper','e'); put(v,10,K,10,'hopper','e');
+  put(v,11,K,10,'hopper','e'); put(v,12,K,10,'chest');
+  put(v,13,K,10,'stand'); put(v,12,K+1,10,'keep');
+  put(v,9,K+2,9,'sign','s'); put(v,10,K+2,9,'sign','s'); put(v,9,K+2,10,'sign','n'); put(v,10,K+2,10,'sign','n');
+  box(v,9,K+3,9,10,K+3,10,'lava');
+  box(v,0,P,0,19,P,19,'solid'); box(v,9,P,9,10,P,10,null);
+  ring(v,0,0,19,19,P+1,'solid'); ring(v,0,0,19,19,P+2,'fence');
+  ring(v,1,1,18,18,P+1,'water');
+  // glass pod and zombie cell: floor, walls, roof
+  box(v,8,B-1,8,12,B-1,14,'glass');
+  box(v,8,B,8,12,B+2,14,'glass');
+  box(v,8,B+3,8,12,B+3,14,'glass');
+  for(let x=9;x<=11;x++){ put(v,x,B,9,'bed','s',{part:'foot'}); put(v,x,B,10,'bed','s',{part:'head'}); put(v,x,B+1,9,'keep'); put(v,x,B+1,10,'keep'); put(v,x,B+2,9,'keep'); put(v,x,B+2,10,'keep'); }
+  for(let x=9;x<=11;x++){ put(v,x,B+2,11,'keep'); put(v,x,B+2,12,'keep'); } // the slot: open air from the villagers' eyes to the zombie's
+  put(v,10,B+1,13,'zombie'); put(v,10,B+2,13,'keep'); // the zombie stands on the glass, a block higher than the villagers
+  put(v,10,B+3,13,'solid'); put(v,10,B+4,13,'glass'); // stone keeps the sun off it; glass on top so no golem can spawn there
+  v.names=['Hoppers and chest','Glass ring','Signs','Lava','Shaft','Platform','Water and rim','Fences','Golem headroom','Pod floor','Beds','Zombie','The slot','Roof','Over the zombie'];
   return v;
 }
 
@@ -246,6 +276,44 @@ function buildFish(){
   v.names=['Floor, hole, hoppers and chest','Walls, door and your spot','Walls and top of the door','Roof, open over the water'];
   return v;
 }
+/* Fishing hut, Java version. Java only lets treasure come up in open water: every layer of the 5 by 5
+   around the bobber, from 1 below it to 2 above, must be all still water or all air, water at the
+   bottom. A 7 by 7 pool 2 deep gives a 3 by 3 target in the middle. You fish through a 1 by 1 window. */
+function buildFishJava(){
+  const v=vol(9,5,12), o=(x,y,z,id,f,e)=>put(v,x,y,z,id,f,e);
+  for(let x=0;x<=8;x++) for(let z=0;z<=8;z++) for(const y of [0,1]) o(x,y,z,x>=1&&x<=7&&z>=1&&z<=7?'water':'solid');
+  for(const [x,z] of [[3,9],[5,9],[3,10],[5,10]]) o(x,1,z,'solid');
+  o(4,1,9,'hopper','s'); o(4,1,10,'hopper','s'); o(4,1,11,'chest'); o(5,1,11,'chest');
+  for(const y of [2,3]){
+    o(3,y,9,'glass'); o(4,y,10,'glass'); o(3,y,8,'glass'); o(5,y,8,'glass');
+    o(4,y,9,y===2?'stand':'keep');
+    o(5,y,9,'door','e',{part:y===2?'foot':'head'});
+  }
+  o(4,2,8,'glass'); o(4,3,8,'keep'); // the window you cast through, at head height
+  o(4,2,11,'keep'); o(5,2,11,'keep');
+  for(let x=3;x<=5;x++) for(let z=8;z<=10;z++) o(x,4,z,'slab');
+  v.names=['Bottom of the pool','Top of the pool, floor, hoppers and chest','Walls, door and your spot','Walls and the window','Roof'];
+  return v;
+}
+/* Java's fishing loot: fish 85 (-1 a level of Luck of the Sea), junk 10 (-2), treasure 5 (+2), and the
+   book is 1 of the 6 treasures. Only in open water; anywhere else treasure turns into junk. */
+const FISH_LOOT_JAVA={junk:[10,-2],treasure:[5,2],fish:[85,-1],book:1,treasureTotal:6};
+function bookChanceJava(luck){
+  const L=FISH_LOOT_JAVA, w=k=>Math.max(0,L[k][0]+L[k][1]*luck), t=w('treasure');
+  return t/(w('junk')+t+w('fish'))*L.book/L.treasureTotal;
+}
+/* Is the bobber in open water? Java's check: layers from 1 below to 2 above the bobber's block, each
+   a 5 by 5 that is all water or all air, starting with water and never water above air. */
+function openWater(v,x,y,z){
+  let prev=null;
+  for(let dy=-1;dy<=2;dy++){
+    let kind=null;
+    for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++){ const c=at(v,x+dx,y+dy,z+dz), k=c&&c.id==='water'?'water':(!c||BLOCKS[c.id].marker)&&c?.id!=='stand'?'air':'bad'; if(kind===null) kind=k; else if(kind!==k) kind='bad'; }
+    if(kind==='bad'||(prev===null&&kind!=='water')||(prev==='air'&&kind==='water')) return false;
+    prev=kind;
+  }
+  return true;
+}
 /* Bedrock's own fishing loot (Mojang's bedrock-samples 1.26.50: gameplay/fishing.json and fishing/treasure.json):
    [weight, quality] per group, and each level of Luck of the Sea adds the quality once. The enchanted
    book has weight 6 of the treasure table's 31. There is no open-water condition, unlike Java. */
@@ -319,14 +387,14 @@ function buildRailgun(o){
 const ROD_HEIGHT=20;
 const ROD_RINGS={small:[[0,0],[4,0],[3,3],[0,4],[-3,3],[-4,0],[-3,-3],[0,-4],[3,-3]],
   outer:[[8,0],[7,4],[4,7],[0,8],[-4,7],[-7,4],[-8,0],[-7,-4],[-4,-7],[0,-8],[4,-7],[7,-4]]};
-function rodCommands(big){
-  const spots=ROD_RINGS.small.concat(big?ROD_RINGS.outer:[]), c=n=>n?'~'+n:'~';
-  return [{type:'cmdr',cmd:'execute as @a[tag=nuke] at @s as @e[type=fishing_hook,r=64,tag=!boom] at @s unless block ~ ~-0.3 ~ air run tag @s add boom'},
-    ...spots.map(([dx,dz])=>({type:'cmdc',cmd:'execute at @e[type=fishing_hook,tag=boom,tag=!done] run summon tnt '+c(dx)+' ~'+ROD_HEIGHT+' '+c(dz),spot:[dx,dz]})),
-    {type:'cmdc',cmd:'tag @e[type=fishing_hook,tag=boom] add done'}];
+function rodCommands(big,java){ // Java calls the bobber fishing_bobber and the range distance=..64
+  const spots=ROD_RINGS.small.concat(big?ROD_RINGS.outer:[]), c=n=>n?'~'+n:'~', hook=java?'fishing_bobber':'fishing_hook', near=java?'distance=..64':'r=64';
+  return [{type:'cmdr',cmd:'execute as @a[tag=nuke] at @s as @e[type='+hook+','+near+',tag=!boom] at @s unless block ~ ~-0.3 ~ air run tag @s add boom'},
+    ...spots.map(([dx,dz])=>({type:'cmdc',cmd:'execute at @e[type='+hook+',tag=boom,tag=!done] run summon tnt '+c(dx)+' ~'+ROD_HEIGHT+' '+c(dz),spot:[dx,dz]})),
+    {type:'cmdc',cmd:'tag @e[type='+hook+',tag=boom] add done'}];
 }
 function buildTntRod(o){
-  const list=rodCommands(o.big), v=vol(list.length+1,2,1);
+  const list=rodCommands(o.big,o.java), v=vol(list.length+1,2,1);
   list.forEach((c,i)=>put(v,i,0,0,c.type,'e',{cmd:c.cmd,n:i+1,mode:c.type==='cmdr'?'Repeat, Unconditional, Needs Redstone':'Chain, Unconditional, Always Active'}));
   put(v,0,1,0,'lever','u'); put(v,list.length,0,0,'keep');
   v.names=['The command blocks','The lever'];
@@ -387,12 +455,14 @@ function buildLock(){
 /* Hidden staircase: three floor blocks slide under a bench along the wall and open a stairwell.
    A copper bulb keeps the state: a button on the bench opens or closes it from the room, and a
    button on the stairwell wall works from below. */
-function buildHatch(){
-  const v=vol(11,7,5), o=(x,y,z,id,f,e)=>put(v,x+3,y+5,z+1,id,f,e);
+function buildHatch(o0){
+  const java=!!(o0&&o0.java), v=vol(11,7,5), o=(x,y,z,id,f,e)=>put(v,x+3,y+5,z+1,id,f,e);
   for(let x=-3;x<=7;x++) for(let z=-1;z<=3;z++) o(x,0,z,'solid');
   for(let x=-3;x<=4;x++) for(let z=-1;z<=1;z++) o(x,1,z,'solid');
   o(0,1,2,'button','s');
-  for(let x=-2;x<=3;x++){ o(x,0,-1,'dust'); o(x,-1,-1,'solid'); }
+  // Bedrock: the dust row behind the pistons bends into them. Java dust doesn't, so there the row
+  // runs along the back of the bench instead and powers the blocks behind the pistons.
+  for(let x=-2;x<=3;x++){ if(java) o(x,1,-1,'dust'); else o(x,0,-1,'dust'); o(x,-1,-1,'solid'); }
   o(-2,0,0,'torch','n'); o(-2,0,1,'solid'); o(-1,0,1,'comparator','w'); o(-1,-1,1,'solid'); o(0,0,1,'bulb'); o(0,0,0,'keep');
   for(const x of [1,2,3]){ o(x,0,0,'spiston','s'); o(x,0,1,'doorblock'); o(x,0,2,'keep'); }
   o(1,-1,0,'keep'); o(2,-1,0,'keep');
@@ -717,6 +787,35 @@ function layerCounts(v,y){ const m={}; for(let z=0;z<v.Z;z++) for(let x=0;x<v.X;
 
 /* Iron farm check: for each bed pillow (any can become the village center), the share of the
    17 by 17 columns whose highest block inside the spawn box is a place golems can stand. */
+/* Java golem summoning, per villager spot: Java scans each column of the 17 by 17 around the villager
+   from 6 above down to 6 below for the first air or water block with a solid block under it that
+   isn't glass, then checks the spot itself (see below). Counts columns where a golem lands
+   in water (good), fails for lack of room (a wasted try), finds nothing, or lands anywhere else (bad). */
+function javaGolemSpawns(v){
+  const flow=waterFlow(v), wet=(x,y,z)=>{ const c=at(v,x,y,z); return !!(c&&c.id==='water')||!!flow.get(x,y,z); };
+  const air=(x,y,z)=>{ const c=at(v,x,y,z); return !c||BLOCKS[c.id].marker; };
+  const NOHIT=new Set(['sign','torch','dust','button','lever']), hard=(x,y,z)=>{ const c=at(v,x,y,z); return !!c&&!BLOCKS[c.id].marker&&!BLOCKS[c.id].liquid&&!NOHIT.has(c.id); };
+  const NOSPAWN=new Set(['glass']);
+  const spots=cellsOf(v,'bed');
+  return spots.map(([vx,vy,vz])=>{
+    const r={villager:[vx,vy,vz],water:0,wasted:0,none:0,bad:[]};
+    for(let x=vx-8;x<=vx+8;x++) for(let z=vz-8;z<=vz+8;z++){
+      let got=null;
+      for(let y=vy+6;y>=vy-6;y--){ const below=at(v,x,y-1,z);
+        if(!(air(x,y,z)||wet(x,y,z))) continue;
+        if(!hard(x,y-1,z)||NOSPAWN.has(below.id)) continue;
+        got=y; break; }
+      if(got===null){ r.none++; continue; }
+      // then the golem's own checks: it must be able to stand on the block below (a full top: not a bed
+      // or a fence), and its block and the 2 above can't be full blocks; the 2 above can't be water.
+      // Blocks beside it don't matter.
+      const under=at(v,x,got-1,z); let room=isFull(under)&&under.id!=='fence';
+      for(let y=got;y<=got+2;y++){ const c=at(v,x,y,z); if(isFull(c)||(y>got&&wet(x,y,z))) room=false; }
+      if(!room) r.wasted++; else if(wet(x,got,z)) r.water++; else r.bad.push([x,got,z]);
+    }
+    return r;
+  });
+}
 function ironSpawnCover(v){
   const pillows=v.c.map((c,i)=>c&&c.id==='bed'&&c.part==='head'?[i%v.X,Math.floor(i/(v.X*v.Z)),Math.floor(i/v.X)%v.Z]:null).filter(Boolean);
   const flow=waterFlow(v);
@@ -1231,6 +1330,146 @@ const FARMS=[
    ]}
 ];
 
-function farmBuild(f,opts){ const o={}; (f.options||[]).forEach(p=>o[p.key]=opts&&p.key in opts?opts[p.key]:p.def); return f.build(o); }
+/* ---------- Java Edition ----------
+   Each build's Java status, shown when the page is switched to Java:
+   s: 'same' (works as drawn), 'changed' (same plan, build it differently), 'java' (its own Java plan),
+   'bedrock' (Bedrock only). why: one line on the status. The rest replace the Bedrock text where Java
+   differs. The redstone builds marked 'same' or 'java' pass the redstone model with Java's rules too
+   (t.js checks that). */
+const JAVA_SIM="A redstone simulation of Java's rules checked it too: quasi-connectivity, how Java dust only powers what it points at, and sticky pistons dropping their block on very short pulses.";
+const JAVA={
+  iron:{s:'java',build:buildIronJava,
+    why:"Java has its own plan here. Java villagers don't use Bedrock's 20-bed village rule: they call a golem when they're scared, so this version is 3 villagers on beds and a zombie they can see.",
+    rate:"About 300 to 400 iron ingots an hour (my estimate from Java's summoning rules: one golem every 35 to 45 seconds)",
+    where:"Somewhere flat and open, at least 100 blocks from any village, bed or other villager. Clear trees and buildings for 10 blocks around it, and light up the ground under the platform so no mobs spawn there.",
+    how:"Three villagers stand on their beds in a sealed glass pod, and a zombie in the cell next to them stares at them through a slot. In Java, scared villagers that slept in the last 20 minutes call an iron golem every few seconds, as long as 3 of them are together and none has seen a golem in the last 30 seconds. The golem appears within 8 blocks sideways of a villager. Golems can't spawn on glass in Java, so the only place one fits is the water platform under the pod: the water carries it to the hole in the middle, and it drops onto hoppers with its head in lava.",
+    hints:{zombie:"One zombie stands here, a block higher than the villagers. Give it a name tag so it never despawns.",keep:"Leave this empty. In layer 13 it's the slot the villagers look through at the zombie, so no glass there either.",bed:"Any color. The arrow points from the foot to the pillow. Each villager claims one.",glass:"Golems can't spawn on glass in Java, so the pod, the cell and the roof are all glass.",solid:"Any full block. The one over the zombie keeps the sun off it."},
+    steps:[
+      ["Build the hoppers, chest and the shaft ring (layers 1 to 5). Point every hopper the way its arrow shows.",0],
+      ["Put the four signs on the shaft walls, then pour lava on top of them (layers 3 and 4).",2],
+      ["Build the 20 by 20 platform with the 2 by 2 hole over the shaft (layer 6).",5],
+      ["Build the rim with fences on top, then pour water into every spot along the inside of the rim (layers 7 and 8). The water should stop one block short of the hole.",6],
+      ["Leave layer 9 empty: golems are almost 3 blocks tall.",8],
+      ["Build the glass floor (layer 10), the 3 beds and the glass walls (layers 11 to 13). Leave the 3-wide slot in layer 13 open, and leave one wall of the pod open for now.",9],
+      ["Bring in 3 villagers (minecarts on a ramp work well) and close the pod. Each one should claim a bed.",10],
+      ["Get a zombie into its cell (lure it in at night, or bring it in a boat or minecart), name-tag it, and close the cell.",11],
+      ["Roof it all with glass, with one solid block right over the zombie so the sun can't burn it, and a glass block on top of that (layers 14 and 15).",13],
+      ["Golems start once the villagers have slept in their beds, so the first ones come after the first night.",13]],
+    notes:[
+      "The villagers must see the zombie through open air, so keep the slot clear. They can't climb through a gap 1 block high, and the zombie can't reach them from 3 blocks away.",
+      "Villagers only call golems if they slept in the last 20 minutes. If golems stop coming, check at night that all 3 lie down in their beds. If the zombie keeps them awake, cover the slot at dusk and open it again in the morning.",
+      "The game must be on Easy or harder: on Peaceful the zombie disappears.",
+      "Golems can't drown and take no fall damage, so the lava does the work. The drops land at their feet, below the lava.",
+      "A golem the villagers can see (up to 16 blocks away) stops new ones for 30 seconds, so keep other golems and villagers well away. That pause is what sets the rate.",
+      "You only need to be within your simulation distance for it to run. Stand by the chest.",
+      "A check here made sure golems can only land in the water (in at least 92% of tries; the rest fail and the villagers try again), that every villager can see the zombie and that nobody can get out. It hasn't been built in a real world yet."]},
+  mob:{s:'changed',
+    why:"The plan works in Java, but Java mobs spawn anywhere dark up to 128 blocks from you, so where you build it matters more.",
+    rate:"Depends on the mob cap and how dark everything within 128 blocks of you is",
+    where:"High in the sky over the ocean, with your spot at a height of 200 or more so the sea floor is over 128 blocks away, or somewhere with every cave and dark spot within 128 blocks lit up. Then mobs only spawn in the dark room.",
+    keep:[0,1,2,3],
+    notes:["Mobs spawn at least 24 blocks from you, and your spot is 24 blocks below the spawning floors. In Java they also spawn as far as 128 blocks away, and every one out there takes a place in the mob cap.",
+      "Java mobs more than 32 blocks from you can vanish at random. Every floor is within 29 blocks of your spot, so they don't. With the kill option some floors are up to 35 away, so a few vanish before they drop.",
+      "Light up any caves within 128 blocks, or they use up the mob cap."]},
+  pumpkin:{s:'same',
+    why:"It grows about 3 times faster than in Bedrock, because Java gives every block 3 random ticks for each one Bedrock gives.",
+    rate:"About 20 pumpkins or 100 melon slices an hour (estimated from Java's growth rules)"},
+  cane:{s:'same',
+    why:"It grows about 3 times faster than in Bedrock, because Java gives every block 3 random ticks for each one Bedrock gives.",
+    rate:"About 33 sugar cane an hour, or 45 with the hopper minecarts (Java cane grows about 3 times faster than Bedrock's)",
+    keep:[0,2],notes:["In Java each cane makes about 3 pieces an hour. They stack: build another on top for more."]},
+  bone:{s:'bedrock',
+    why:"Bedrock only: in Java, bone meal on a one-block flower does nothing, so this farm can't work there. In Java a tall flower (sunflower, lilac, rose bush or peony) drops a copy each time you bone meal it, which is good for dye but uses more bone meal than it makes."},
+  fish:{s:'java',build:buildFishJava,
+    why:"Java has its own plan here. Java only lets treasure like enchanted books come up in open water, so the hut looks out over a 7 by 7 pool, 2 deep, instead of Bedrock's single block of water.",
+    rate:"About 7 to 9 enchanted books an hour with Luck of the Sea III and Lure III, about 1.5 with a plain rod (my estimate from Java's fishing timer and loot table)",
+    where:"Anywhere, in any biome: a jungle changes the fish and junk you catch, not the treasure. Build it on flat ground with open sky over the pool, and light up the ground around it so mobs don't gather.",
+    how:"You stand on a hopper in a small glass hut and fish through a window into the pool in front of you. Java only counts a catch as open water, and only then lets treasure like enchanted books come up, if the 5 by 5 square around the bobber is still water for 2 blocks down and open air for 2 blocks up. A 7 by 7 pool gives you a 3 by 3 target in the middle. Catches go into your inventory; once it's full they drop onto the hopper under you and flow into the chest behind you. Glass walls, a door and a slab roof keep mobs off you, so you can fish right through the night.",
+    hints:{water:"Still water only: every block of the pool must be a source, with no flowing water.",stand:"You stand here, on the hopper, facing north at the pool.",keep:"Leave this empty: it's the window you cast through, or the air on top of the chest so it opens.",glass:"So you can watch the bobber and see out. Mobs can't spawn on glass.",hopper:"Point it the way the arrow shows (crouch and click the next block). Both point south, toward the chest.",door:"A wooden door on the east side of your spot. Zombies can break wooden doors on Hard, so close it behind you, or use an iron door with a button inside and out."},
+    steps:[
+      ["Dig the pool 7 by 7 and 2 deep (layers 1 and 2), leaving the ground around it as the rim. Fill both layers with still water: put buckets in a checkerboard on the bottom layer and the gaps fill in, then do the same on the top layer. Every block must be a source.",0],
+      ["Hut floor (layer 2): the two hoppers under your spot and behind it, both pointing south, the double chest at the back, and solid blocks beside them.",1],
+      ["Walls (layers 3 and 4): glass around your spot with a wooden door on the east side. In layer 4, leave the window in front of your face open: you cast through it.",2],
+      ["Roof the hut with bottom slabs (layer 5). Nothing goes over the pool.",4],
+      ["Stand on the front hopper facing north, cast straight ahead so the bobber lands 4 to 6 blocks out and no more than 1 block to either side, and reel in when it dips.",2]],
+    notes:[
+      "Open water is checked on every catch. If the bobber lands near the edge of the pool, or anything (a block, a boat, flowing water) is within 2 blocks of it, that catch can't be treasure and junk comes up instead.",
+      "Odds of an enchanted book on each catch in open water, from Java's loot tables: 1 in 120 with a plain rod, 1 in 85 with Luck of the Sea I, 1 in 65 with II and 1 in 53 with III. Lure doesn't change what you catch, only how fast fish bite.",
+      "A fished book is like one from a level 30 enchanting table, except it can also be a treasure enchantment like Mending or Frost Walker. Fished bows and rods come enchanted too.",
+      "Put Luck of the Sea III, Lure III, Unbreaking III and Mending on your rod (the Anvil tab in the toolkit works out the cheapest order). A plain Java rod lasts only 64 catches, but fishing gives XP, so a Mending rod repairs itself as you fish.",
+      "Keep the pool open to the sky: with a block over the bobber, fish take about twice as long. Rain speeds fishing up a little.",
+      "For a long session, fill every empty inventory slot with a full stack of something (cobblestone works). Then every catch, books included, drops onto the hopper and goes into the chest.",
+      "Want the books on their own? Run the chest into the Item sorter (under Redstone builds) with filters for cod, salmon, pufferfish and tropical fish. The fish go to their own chests, and books, other treasure and junk end up in its overflow chest.",
+      "For one exact book like Mending, a librarian villager is usually quicker: breaking and replacing its lectern rerolls the book, and the Trades tab in the toolkit checks the price.",
+      "Java does have AFK fishing machines, but this plan is for fishing by hand. A check here made sure the middle 3 by 3 of the pool counts as open water and that the hopper leads to the chest. It hasn't been built in a real world yet."]},
+  fly:{s:'bedrock',
+    why:"Bedrock only: in Java a sticky piston lets go of its block when it gets a pulse as short as an observer's, so the back half of this machine would be left behind. Java flying machines are built differently."},
+  bore:{s:'bedrock',
+    why:"Bedrock only: it's akimitsu64's Bedrock design and depends on Bedrock's piston and TNT behavior. Java tunnel bores are built differently, most of them on TNT duplication."},
+  door2:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[1,4],notes:["Each torch powers the bottom piston next to it and the block above it, and that block powers the top piston, so it doesn't need Java's quasi-connectivity.",JAVA_SIM+" It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  jeb:{s:'same',why:"Works in Java too. "+JAVA_SIM,
+    drop:[0,5],notes:["This version gives every piston its own power, which is what makes it work in Bedrock. In Java, quasi-connectivity also powers each lower back piston from the one above it, so they pull back together: still 0.7 seconds before the side pistons move.",JAVA_SIM+" It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  halfjeb:{s:'same',why:"Works in Java too. "+JAVA_SIM,
+    drop:[0,4],notes:["This is the 1 wide \"half Jeb door\", with every piston powered on its own. In Java, quasi-connectivity also powers the lower back piston from the one above it, so they pull back together.",JAVA_SIM+" It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  door3:{s:'bedrock',
+    why:"Bedrock only for now: its middle column rides on a double piston extender, and in Java quasi-connectivity powers the lower lift piston at the wrong moments, so the middle jams. The rest of the door would work."},
+  vault:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    how:"The door is a panel: 4 door blocks with 4 slime blocks stuck to their back. When it opens, a sticky piston behind the panel pulls it 1 block into the wall. Then 2 sticky pistons in a row in the wall beside it (a double piston extender) pull it 2 blocks sideways into a hidden pocket, and the back piston rides along stuck to the slime. Closing runs the other way: the panel slides back across and the back piston pushes it out flush. An observer gives the front side piston the extra push it needs to grab the panel a second time; that push lasts at least 0.4 seconds, long enough that a Java sticky piston keeps hold of its block. A copper bulb remembers whether the door is open, and a delay line under the room runs the 3 stages in order.",
+    drop:[4],notes:[JAVA_SIM+" It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  lock:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[4],notes:[JAVA_SIM+" It tried all 16 lever settings and the inside button. It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  hatch:{s:'java',build:()=>buildHatch({java:true}),
+    why:"Java has its own version: Bedrock's line of dust bends into the pistons beside it, Java's doesn't, so in Java the dust runs along the back of the bench and powers the blocks behind the pistons. "+JAVA_SIM,
+    how:"Three sticky pistons under the bench hold the hatch blocks in the floor. A redstone torch powers the bench block above it, that powers the line of dust along the back of the bench, and the dust powers the blocks behind the pistons. A copper bulb under the bench remembers whether the stairs are open. When a button lights it, a comparator switches the torch off, and the pistons pull the hatch blocks in under the bench. The lower button is on the stairwell wall and reaches the bulb through two dust under the hatch.",
+    steps:[
+      ["Dig the stairwell along row 4: 1 block wide, dropping 1 block for every block east, with the landing at the bottom (layers 1 to 5). Place the stairs facing uphill (west) and the landing floor. Put blocks under the two dust spots (layer 4, row 3, columns 5 and 6).",0],
+      ["Layer 5, just under the floor: blocks along row 1 (columns 2 to 7), and under the comparator and bulb spots (row 3, columns 3 and 4). Leave row 2 empty in columns 5 and 6. Put redstone dust in row 3, columns 5 and 6, a block in column 7, and the lower button on its south face.",4],
+      ["Layer 6, the floor: solid blocks along row 1 from column 2 to 7 (the dust goes on top of them). In row 2: the torch in column 2, a block in column 3, an empty spot in column 4, and the three sticky pistons facing south. In row 3: the block the torch hangs on, the comparator pointing west, the copper bulb, and the three hatch blocks in front of the pistons. Leave the hatch opening (row 4, columns 5 to 7) empty for now.",5],
+      ["Layer 7: the bench over the mechanism (rows 2 and 3, columns 1 to 8, and both ends of row 1), redstone dust along row 1 from column 2 to 7, and the upper button on the bench's front face in column 4.",6],
+      ["The pistons push the hatch shut as soon as the torch goes in. Press either button to open or close it.",5]],
+    drop:[4],notes:["The dust shows along the back of the bench. Put a row of blocks on top of it if you'd rather hide it: that doesn't change anything.",JAVA_SIM+" It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  sorter:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[5,6],notes:["Java's hoppers keep strictly to their order, and this filter design is the classic Java one, so items shouldn't slip past. Check the overflow chest now and then anyway.",JAVA_SIM+" It sent 427 mixed items through with nothing in the wrong chest. It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  autocraft:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[3,6],notes:[JAVA_SIM+" It never crafts early and handles 2 by 2 recipes with switched-off slots. It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  chain:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[2,4],notes:[JAVA_SIM+" It ran 200 gold nuggets and 64 bones through with every craft full. It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  filtercraft:{s:'same',why:"Works the same in Java. "+JAVA_SIM,
+    drop:[4,5,6],notes:["Java's hoppers keep strictly to their order, so items shouldn't slip past the filter. Anything that does ends up in the overflow chest, never in the crafter.",JAVA_SIM+" It sent 192 iron ingots and 35 poppies through: 21 iron blocks, every poppy in the overflow chest. It hasn't been built in a real world yet, so try it in a creative copy first."]},
+  elevator:{s:'same',why:"Works the same in Java: soul sand makes the same bubble column, and doors hold the water in the same way."},
+  railgun:{s:'same',
+    why:"Should work the same in Java. The TNT flight model already uses Java's published TNT physics, and the redstone checks pass with Java's rules too.",
+    drop:[0,1,2,4],notes:[
+      "Not tested in-game yet: try it in a creative copy of your world first. Two simulations checked it: the redstone one, with Java's rules (every dispenser fires at the same moment, the shot is lit 3.2 seconds later and nothing lights it early), and a TNT flight model built on Java's published TNT physics, run with every version of the parts that are hard to pin down. In every run all the charges blew up inside the water.",
+      "In the simulation the long barrel lands the shot about 70 to 110 blocks away (most runs 80 to 100), the short barrel about 50 to 65, and both stay within about a block of straight ahead. Now and then it bursts in the air just before it comes down.",
+      "This is a water cannon built to shoot straight. Java's big railguns and orbital cannons run on TNT duplication and exact tick timing, and are a different kind of machine.",
+      "The charges blow up in water, so they can't break the cannon, but in Java a blast in water still hurts anyone close by. Stand back by the button."]},
+  tntrod:{s:'java',build:o=>buildTntRod(Object.assign({},o,{java:true})),
+    why:"Java has its own commands here: the same machine, with Java's names (fishing_bobber, distance=..64) and Java's steps for cheats and keeping the chunk loaded.",
+    where:"Anywhere in a world with cheats on. The command blocks do their work in the background, so tuck them away, for example under your base, and force-load that chunk so they keep working wherever you go.",
+    how:"This is the \"orbital strike\" fishing rod that Wemmbu and FlameFrags made famous, built with commands. A repeating command block checks every tick for a fishing bobber that has landed on a block or in water near a player with the nuke tag. The chain of command blocks behind it then summons lit TNT 20 blocks above that bobber: one in the middle and rings around it. The TNT falls, lands about 2 seconds later and blows up 4 seconds after the bobber landed. The last block marks that bobber as done, so each cast strikes once.",
+    hints:{cmdr:"Block 1. Right-click it, set it to Repeat, Unconditional, Needs Redstone, and paste in command 1 from the list below.",cmdc:"Right-click it, set it to Chain, Unconditional, Always Active, and paste in its command from the list below. Its arrow must point into the next block.",lever:"On top of the repeating command block. On = the rod is armed, off = normal fishing.",keep:"Leave this empty: the last block points here."},
+    steps:[
+      ["Use a world with cheats on: in singleplayer, Open to LAN and turn Allow Cheats on, or make the world with cheats. On a server, enable-command-block must be true in server.properties and you need to be an operator.",0],
+      ["Switch to creative with /gamemode creative (only creative players can set up command blocks). Get the blocks: /give @s repeating_command_block and /give @s chain_command_block 22 (10 for the smaller strike).",0],
+      ["Place the row (layer 1): the repeating command block first, then the chain command blocks, with every arrow pointing east into the next block. A command block points back at you as you place it, so stand on the east side of each spot and look west.",0],
+      ["Right-click each block and set it up from the Commands list below: block 1 is Repeat, Unconditional, Needs Redstone; every other block is Chain, Unconditional, Always Active. Paste in each command with its Copy button.",0],
+      ["Put the lever on top of block 1 (layer 2) and switch it on.",1],
+      ["Stand on the row and type /forceload add ~ ~, so the chunk keeps running when you are far away. Then go back to survival if you like (/gamemode survival).",0],
+      ["Arm yourself with /tag @s add nuke. Cast your fishing rod as far as you can, and step back: the outer ring lands about 8 blocks from the bobber. To fish normally again, flip the lever off or type /tag @s remove nuke.",0]],
+    drop:[0,1,5,6],notes:[
+      "Not tested in-game yet: try it in a creative copy first. The commands use Java's names (fishing_bobber and distance=..64), and a check here makes sure each one is well formed, the chain runs in order and the TNT lands before it blows. If nothing happens, check that cheats are on, the lever is on, every chain block says Always Active and every arrow points down the row.",
+      "Want it bigger? Add more chain blocks before the last one, each with a summon command like the others but different numbers after the ~ (sideways east and south of the bobber). Every block adds one TNT. A few hundred TNT at once can make the game lag badly.",
+      "Java's survival \"orbital strike cannon\" is a giant redstone machine built on TNT duplication and chunk loading; this command version does the same job in a few blocks."]}
+};
+for(const f of FARMS){ const j=JAVA[f.id]; if(!j) continue;
+  if(j.keep||j.drop){ const base=j.keep?j.keep.map(i=>f.notes[i]):f.notes.filter((n,i)=>!j.drop.includes(i)); j.notes=base.concat(j.notes||[]); }
+  f.java=j; }
 
-if(typeof module!=='undefined') module.exports={BLOCKS,DIRS,DIR_NAME,OPP,FARMS,vol,at,put,inb,isAir,isFull,step,buildIron,buildMob,buildPumpkin,buildCane,buildBone,buildFish,FISH_LOOT,bookChance,buildFly,buildBore,AKI_BORE,buildDoor2,buildJeb,buildDoor3,buildVault,buildLock,buildHatch,buildSorter,buildCrafter,buildChain,buildFilterCrafter,buildElevator,buildRailgun,buildTntRod,rodCommands,ROD_RINGS,ROD_HEIGHT,LOCK_CODE,SORT_ITEMS,FILTER_ITEM,waterFlow,fireObserver,cellsOf,followHopper,materials,rawCost,layerGroups,layerCounts,ironSpawnCover,farmBuild};
+const FS_JAVA=typeof document!=='undefined'&&document.documentElement.getAttribute('data-edition')==='java';
+/* The plan for a farm: Java gets its own version where the build has one (f.java.build). */
+function farmBuild(f,opts,java){ const o={}; (f.options||[]).forEach(p=>o[p.key]=opts&&p.key in opts?opts[p.key]:p.def);
+  if(java===undefined) java=FS_JAVA; return java&&f.java&&f.java.build?f.java.build(o):f.build(o); }
+
+if(typeof module!=='undefined') module.exports={BLOCKS,DIRS,DIR_NAME,OPP,FARMS,vol,at,put,inb,isAir,isFull,step,buildIron,buildIronJava,buildMob,buildPumpkin,buildCane,buildBone,buildFish,buildFishJava,FISH_LOOT,bookChance,FISH_LOOT_JAVA,bookChanceJava,openWater,buildFly,buildBore,AKI_BORE,buildDoor2,buildJeb,buildDoor3,buildVault,buildLock,buildHatch,buildSorter,buildCrafter,buildChain,buildFilterCrafter,buildElevator,buildRailgun,buildTntRod,rodCommands,ROD_RINGS,ROD_HEIGHT,LOCK_CODE,SORT_ITEMS,FILTER_ITEM,waterFlow,fireObserver,cellsOf,followHopper,materials,rawCost,layerGroups,layerCounts,ironSpawnCover,javaGolemSpawns,farmBuild,FS_JAVA};

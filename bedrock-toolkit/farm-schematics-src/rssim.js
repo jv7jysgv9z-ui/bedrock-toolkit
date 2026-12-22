@@ -8,7 +8,13 @@
    Rules we aren't sure of are options, so a check can run a build both ways and only pass it
    if it works either way: dustAll (dust powers every side, whatever its shape) and cond (extra
    block ids that conduct power, like copper bulbs or crafters). Dust that would climb past a
-   block whose effect on dust isn't known throws, so the plans never depend on it. */
+   block whose effect on dust isn't known throws, so the plans never depend on it.
+   opts.java switches to Java's rules where they differ: dust doesn't bend toward pistons, a torch on
+   a piston stays lit, and pistons, dispensers and droppers have quasi-connectivity (anything that
+   would switch on a mechanism in the space above one switches it on too), and a sticky piston
+   powered for only 1 redstone tick drops its block instead of pulling it back (not before tick
+   opts.settle, since a plan placed all at once starts with a jolt no real build order has). S.qc counts the ticks
+   where quasi-connectivity alone powered something, so a check can tell if a build depends on it. */
 const D={n:[0,0,-1],s:[0,0,1],e:[1,0,0],w:[-1,0,0],u:[0,1,0],d:[0,-1,0]}, O={n:'s',s:'n',e:'w',w:'e',u:'d',d:'u'}, H=['n','s','e','w'], SIDES=Object.keys(D);
 const K=p=>p.join(','), add=(p,f,n=1)=>[p[0]+D[f][0]*n,p[1]+D[f][1]*n,p[2]+D[f][2]*n], eq=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
 const COND=new Set(['solid','doorblock','sand','dirt','grass','soulsand','glazed']);
@@ -17,6 +23,7 @@ const UNSURE=new Set(['piston','spiston','observer','crafter','bulb','barrel','d
 const BREAKS=new Set(['dust','torch','repeater','comparator','lever','button','frame','ladder']);
 const IMMOVABLE=new Set(['obsidian','head']);
 const SLOTS={hopper:5,chest:27,barrel:27,crafter:9};
+const QC=new Set(['piston','spiston','dispenser','dropper']);
 const isPiston=b=>b&&(b.id==='piston'||b.id==='spiston');
 
 function create(v,opts){
@@ -88,13 +95,15 @@ function dustLinks(S,p){ // [direction, neighbour dust position] pairs, plus com
     if(b.id==='repeater'&&(b.f===f||b.f===O[f])) comps.push(f);
     else if(['comparator','torch','lever','button'].includes(b.id)) comps.push(f);
     else if(b.id==='observer'&&eq(add(q,O[b.f]),p)) comps.push(f);
-    else if(isPiston(b)&&!eq(add(q,b.f),p)) comps.push(f);
+    else if(isPiston(b)&&!eq(add(q,b.f),p)&&!S.opts.java) comps.push(f);
   }
   return {links,comps};
 }
 function power(S){
-  const W=S.W, strong=new Map(), weak=new Map(), lvl=new Map(), act=new Set();
-  const mech=(q,from)=>{ const b=get(S,q); if(!b||!MECH.has(b.id)) return; if(isPiston(b)&&eq(add(q,b.f),from)) return; act.add(K(q)); };
+  const W=S.W, strong=new Map(), weak=new Map(), lvl=new Map(), act=new Set(), near=new Map();
+  const mech=(q,from)=>{
+    if(S.opts.java){ const kq=K(q); if(!near.has(kq)) near.set(kq,new Set()); near.get(kq).add(K(from)); }
+    const b=get(S,q); if(!b||!MECH.has(b.id)) return; if(isPiston(b)&&eq(add(q,b.f),from)) return; act.add(K(q)); };
   const hit=(q,l,from)=>{ const b=get(S,q); if(isCond(S,b)) strong.set(K(q),Math.max(strong.get(K(q))||0,l)); else mech(q,from); };
   for(const b of W.values()){
     if(b.id==='torch'&&b.lit){ const a=attachOf(b); for(const f of SIDES){ const q=add(b.p,f); if(eq(q,a)) continue; if(f==='u') hit(q,15,b.p); else mech(q,b.p); } }
@@ -131,7 +140,11 @@ function power(S){
   }
   // powered blocks switch on the mechanisms next to them
   for(const k of new Set([...strong.keys(),...weak.keys()])){ const p=k.split(',').map(Number), b=get(S,p); if(b&&MECH.has(b.id)) act.add(k); for(const f of SIDES) mech(add(p,f),p); }
-  return {strong,weak,lvl,act};
+  // Java: quasi-connectivity
+  const qc=[];
+  if(S.opts.java) for(const b of W.values()){ if(!QC.has(b.id)) continue; const k=K(b.p); if(act.has(k)) continue;
+    const from=near.get(K(add(b.p,'u'))); if(from&&[...from].some(f=>f!==k)){ act.add(k); qc.push(k); } }
+  return {strong,weak,lvl,act,qc};
 }
 function blockLevel(P,p){ return Math.max(P.strong.get(K(p))||0,P.weak.get(K(p))||0); }
 function inputBehind(S,P,b){ // what a repeater or comparator sees at its back
@@ -172,6 +185,7 @@ function movePiston(S,b,out){
   if(out){ let cells=[]; if(get(S,h)){ const m=moveSet(S,h,b.f,b.p); if(m.blocked){ S.errors.push(S.t+': piston at '+b.p+' blocked, '+m.blocked); return; } cells=m.cells; }
     shift(S,cells,b.f); b.ext=true; S.W.set(K(h),{id:'head',p:h,of:b}); S.log.push(S.t+' extend '+b.p); }
   else { const hb=get(S,h); if(hb&&hb.id==='head'&&hb.of===b) S.W.delete(K(h)); b.ext=false; S.log.push(S.t+' retract '+b.p);
+    if(b.spit){ b.spit=false; S.spits=(S.spits||0)+1; S.errors.push(S.t+': sticky piston at '+b.p+' got a pulse too short for Java and dropped its block'); return; }
     if(b.id==='spiston'){ const f=add(h,b.f), fb=get(S,f); if(fb&&!IMMOVABLE.has(fb.id)&&!(isPiston(fb)&&fb.ext)){ const m=moveSet(S,f,O[b.f],b.p); if(m.blocked) S.errors.push(S.t+': sticky piston at '+b.p+' can\'t pull, '+m.blocked); else shift(S,m.cells,O[b.f]); } } }
 }
 
@@ -181,19 +195,22 @@ function schedule(S,dt,fn){ S.ev.push({t:S.t+dt,fn}); }
 function tick(S){
   S.t++;
   const now=S.ev.filter(e=>e.t===S.t); S.ev=S.ev.filter(e=>e.t!==S.t); for(const e of now) e.fn();
-  const P=power(S); S.P=P;
+  const P=power(S); S.P=P; if(P.qc.length){ S.qc=(S.qc||0)+1; S.qcAt=S.qcAt||P.qc[0]; }
   // observers see changes since the last tick
   for(const b of S.W.values()){ if(b.id!=='observer') continue; const w=add(b.p,b.f), s=sigOf(S,w), k=K(b.p);
     if(S.sig.has(k)&&S.sig.get(k)!==s&&!b.firing){ b.firing=true; schedule(S,1,()=>{ b.on=true; }); schedule(S,2,()=>{ b.on=false; b.firing=false; }); }
     S.sig.set(k,s); }
   for(const b of [...S.W.values()]){
     const k=K(b.p);
-    if(b.id==='torch'){ const a=attachOf(b), ab=get(S,a); const off=blockLevel(P,a)>0||(isPiston(ab)&&P.act.has(K(a))); const want=!off;
+    if(b.id==='torch'){ const a=attachOf(b), ab=get(S,a); const off=blockLevel(P,a)>0||(!S.opts.java&&isPiston(ab)&&P.act.has(K(a))); const want=!off;
       if(want!==b.lit&&b.want!==want){ b.want=want; schedule(S,1,()=>{ if(b.want===want){ b.lit=want; b.want=undefined; } }); } else if(want===b.lit) b.want=undefined; }
     if(b.id==='repeater'){ const want=inputBehind(S,P,b)>0; sideInput(S,b); if(want!==b.on&&b.want!==want){ b.want=want; schedule(S,b.delay,()=>{ b.on=want; if(b.want===want) b.want=undefined; }); } }
     if(b.id==='comparator'){ const r=inputBehind(S,P,b), s=sideInput(S,b), out=b.mode==='s'?Math.max(0,r-s):(r>=s?r:0);
       if(out!==b.out&&b.want!==out){ b.want=out; schedule(S,1,()=>{ if(b.want===out){ b.out=out; b.want=undefined; } }); } else if(out===b.out) b.want=undefined; }
-    if(isPiston(b)){ const on=P.act.has(k); if(on!==b.ext&&!b.moving){ b.moving=true; schedule(S,1,()=>{ b.moving=false; if(b.ext!==on) movePiston(S,b,on); }); } }
+    if(isPiston(b)){ const on=P.act.has(k);
+      // Java: a sticky piston powered for under 3 game ticks (1 redstone tick here) drops its block
+      if(on&&!b.pwOn){ b.pwOn=true; b.pwT=S.t; } else if(!on&&b.pwOn){ b.pwOn=false; if(S.opts.java&&b.id==='spiston'&&S.t-b.pwT<=1&&S.t>(S.opts.settle||0)) b.spit=true; }
+      if(on!==b.ext&&!b.moving){ b.moving=true; schedule(S,1,()=>{ b.moving=false; if(b.ext!==on) movePiston(S,b,on); }); } }
     if(b.id==='bulb'){ const on=P.act.has(k); if(on&&!b.pw) schedule(S,1,()=>{ b.lit=!b.lit; }); b.pw=on; }
     if(b.id==='crafter'){ const on=P.act.has(k); if(on&&!b.pw) schedule(S,2,()=>craft(S,b)); b.pw=on; }
     if(b.id==='hopper'){ b.locked=P.act.has(k); if(b.cd>0){ b.cd--; continue; } if(b.locked) continue;

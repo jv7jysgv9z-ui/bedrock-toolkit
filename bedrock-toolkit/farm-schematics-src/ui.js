@@ -2,8 +2,11 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MEM={}; // used when the browser or viewer blocks saving
-function store(k,v){ try{ if(v===undefined){ const r=localStorage.getItem(k); return r?JSON.parse(r):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){ if(v===undefined) return k in MEM?MEM[k]:null; MEM[k]=v; } }
+// Java keeps its own ticked steps, materials and options: some builds have a different Java plan.
+const edKey=k=>FS_JAVA&&/^fs\.(steps|got|opts)\./.test(k)?'fs.java.'+k.slice(3):k;
+function store(k,v){ k=edKey(k); try{ if(v===undefined){ const r=localStorage.getItem(k); return r?JSON.parse(r):null; } localStorage.setItem(k,JSON.stringify(v)); }catch(e){ if(v===undefined) return k in MEM?MEM[k]:null; MEM[k]=v; } }
 const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const plural=(n,w,ws)=>n+' '+(n===1?w:(ws||w+'s'));
 
 const ST={f:null,v:null,flow:null,groups:[],g:0,sel:null,hl:null,rot:0,opts:{}};
@@ -53,6 +56,7 @@ function glyph(c,px,py,flowDir){
     case 'cane': case 'stem': return r(shade(col,1.5))+`<path d="M${cx} ${py+8.5}V${py+2.5}M${cx} ${py+5.5}l-2.4 -2M${cx} ${py+4.5}l2.4 -2" stroke="${shade(col,.7)}" stroke-width="1" stroke-linecap="round"/>`;
     case 'grow': return `<rect x="${px+1}" y="${py+1}" width="8" height="8" fill="${col}" fill-opacity=".45" stroke="#6B9A3A" stroke-width=".5" stroke-dasharray="1.2 1"/>`;
     case 'fruit': return `<circle cx="${cx}" cy="${cy}" r="3.4" fill="${col}" fill-opacity=".35" stroke="#C47A12" stroke-width=".6" stroke-dasharray="1.2 1"/>`;
+    case 'zombie': return `<circle cx="${cx}" cy="${py+3}" r="1.6" fill="#3E7A2A"/><path d="M${cx-2.6} ${py+8.6}q2.6 -5 5.2 0Z" fill="#3E7A2A"/><path d="M${cx-1.6} ${py+5.6}h-2.2M${cx+1.6} ${py+5.6}h2.2" stroke="#3E7A2A" stroke-width=".9"/>`;
     case 'stand': return `<circle cx="${cx}" cy="${py+3}" r="1.5" fill="#6A3FC8"/><path d="M${cx-2.6} ${py+8.6}q2.6 -5 5.2 0Z" fill="#6A3FC8"/>`;
     case 'keep': return `<path d="M${px+2} ${py+2}L${px+8} ${py+8}M${px+8} ${py+2}L${px+2} ${py+8}" stroke="#9AA096" stroke-width=".6" stroke-dasharray="1 1"/>`;
     case 'grass': return r(shade(col,.62))+`<rect x="${px+.3}" y="${py+.3}" width="9.4" height="6" fill="${col}"/><path d="M${px+2} ${py+6.3}v1.6M${px+5} ${py+6.3}v2.2M${px+8} ${py+6.3}v1.4" stroke="${col}" stroke-width=".8"/>`;
@@ -253,6 +257,8 @@ function groupOf(y){ return ST.groups.findIndex(g=>y>=g.from&&y<=g.to); }
 function renderFarm(){
   const f=ST.f, v=ST.v, m=materials(v), raw=rawCost(m);
   $('#fName').textContent=f.name; const lv=$('#fLevel'); lv.textContent=f.level; lv.className='tag '+f.level.toLowerCase();
+  const js=$('#fJava'), j=FS_JAVA&&f.java; js.hidden=!j;
+  if(j){ js.className='jstat ed-j s-'+j.s; js.innerHTML='<b>'+esc(JLABEL[j.s])+'.</b>'+esc(cap(j.why.replace(/^(Bedrock only( for now)?|Works (the same )?in Java( too)?|Should work the same in Java|Java has its own (plan|version|commands)( here)?)[:.] ?/,''))); }
   const rs=!!f.kind; $('#fMakesL').textContent=rs?'What it does':'Makes'; $('#fRateL').textContent=rs?'Using it':'How much';
   $('#fMakes').textContent=f.makes; $('#fRate').textContent=f.rate;
   $('#fSize').textContent=v.X+' × '+v.Z+' blocks, '+v.Y+' tall';
@@ -295,8 +301,13 @@ function rebuild(keepLayer){
   if(!keepLayer) ST.g=0; ST.g=Math.min(ST.g,ST.groups.length-1); ST.sel=null;
   renderFarm(); renderLayer();
 }
+/* In Java the farm's text comes from its Java entry where that differs (logic.js, JAVA). */
+const JLABEL={same:'Works in Java',changed:'Java: build it a little differently',java:'Java version',bedrock:'Bedrock only'};
+const JBADGE={same:'Works in Java',changed:'Java: changes',java:'Java version',bedrock:'Bedrock only'};
+function edView(f){ const j=FS_JAVA&&f.java; if(!j) return f;
+  return Object.assign({},f,{rate:j.rate||f.rate,where:j.where||f.where,how:j.how||f.how,steps:j.steps||f.steps,notes:j.notes||f.notes,hints:Object.assign({},f.hints||{},j.hints||{})}); }
 function pickFarm(id){
-  ST.f=FARMS.find(f=>f.id===id)||FARMS[0]; store('fs.farm',ST.f.id);
+  ST.f=edView(FARMS.find(f=>f.id===id)||FARMS[0]); store('fs.farm',ST.f.id);
   const saved=store('fs.opts.'+ST.f.id)||{}; ST.opts={}; (ST.f.options||[]).forEach(o=>ST.opts[o.key]=o.key in saved?!!saved[o.key]:o.def);
   ST.hl=null;
   $$('#pickers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.farm===ST.f.id));
@@ -316,11 +327,18 @@ function printPlans(){
 }
 
 /* ---------- Wiring ---------- */
-const pickBtn=f=>`<button type="button" role="tab" data-farm="${f.id}" aria-selected="false"><span class="pn">${esc(f.name)}</span><span class="pm">${esc(f.makes)}</span><span class="tag ${f.level.toLowerCase()}">${esc(f.level)}</span></button>`;
+const pickBtn=f=>{ const j=FS_JAVA&&f.java;
+  return `<button type="button" role="tab" data-farm="${f.id}" aria-selected="false"${j?` class="s-${j.s}" title="${esc(JLABEL[j.s])}"`:''}><span class="pn">${esc(f.name)}</span><span class="pm">${esc(f.makes)}</span><span class="tags"><span class="tag ${f.level.toLowerCase()}">${esc(f.level)}</span>${j?`<span class="jb s-${j.s}">${esc(JBADGE[j.s])}</span>`:''}</span></button>`; };
 $('#picker').innerHTML=FARMS.filter(f=>!f.kind).map(pickBtn).join('');
 $('#picker2').innerHTML=FARMS.filter(f=>f.kind==='redstone').map(pickBtn).join('');
 $('#picker3').innerHTML=FARMS.filter(f=>f.kind==='weapon').map(pickBtn).join('');
 $('#pickers').addEventListener('click',e=>{ const b=e.target.closest('[data-farm]'); if(b) pickFarm(b.dataset.farm); });
+/* The Bedrock / Java switch: shared with the toolkit (bt.edition). The plans read it once, so switching reloads. */
+const EDITION=FS_JAVA?'java':'bedrock';
+function setEdition(ed){ ed=ed==='java'?'java':'bedrock'; store('bt.edition',ed); if(ed===EDITION) return;
+  if(VIEWER){ location.reload(); return; } const u=new URL(location.href); u.searchParams.delete('edition'); if(u.href!==location.href) location.replace(u.href); else location.reload(); }
+$$('.edsw [data-edition]').forEach(b=>{ b.setAttribute('aria-checked',String(b.dataset.edition===EDITION)); b.addEventListener('click',()=>setEdition(b.dataset.edition)); });
+window.addEventListener('storage',e=>{ if(e.key==='bt.edition'){ let v='bedrock'; try{ v=JSON.parse(e.newValue)==='java'?'java':'bedrock'; }catch(x){} if(v!==EDITION) location.reload(); } });
 $('#lyPrev').addEventListener('click',()=>setGroup(ST.g-1));
 $('#lyNext').addEventListener('click',()=>setGroup(ST.g+1));
 $('#lyRange').addEventListener('input',e=>setGroup(+e.target.value));
