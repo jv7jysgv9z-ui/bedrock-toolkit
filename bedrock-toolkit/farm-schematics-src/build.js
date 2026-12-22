@@ -17,6 +17,7 @@ ${fs.readFileSync(d+'style.css','utf8').trim()}
 </head>
 <body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
 ${fs.readFileSync(d+'body.html','utf8').trim()}
 <script>
 ${fs.readFileSync(d+'../shared-src/blocktex.js','utf8').trim()}

@@ -435,6 +435,28 @@ function cuboids(L,x0,z0,x1,z1){
 }
 function blockSpec(e){ const n=e.name.replace(/^minecraft:/,''); const ks=Object.keys(e.states||{}); if(!ks.length) return n;
   return n+' ['+ks.map(k=>'"'+k+'"='+(typeof e.states[k]==='string'?'"'+e.states[k]+'"':String(e.states[k]))).join(',')+']'; }
+/* Java Edition: the same blocks under Java's names and block states ("oak_stairs[facing=east,half=bottom]"). */
+const JAVA_NAME={hardened_clay:'terracotta',magma:'magma_block',melon_block:'melon',snow:'snow_block',snow_layer:'snow',lit_pumpkin:'jack_o_lantern',
+  brick_block:'bricks',undyed_shulker_box:'shulker_box',web:'cobweb',waterlily:'lily_pad',reeds:'sugar_cane',slime:'slime_block',quartz_ore:'nether_quartz_ore',
+  noteblock:'note_block',golden_rail:'powered_rail',yellow_flower:'dandelion',stonecutter_block:'stonecutter',grass_path:'dirt_path'};
+const STAIR_FACING=['east','west','south','north'];  // weirdo_direction 0-3, the way the stairs go up = Java's facing
+function javaName(n){ n=String(n).replace(/^minecraft:/,''); return JAVA_NAME[n]||n; }
+function javaSpec(e){
+  const n=e.name.replace(/^minecraft:/,''), s=e.states||{}, o={};
+  const lb=/^light_block_(\d+)$/.exec(n); if(lb) return 'light[level='+lb[1]+']';
+  if('weirdo_direction' in s) o.facing=STAIR_FACING[s.weirdo_direction]||'east';
+  if('upside_down_bit' in s) o.half=s.upside_down_bit?'top':'bottom';
+  if('minecraft:cardinal_direction' in s) o.facing=s['minecraft:cardinal_direction'];
+  if('upper_block_bit' in s) o.half=s.upper_block_bit?'upper':'lower';
+  if('door_hinge_bit' in s) o.hinge=s.door_hinge_bit?'right':'left';
+  if('open_bit' in s) o.open=!!s.open_bit;
+  if('pillar_axis' in s) o.axis=s.pillar_axis;
+  if('moisturized_amount' in s) o.moisture=s.moisturized_amount;
+  if('growth' in s) o.age=n==='beetroot'?Math.min(3,Math.round(s.growth*3/7)):s.growth;   // Java beetroots have 4 stages, not 8
+  if(n==='snow_layer') o.layers=Math.min(8,(+s.height||0)+1);
+  if(/_leaves$/.test(n)) o.persistent=true;   // leaves placed by commands would otherwise decay away from logs
+  const ks=Object.keys(o); return javaName(n)+(ks.length?'['+ks.map(k=>k+'='+o[k]).join(',')+']':'');
+}
 const LATE=/door|torch|lantern|carpet|rail|button|pressure_plate|sapling|flower|poppy|dandelion|cornflower|bluet|tulip|daisy|short_grass|fern|bush|wheat|carrots|potatoes|beetroot|snow_layer|lightning_rod/;
 // split a /fill box so no command is more than 32,768 blocks
 function splitBox(b){ const out=[], max=32768; const w=b.x1-b.x0+1, d=b.z1-b.z0+1, h=b.y1-b.y0+1; if(w*d*h<=max) return [b];
@@ -448,7 +470,7 @@ function commands(L,origin,o){
     if(o.clear){ const yb=(o.clearFrom||0); const top=Math.max(L.SY+4,o.clearTo||0); for(const b of splitBox({x0:px,y0:yb,z0:pz,x1,y1:top,z1})) cmds.push('/fill '+(ox+b.x0)+' '+(oy+b.y0)+' '+(oz+b.z0)+' '+(ox+b.x1)+' '+(oy+b.y1)+' '+(oz+b.z1)+' air'); }
     const bx=cuboids(L,px,pz,x1,z1); const early=[], late=[];
     for(const b of bx){ const e=L.palette[b.id]; (LATE.test(e.name)?late:early).push(b); }
-    for(const b of early.concat(late)) for(const s of splitBox(b)){ const spec=blockSpec(L.palette[b.id]);
+    for(const b of early.concat(late)) for(const s of splitBox(b)){ const spec=(o.java?javaSpec:blockSpec)(L.palette[b.id]);
       cmds.push(s.x0===s.x1&&s.y0===s.y1&&s.z0===s.z1?'/setblock '+(ox+s.x0)+' '+(oy+s.y0)+' '+(oz+s.z0)+' '+spec:'/fill '+(ox+s.x0)+' '+(oy+s.y0)+' '+(oz+s.z0)+' '+(ox+s.x1)+' '+(oy+s.y1)+' '+(oz+s.z1)+' '+spec); }
     if(cmds.length) out.push({x0:ox+px,z0:oz+pz,x1:ox+x1,z1:oz+z1,center:[ox+Math.floor((px+x1)/2),oz+Math.floor((pz+z1)/2)],cmds});
   }
@@ -482,6 +504,6 @@ function turnStates(s){ if(!s) return s; const o=Object.assign({},s);
   if(o.pillar_axis==='x') o.pillar_axis='z'; else if(o.pillar_axis==='z') o.pillar_axis='x';
   return o; }
 
-return {city,maze,commands,cuboids,materials,pack,unpack,rotate,blockSpec,THEMES,MAZE_THEMES,TYPES,PLAN,CITY_DEFAULTS,MAZE_DEFAULTS,seedOf,makeLayout};
+return {city,maze,commands,cuboids,materials,pack,unpack,rotate,blockSpec,javaSpec,javaName,THEMES,MAZE_THEMES,TYPES,PLAN,CITY_DEFAULTS,MAZE_DEFAULTS,seedOf,makeLayout};
 })();
 if(typeof module!=='undefined') module.exports=LGEN;

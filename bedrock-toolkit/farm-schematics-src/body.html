@@ -6,10 +6,18 @@
         <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Plans</p>
         <h1>Farm and redstone schematics</h1>
       </div>
-      <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
+      <div class="toolbar">
+        <div class="seg edsw" role="radiogroup" aria-label="Which Minecraft do you play?" title="Which Minecraft do you play? The plans, numbers and notes follow that edition.">
+          <button type="button" role="radio" data-edition="bedrock" aria-checked="true">Bedrock</button>
+          <button type="button" role="radio" data-edition="java" aria-checked="false">Java</button>
+        </div>
+        <button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button>
+      </div>
     </div>
-    <p class="lede">Block-by-block plans for automatic farms, a fishing hut for enchanted books, redstone builds (hidden doors including a Jeb door that works in Bedrock, a 3x3 piston door and a vault door, a code lock, an item sorter, auto-crafters, a water elevator, a flying machine and a TNT tunnel bore) and two TNT weapons (a railgun and a TNT fishing rod), all for Bedrock. Step through the layers from the bottom up, turn the 3D view, and tick off materials and steps as you build.</p>
-    <p class="callout">These plans follow Bedrock's rules from the Minecraft Wiki, and a water, redstone or TNT flight simulation checked every one. They haven't been built in a real world yet, so build each one in a creative copy of your world first.</p>
+    <p class="lede ed-b">Block-by-block plans for automatic farms, a fishing hut for enchanted books, redstone builds (hidden doors including a Jeb door that works in Bedrock, a 3x3 piston door and a vault door, a code lock, an item sorter, auto-crafters, a water elevator, a flying machine and a TNT tunnel bore) and two TNT weapons (a railgun and a TNT fishing rod), all for Bedrock. Step through the layers from the bottom up, turn the 3D view, and tick off materials and steps as you build.</p>
+    <p class="callout ed-b">These plans follow Bedrock's rules from the Minecraft Wiki, and a water, redstone or TNT flight simulation checked every one. They haven't been built in a real world yet, so build each one in a creative copy of your world first.</p>
+    <p class="lede ed-j">Block-by-block plans for automatic farms, a fishing hut for enchanted books, redstone builds (hidden doors, a code lock, an item sorter, auto-crafters, a water elevator) and two TNT weapons, shown for Java Edition. Each plan says whether it works the same in Java, has its own Java version, or only works in Bedrock. Step through the layers from the bottom up, turn the 3D view, and tick off materials and steps as you build.</p>
+    <p class="callout ed-j">The Java numbers and notes follow Java's rules from the Minecraft Wiki. The redstone builds were checked again with a simulation of Java's redstone (quasi-connectivity, how dust points, sticky pistons dropping blocks), and the Java iron farm and fishing hut were checked for golem spawn spots and open water. None has been built in a real world yet, so build each one in a creative copy of your world first.</p>
   </header>
 
   <div id="pickers">
@@ -23,6 +31,7 @@
 
   <section class="pane" aria-labelledby="fName">
     <div class="fhead"><h2 id="fName"></h2><span class="tag" id="fLevel"></span></div>
+    <p class="jstat ed-j" id="fJava" hidden></p>
     <div class="facts">
       <div><span id="fMakesL">Makes</span><b id="fMakes"></b></div>
       <div><span id="fRateL">How much</span><b id="fRate"></b></div>

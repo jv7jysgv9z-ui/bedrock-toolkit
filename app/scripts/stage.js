@@ -8,6 +8,8 @@
  *                                    website/build_public.py (sample portals), checked for
  *                                    private strings a second time here.
  *
+ * Both builds also get the app's own pages from app/pages/ (the Bedrock / Java start screen).
+ *
  * Output: app/stage/pages/ (pages, fonts, icons), app/stage/build-info.json, app/stage/icon.png.
  */
 'use strict';
@@ -24,6 +26,7 @@ const TOOLKIT_DIR = path.join(REPO, 'bedrock-toolkit');
 const BUILD_PUBLIC = path.join(REPO, 'website', 'build_public.py');
 const ASSETS = path.join(REPO, 'website', 'assets');
 const FONTS = path.join(APP, 'fonts');
+const APP_PAGES = path.join(APP, 'pages');
 const PKG = require(path.join(APP, 'package.json'));
 const { blobSha } = require(path.join(APP, 'src', 'page-updates.js'));
 const REPO_SLUG = 'jv7jysgv9z-ui/bedrock-toolkit';
@@ -98,6 +101,12 @@ function copyFonts() {
   }
 }
 
+function copyAppPages() {
+  for (const f of fs.readdirSync(APP_PAGES)) {
+    if (/\.(html|svg|png|css)$/.test(f)) fs.copyFileSync(path.join(APP_PAGES, f), path.join(PAGES, f));
+  }
+}
+
 function stagePersonal(flavor) {
   for (const name of Object.values(flavor.pages)) {
     const src = path.join(TOOLKIT_DIR, name);
@@ -167,6 +176,7 @@ function main() {
 
   if (which === 'personal') stagePersonal(flavor);
   else stagePublic(flavor);
+  copyAppPages();
   copyFonts();
   fs.copyFileSync(path.join(ASSETS, 'icon-512.png'), path.join(STAGE, 'icon.png'));
   fs.copyFileSync(path.join(ASSETS, 'icon-512.png'), path.join(PAGES, 'app-icon.png'));

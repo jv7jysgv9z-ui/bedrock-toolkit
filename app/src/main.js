@@ -4,8 +4,9 @@
  * The pages (toolkit, Farm Schematics, World Viewer) are served from inside the app at
  * bt://toolkit/, so they share one origin and one set of saved data, links between them work
  * like on the website, and nothing needs the internet. Links to other sites open in the
- * normal browser. Downloads get a proper Save dialog, and behavior packs can go straight into
- * Minecraft.
+ * normal browser. Downloads get a proper Save dialog, behavior packs can go straight into
+ * Minecraft and data packs straight into a Java world. The first time it starts (or every time,
+ * if you ask) it shows a start screen where you pick Bedrock or Java.
  */
 'use strict';
 const {
@@ -33,6 +34,9 @@ const TOOLS = [
   ['combat', 'Combat'], ['redstone', 'Redstone'], ['world', 'World'],
 ];
 const PACK_FILE = /\.(mcpack|mcaddon|mcworld|mctemplate)$/i;
+const DATAPACK_FILE = /-datapack\.zip$/i; // the toolkit's Java data packs
+const EDITIONS = ['bedrock', 'java'];
+const PICKER = 'edition.html'; // the start screen (app/pages/edition.html)
 const BG = { light: '#F3F1EC', dark: '#0F1216' };
 
 // Tests point these somewhere disposable.
@@ -59,6 +63,59 @@ function saveSettings() {
     fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
     fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(settings, null, 2));
   } catch (e) { /* not worth bothering anyone about */ }
+}
+
+/* ---------- edition (Bedrock or Java) ---------- */
+
+// The toolkit saves the edition itself (bt.edition) and shows it as data-edition on the page. The app keeps
+// a copy so it can open the toolkit set up for it, tick the Edition menu and know when to show the start screen.
+function edition() {
+  return EDITIONS.includes(settings.edition) ? settings.edition : null;
+}
+function editionArg(argv) {
+  const a = (argv.find(x => x.startsWith('--edition=')) || '').slice(10).toLowerCase();
+  return EDITIONS.includes(a) ? a : null;
+}
+// The page reads ?edition= once, saves it and takes it off the address.
+function toolkitUrl(hash) {
+  const ed = edition();
+  return `${ORIGIN}/${encodeURI(INFO.pages.start)}${ed ? '?edition=' + ed : ''}${hash ? '#' + hash : ''}`;
+}
+function pickerUrl(hash) {
+  const q = new URLSearchParams();
+  if (edition()) q.set('current', edition());
+  if (settings.askEdition) q.set('ask', '1');
+  const qs = q.toString();
+  return `${ORIGIN}/${PICKER}${qs ? '?' + qs : ''}${hash ? '#' + hash : ''}`;
+}
+function rememberEdition(ed) {
+  if (!EDITIONS.includes(ed) || settings.edition === ed) return;
+  settings.edition = ed;
+  saveSettings();
+  buildMenu();
+}
+function hashOf(url) {
+  try { return new URL(url).hash.slice(1); } catch (e) { return ''; }
+}
+// Every open toolkit window switches (the page saves the choice and reloads); the start screen goes on to the toolkit.
+function switchEdition(ed) {
+  rememberEdition(ed);
+  const wins = BrowserWindow.getAllWindows().filter(w => [INFO.pages.start, PICKER].includes(pageOf(w.webContents.getURL())));
+  if (!wins.length) {
+    const w = mainWindow || createMainWindow();
+    focusWindow(w);
+    load(w, toolkitUrl());
+    return;
+  }
+  for (const w of wins) {
+    if (pageOf(w.webContents.getURL()) === PICKER) load(w, toolkitUrl(hashOf(w.webContents.getURL())));
+    else w.webContents.executeJavaScript(`typeof setEdition==='function'?setEdition(${JSON.stringify(ed)}):location.reload()`).catch(() => {});
+  }
+}
+function showPicker() {
+  const w = windowShowing(INFO.pages.start) || mainWindow || createMainWindow();
+  focusWindow(w);
+  load(w, pickerUrl());
 }
 
 /* ---------- where each page comes from ---------- */
@@ -374,7 +431,7 @@ function visibleBounds(b) {
   return onScreen ? b : null;
 }
 
-function createMainWindow(hash) {
+function createMainWindow(hash, pick) {
   const saved = settings.window || {};
   const bounds = visibleBounds(saved.bounds);
   const win = new BrowserWindow(windowOptions(bounds ? { ...bounds } : {}));
@@ -386,7 +443,7 @@ function createMainWindow(hash) {
     saveSettings();
   });
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
-  load(win, pageUrl(INFO.pages.start, hash));
+  load(win, pick ? pickerUrl(hash) : toolkitUrl(hash));
   return win;
 }
 
@@ -533,6 +590,55 @@ function wireDownloads(ses) {
     const win = BrowserWindow.fromWebContents(contents) || mainWindow || undefined;
     const downloads = app.getPath('downloads');
 
+    if (DATAPACK_FILE.test(name)) {
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'question',
+        title: 'Data pack',
+        message: `Add ${name} to a Java world?`,
+        detail: 'Pick the world\'s folder and the pack goes into its datapacks folder. Then open the world '
+          + '(or type /reload if it\'s open) and run the pack\'s function, as the toolkit explains.',
+        buttons: ['Pick a world…', 'Save as…', 'Cancel'],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      });
+      if (choice === 2) { event.preventDefault(); return; }
+      if (choice === 0) {
+        const saves = process.env.BT_MC_SAVES || path.join(app.getPath('appData'), '.minecraft', 'saves');
+        const picked = dialog.showOpenDialogSync(win, {
+          title: 'Pick your world\'s folder (in .minecraft\\saves)',
+          defaultPath: fs.existsSync(saves) ? saves : app.getPath('appData'),
+          properties: ['openDirectory'],
+        });
+        const world = picked && picked[0];
+        if (!world) { event.preventDefault(); return; }
+        if (fs.existsSync(path.join(world, 'level.dat'))) {
+          const dir = path.join(world, 'datapacks');
+          fs.mkdirSync(dir, { recursive: true });
+          const target = path.join(dir, name); // a newer copy of the same pack replaces the old one
+          item.setSavePath(target);
+          item.once('done', (e, state) => {
+            if (state !== 'completed') return;
+            dialog.showMessageBox(win, {
+              type: 'info',
+              title: 'Data pack added',
+              message: `${name} is in ${path.basename(world)}'s datapacks folder`,
+              detail: 'Open the world, or type /reload if it\'s already open. /datapack list shows it as file/' + name + '.',
+            });
+          });
+          return;
+        }
+        dialog.showMessageBoxSync(win, {
+          type: 'warning',
+          title: 'Not a world folder',
+          message: 'That folder isn\'t a Minecraft world',
+          detail: 'A world folder has a file called level.dat in it. Your worlds are in .minecraft\\saves. Pick where to save the pack instead.',
+          buttons: ['OK'],
+          noLink: true,
+        });
+      }
+    }
+
     if (PACK_FILE.test(name)) {
       const choice = dialog.showMessageBoxSync(win, {
         type: 'question',
@@ -670,6 +776,16 @@ function buildMenu() {
       ],
     },
     {
+      label: 'Edition',
+      submenu: [
+        { label: 'Bedrock Edition', type: 'radio', checked: edition() !== 'java', click: () => switchEdition('bedrock') },
+        { label: 'Java Edition', type: 'radio', checked: edition() === 'java', click: () => switchEdition('java') },
+        { type: 'separator' },
+        { label: 'Ask which edition when the app starts', type: 'checkbox', checked: !!settings.askEdition, click: item => { settings.askEdition = item.checked; saveSettings(); } },
+        { label: 'Show the edition start screen', click: showPicker },
+      ],
+    },
+    {
       label: 'View',
       submenu: [
         { role: 'reload' },
@@ -707,6 +823,8 @@ function setJumpList() {
     program: process.execPath, arguments: arg, title, description, iconPath: process.execPath, iconIndex: 0,
   });
   app.setUserTasks([
+    task('Bedrock Edition tools', '--edition=bedrock', 'Open the toolkit set up for Bedrock'),
+    task('Java Edition tools', '--edition=java', 'Open the toolkit set up for Java'),
     task('Portals', '--open=portal', 'Nether portals and hubs'),
     task('Commands', '--open=commands', 'Command builder'),
     task('Farm Schematics', '--open=farm', 'Farm, redstone and TNT build plans'),
@@ -715,8 +833,10 @@ function setJumpList() {
 }
 
 function openFromArgs(argv) {
+  const ed = editionArg(argv);
+  if (ed) switchEdition(ed);
   const arg = (argv.find(a => a.startsWith('--open=')) || '').slice(7);
-  if (!arg) return false;
+  if (!arg) return !!ed;
   if (arg === 'farm') openPage(INFO.pages.farm);
   else if (arg === 'world-viewer') openPage(INFO.pages.world);
   else if (TOOLS.some(([id]) => id === arg)) openTool(arg);
@@ -758,10 +878,25 @@ if (!app.requestSingleInstanceLock()) {
       if (settings.theme !== t) { settings.theme = t; saveSettings(); }
     });
 
+    // The toolkit's Bedrock / Java switch keeps the Edition menu in step.
+    ipcMain.on('bt:edition', (event, ed) => {
+      if (!isInternal(event.senderFrame && event.senderFrame.url)) return;
+      rememberEdition(ed);
+    });
+    // The start screen's "Ask me every time the app starts" box.
+    ipcMain.on('bt:ask-edition', (event, every) => {
+      if (!isInternal(event.senderFrame && event.senderFrame.url)) return;
+      if (settings.askEdition !== !!every) { settings.askEdition = !!every; saveSettings(); buildMenu(); }
+    });
+
+    // A jump list entry can name the edition; otherwise the start screen shows the first time (or every time, if asked).
+    const startEd = editionArg(process.argv);
+    if (startEd) { settings.edition = startEd; saveSettings(); }
     buildMenu();
     setJumpList();
     const startArg = (process.argv.find(a => a.startsWith('--open=')) || '').slice(7);
-    createMainWindow(TOOLS.some(([id]) => id === startArg) ? startArg : undefined);
+    const pick = !startEd && (!edition() || !!settings.askEdition);
+    createMainWindow(TOOLS.some(([id]) => id === startArg) ? startArg : undefined, pick);
     if (startArg === 'farm' || startArg === 'world-viewer') openFromArgs(process.argv);
   });
 

@@ -96,7 +96,7 @@ function renderNotes(){
 
 /* ---------- materials ---------- */
 function renderGenMats(){
-  const m=LGEN.materials(cur.layout); cur.mats=m;
+  const m=LGEN.materials(cur.layout).map(([k,n])=>[JAVA?LGEN.javaName(k.replace(/ \(bucket\)$/,''))+(/ \(bucket\)$/.test(k)?' (bucket)':''):k,n]); cur.mats=m;
   $('#gMats').innerHTML=m.map(([k,v])=>'<li><span>'+esc(pretty(k))+'</span><b>'+fmt(v)+(v>=64?' <small>('+stackTxt(v,64)+')</small>':'')+'</b></li>').join('');
 }
 $('#gToMats').addEventListener('click',()=>{
@@ -216,7 +216,7 @@ function setView(v){ GEN.view=v; saveGen(); segPick('gView','gv',v); const is3=v
   if(!cur) return; if(is3) load3d(true); else { buildPlan(); drawPlan(); } }
 
 /* ---------- commands and behavior pack ---------- */
-function ensureCmds(){ if(!cmdsDirty) return; const L=cur.layout; cmdParts=LGEN.commands(L,[GEN.ox,GEN.oy-cur.ground,GEN.oz],{part:64,clear:GEN.clear,clearFrom:cur.ground+1,clearTo:L.SY+8}); cmdsDirty=false; if(partSel>=cmdParts.length) partSel=0; }
+function ensureCmds(){ if(!cmdsDirty) return; const L=cur.layout; cmdParts=LGEN.commands(L,[GEN.ox,GEN.oy-cur.ground,GEN.oz],{part:64,clear:GEN.clear,clearFrom:cur.ground+1,clearTo:L.SY+8,java:JAVA}); cmdsDirty=false; if(partSel>=cmdParts.length) partSel=0; }
 function renderCmds(){
   if(!cur||!$('#gCmdBox').open){ return; }
   ensureCmds(); const total=cmdParts.reduce((a,p)=>a+p.cmds.length,0), L=cur.layout;
@@ -234,13 +234,10 @@ $('#gTpCopy').addEventListener('click',e=>copyText($('#gTp').textContent,e.curre
 $('#gPack').addEventListener('click',()=>{
   if(!cur) return; ensureCmds();
   const slug=((cur.kind==='city'?'city_':'maze_')+String(P().seed)).toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'layout';
-  const files=[], L=cur.layout, lines=[];
-  cmdParts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,''));
-    for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); files.push({name:'functions/toolkit/'+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit/'+slug+'/'+nm+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
-  const manifest={format_version:2,header:{name:'Toolkit: '+cur.name,description:'Made with Bedrock Toolkit. Seed '+P().seed+'. Run /function toolkit/'+slug+'/part_1 and so on.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]};
-  files.unshift({name:'manifest.json',text:JSON.stringify(manifest,null,2)});
-  const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#gPackMsg').innerHTML='Open the downloaded file to import it into Minecraft, then turn the pack on under Behavior Packs in your world\'s settings (this turns off achievements for that world). Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
+  const fns=[], lines=[];
+  cmdParts.forEach((p,i)=>{ for(let k=0,j=0;k<p.cmds.length;k+=9000,j++){ const nm=slug+'/part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); fns.push({path:nm,lines:p.cmds.slice(k,k+9000)}); lines.push(fnCmd(nm)+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
+  makePack(slug,cur.name,'Made with Bedrock Toolkit. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
+  $('#gPackMsg').innerHTML=esc(PACK_STEPS)+' Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
 /* ---------- hand-off to the World Viewer ---------- */

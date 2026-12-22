@@ -1,5 +1,5 @@
 /* ---------- World Viewer ----------
-   Reads a Bedrock world in a Web Worker (worldread.js), draws a top-down map from the highest block in each
+   Reads a Bedrock or Java world in a Web Worker (worldread.js), draws a top-down map from the highest block in each
    column, opens any area in 3D (voxel3d.js), measures, and places cities and mazes (layoutgen.js). */
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -13,34 +13,53 @@ function copyText(text,btn){ const old=btn.textContent, done=m=>{ btn.textConten
   try{ navigator.clipboard.writeText(text).then(()=>done('Copied'),fb); }catch(e){ fb(); } }
 const BIOME_NAMES={0:'Ocean',1:'Plains',2:'Desert',3:'Windswept hills',4:'Forest',5:'Taiga',6:'Swamp',7:'River',8:'Nether wastes',9:'The End',10:'Legacy frozen ocean',11:'Frozen river',12:'Snowy plains',13:'Snowy mountains',14:'Mushroom fields',15:'Mushroom shore',16:'Beach',17:'Desert hills',18:'Wooded hills',19:'Taiga hills',20:'Mountain edge',21:'Jungle',22:'Jungle hills',23:'Sparse jungle',24:'Deep ocean',25:'Stony shore',26:'Snowy beach',27:'Birch forest',28:'Birch forest hills',29:'Dark forest',30:'Snowy taiga',31:'Snowy taiga hills',32:'Old growth pine taiga',33:'Giant tree taiga hills',34:'Windswept forest',35:'Savanna',36:'Savanna plateau',37:'Badlands',38:'Wooded badlands',39:'Badlands plateau',40:'Warm ocean',41:'Deep warm ocean',42:'Lukewarm ocean',43:'Deep lukewarm ocean',44:'Cold ocean',45:'Deep cold ocean',46:'Frozen ocean',47:'Deep frozen ocean',48:'Bamboo jungle',49:'Bamboo jungle hills',129:'Sunflower plains',130:'Desert lakes',131:'Windswept gravelly hills',132:'Flower forest',133:'Taiga mountains',134:'Swamp hills',140:'Ice spikes',149:'Modified jungle',151:'Modified jungle edge',155:'Old growth birch forest',156:'Tall birch hills',157:'Dark forest hills',158:'Snowy taiga mountains',160:'Old growth spruce taiga',161:'Giant spruce taiga hills',162:'Windswept gravelly hills+',163:'Windswept savanna',164:'Shattered savanna plateau',165:'Eroded badlands',166:'Modified wooded badlands',167:'Modified badlands plateau',178:'Soul sand valley',179:'Crimson forest',180:'Warped forest',181:'Basalt deltas',182:'Jagged peaks',183:'Frozen peaks',184:'Snowy slopes',185:'Grove',186:'Meadow',187:'Lush caves',188:'Dripstone caves',189:'Stony peaks',190:'Deep dark',191:'Mangrove swamp',192:'Cherry grove',193:'Pale garden'};
 const DIMS=['Overworld','Nether','End'];
+// the edition picked on the toolkit (or here): help text, and which commands the sample land gets. Worlds open either way.
+let JAVA=document.documentElement.getAttribute('data-edition')==='java';
 const NONE=-32768;
 
 /* ---------- the reader runs in a worker when it can ---------- */
 function makeHandler(WR,send){
   let W=null; const td=new TextDecoder();
   const bytesOf=async f=>f.bytes||new Uint8Array(await f.file.arrayBuffer());
+  // a Java world's files are read in pieces when needed: [{name, size, read(offset,length)}]
+  const javaFiles=(entries,zip)=>entries.filter(e=>WR.isJavaFile(e.name)).map(e=>{
+    if(e.file) return {name:e.name,size:e.file.size,read:async(o,n)=>new Uint8Array(await e.file.slice(o,o+n).arrayBuffer())};
+    if(e.bytes) return {name:e.name,size:e.bytes.length,read:async(o,n)=>e.bytes.subarray(o,o+n)};
+    // inside a zip: unpack the file on first use, and keep the last few
+    return {name:e.name,size:e.zip.usize,read:async(o,n)=>{ let b=zip.cache.get(e.name); if(!b){ b=await WR.zipRead(zip.readAt,e.zip); zip.cache.set(e.name,b); if(zip.cache.size>6) zip.cache.delete(zip.cache.keys().next().value); } return b.subarray(o,o+n); }};
+  });
+  const bounds=dims=>dims.map(s=>{ if(!s.size) return null; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const k of s){ const i=k.indexOf(','), x=+k.slice(0,i), z=+k.slice(i+1); if(x<a)a=x; if(x>b)b=x; if(z<c)c=z; if(z>d)d=z; } return [a,c,b,d]; });
   return async function(m){ try{
     if(m.op==='open'){
-      let entries=m.files.map(f=>({name:(f.path||f.name).replace(/\\/g,'/'),file:f.file}));
+      let entries=m.files.map(f=>({name:(f.path||f.name).replace(/\\/g,'/'),file:f.file})), zip=null;
       if(entries.length===1&&/\.(mcworld|zip)$/i.test(entries[0].name)){ const file=entries[0].file;
         const readAt=async(o,n)=>new Uint8Array(await file.slice(o,o+n).arrayBuffer());
         send({op:'progress',id:m.id,p:0,t:'Unpacking '+entries[0].name});
         const list=(await WR.zipList(readAt,file.size)).filter(e=>!/\/$/.test(e.name));
+        if(!list.some(e=>/(^|\/)db\/[^/]+$/i.test(e.name))&&list.some(e=>WR.isJavaFile(e.name))){ zip={readAt,cache:new Map()}; entries=list.map(e=>({name:e.name,zip:e})); }
+        else {
         const want=list.filter(e=>/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(e.name)); let done=0;
-        entries=[]; for(const e of want){ entries.push({name:e.name,bytes:await WR.zipRead(readAt,e)}); done+=e.csize; send({op:'progress',id:m.id,p:.25*done/Math.max(1,want.reduce((a,b)=>a+b.csize,0)),t:'Unpacking '+e.name.split('/').pop()}); } }
+        entries=[]; for(const e of want){ entries.push({name:e.name,bytes:await WR.zipRead(readAt,e)}); done+=e.csize; send({op:'progress',id:m.id,p:.25*done/Math.max(1,want.reduce((a,b)=>a+b.csize,0)),t:'Unpacking '+e.name.split('/').pop()}); } } }
       const dbe=entries.filter(f=>/(^|\/)db\/[^/]+$/i.test(f.name)&&/\.(ldb|sst|log)$/i.test(f.name));
-      if(!dbe.length) throw new Error('There\'s no db folder in what you picked. Pick the world\'s own folder (the one with level.dat and a db folder inside it), or a .mcworld file.');
+      if(!dbe.length&&entries.some(e=>{ const r=WR.javaRegionPath(e.name); return r&&r.kind==='region'; })){
+        const files=javaFiles(entries,zip);
+        W=await WR.openJava(files,(p,t)=>send({op:'progress',id:m.id,p:p*.5,t}));
+        send({op:'progress',id:m.id,p:.5,t:'Reading level.dat and portals'});
+        const info=await WR.javaInfo(W,files); info.bounds=bounds(W.dims);
+        send({op:'opened',id:m.id,info}); return;
+      }
+      if(!dbe.length) throw new Error('There\'s no world in what you picked. For Bedrock, pick a .mcworld file or the world\'s folder (it has a db folder inside). For Java, pick the world\'s folder from .minecraft\\saves (it has level.dat and a region folder inside).');
       const db=[]; for(const f of dbe) db.push({name:f.name.split('/').pop(),bytes:await bytesOf(f)});
       const ld=entries.find(f=>/(^|\/)level\.dat$/i.test(f.name)), ln=entries.find(f=>/(^|\/)levelname\.txt$/i.test(f.name));
       W=WR.openWorld(db,(p,t)=>send({op:'progress',id:m.id,p:.25+p*1.3,t}));
       const info=WR.worldInfo(W,ld?await bytesOf(ld):null,ln?td.decode(await bytesOf(ln)).trim():'');
-      info.bounds=W.dims.map(s=>{ if(!s.size) return null; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const k of s){ const i=k.indexOf(','), x=+k.slice(0,i), z=+k.slice(i+1); if(x<a)a=x; if(x>b)b=x; if(z<c)c=z; if(z>d)d=z; } return [a,c,b,d]; });
+      info.edition='bedrock'; info.bounds=bounds(W.dims);
       send({op:'opened',id:m.id,info});
     } else if(m.op==='map'){
-      const r=WR.surfaceMap(W,m.dim,m.cut,(p,t)=>send({op:'progress',id:m.id,p,t}));
+      const r=await (W.java?WR.javaSurfaceMap:WR.surfaceMap)(W,m.dim,m.cut,(p,t)=>send({op:'progress',id:m.id,p,t}));
       send({op:'map',id:m.id,r,names:W.palette.names.slice(),states:W.palette.states.slice()},[r.cx.buffer,r.cz.buffer,r.top.buffer,r.id.buffer,r.depth.buffer,r.biome.buffer]);
     } else if(m.op==='volume'){
-      const r=WR.readVolume(W,m.dim,m.x0,m.z0,m.x1,m.z1,m.y0,m.y1);
+      const r=await (W.java?WR.javaReadVolume:WR.readVolume)(W,m.dim,m.x0,m.z0,m.x1,m.z1,m.y0,m.y1);
       send({op:'volume',id:m.id,r,names:W.palette.names.slice(),states:W.palette.states.slice()},[r.vol.buffer]);
     }
   }catch(err){ send({op:'error',id:m.id,message:String(err&&err.message||err)}); } };
@@ -102,8 +121,8 @@ const cv=$('#map'), g=cv.getContext('2d');
 /* ---------- opening a world ---------- */
 function progress(p,t){ const box=$('#prog'); if(p===null){ box.hidden=true; return; } box.hidden=false; $('#progBar').style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%'; if(t) $('#progText').textContent=t; }
 async function openFiles(list){
-  const files=[...list].filter(f=>{ const p=(f.webkitRelativePath||f.name).replace(/\\/g,'/'); return /\.(mcworld|zip)$/i.test(p)||/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(p); });
-  if(!files.length){ showOpenErr('That doesn\'t look like a Bedrock world. Pick a .mcworld file, or the world\'s folder (it has a db folder and level.dat inside).'); return; }
+  const files=[...list].filter(f=>{ const p=(f.webkitRelativePath||f.relPath||f.name).replace(/\\/g,'/'); return /\.(mcworld|zip)$/i.test(p)||/(^|\/)(db\/[^/]+|level\.dat|levelname\.txt)$/i.test(p)||WR.isJavaFile(p); });
+  if(!files.length){ showOpenErr(JAVA?'That doesn\'t look like a Java world. Pick the world\'s folder from .minecraft\\saves (it has level.dat and a region folder inside), or a .zip of it.':'That doesn\'t look like a Bedrock world. Pick a .mcworld file, or the world\'s folder (it has a db folder and level.dat inside).'); return; }
   S.demo=false; startReader(); await openWith(files.map(f=>({name:f.name,path:f.webkitRelativePath||f.relPath||f.name,file:f})));
 }
 async function openWith(files){
@@ -297,11 +316,13 @@ function readout(b,pin){
 function renderInfo(){
   const i=S.info; $('#wName').textContent=i.name||'Your world';
   const rows=[]; if(i.seed) rows.push(['Seed','<span class="mono">'+esc(i.seed)+'</span> <button type="button" class="linkbtn" id="copySeed">copy</button>']);
-  if(i.version) rows.push(['Last played on','Bedrock '+esc(i.version)]);
+  if(i.version) rows.push(['Last played on',(i.edition==='java'?'Java ':'Bedrock ')+esc(i.version)]);
+  if(i.edition==='java') rows.push(['Edition','Java'+(JAVA?'':' (places and commands below use Java\'s syntax for this world)')]);
   rows.push(['Saved chunks',i.chunks.map((n,d)=>n?DIMS[d]+' '+fmt(n):'').filter(Boolean).join(', ')||'none']);
   if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+i.spawn.join(' ')+'</span>']);
   if(i.player) rows.push(['You were at','<span class="mono">'+i.player.pos.map(v=>Math.floor(v)).join(' ')+'</span> in the '+DIMS[i.player.dim]]);
   if(i.errors) rows.push(['Unreadable parts',fmt(i.errors)+' (skipped)']);
+  if(i.old) rows.push(['Chunks from before Java 1.13',fmt(i.old)+' (skipped). Walk through them in a newer Java version and they update.']);
   $('#wInfo').innerHTML=rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('');
   $$('#dimSeg [data-dim]').forEach(b=>{ const d=+b.dataset.dim; b.disabled=!i.bounds[d]; b.setAttribute('aria-checked',String(d===S.dim)); });
   const cs=$('#copySeed'); if(cs) cs.addEventListener('click',e=>copyText(i.seed,e.target));
@@ -406,17 +427,22 @@ $('#plRot').addEventListener('click',()=>{ const P=S.place; if(!P) return; const
 $('#plRemove').addEventListener('click',()=>{ S.place=null; renderPlace(); draw(); });
 $('#pl3d').addEventListener('click',()=>{ const P=S.place; if(!P) return; const m=12; open3d({x0:P.x-m,z0:P.z-m,x1:P.x+P.L.SX-1+m,z1:P.z+P.L.SZ-1+m},P); });
 function placeCmds(){ const P=S.place; if(P.cmds) return P.cmds; const L=P.L, base=P.y-P.ground, top=P.stats&&P.stats.hi!==null?Math.max(L.SY+8,P.stats.hi-base+2):L.SY+8;
-  P.cmds=LGEN.commands(L,[P.x,base,P.z],{part:64,clear:P.clear,clearFrom:P.ground+1,clearTo:top}); return P.cmds; }
-function renderPlaceCmds(){ const P=S.place; if(!P||!$('#plCmdBox').open) return; const parts=placeCmds(), n=parts.reduce((a,p)=>a+p.cmds.length,0);
-  $('#plCmdInfo').textContent=fmt(n)+' commands in '+parts.length+' part'+(parts.length===1?'':'s')+', at the real coordinates above. The behavior pack runs each part with one /function command while you stand in it.';
+  P.cmds=LGEN.commands(L,[P.x,base,P.z],{part:64,clear:P.clear,clearFrom:P.ground+1,clearTo:top,java:worldJava()}); return P.cmds; }
+// commands follow the world that's open (a Java world gets Java commands), or the page's edition for the sample land
+function worldJava(){ return S.info&&!S.demo&&S.info.edition?S.info.edition==='java':JAVA; }
+function renderPlaceCmds(){ const P=S.place; $('#plPack').textContent=worldJava()?'Download as a data pack':'Download as a behavior pack'; if(!P||!$('#plCmdBox').open) return; const parts=placeCmds(), n=parts.reduce((a,p)=>a+p.cmds.length,0);
+  $('#plCmdInfo').textContent=fmt(n)+' commands in '+parts.length+' part'+(parts.length===1?'':'s')+', at the real coordinates above. The '+(worldJava()?'data pack':'behavior pack')+' runs each part with one /function command while you stand in it.';
   $('#plCmdList').innerHTML=parts.map((p,i)=>'<li><span>Part '+(i+1)+': X '+p.x0+' to '+p.x1+', Z '+p.z0+' to '+p.z1+' · '+fmt(p.cmds.length)+' commands</span><code class="out">/tp @s '+p.center[0]+' '+(P.y-P.ground+P.L.SY+2)+' '+p.center[1]+'</code><button type="button" class="btn small" data-ptp="'+i+'">Copy /tp</button></li>').join(''); }
 $('#plCmdBox').addEventListener('toggle',renderPlaceCmds);
 $('#plCmdList').addEventListener('click',e=>{ const b=e.target.closest('[data-ptp]'); if(b) copyText(b.parentNode.querySelector('code').textContent,b); });
 $('#plPack').addEventListener('click',()=>{ const P=S.place; if(!P) return; const parts=placeCmds(); const slug=(P.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,32)||'layout')+'_'+Math.abs(P.x)+'_'+Math.abs(P.z);
-  const files=[], lines=[]; parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); files.push({name:'functions/toolkit/'+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit/'+slug+'/'+nm); } });
-  files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+'.mcpack'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#placeMsg').innerHTML='Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
+  const java=worldJava(), files=[], lines=[];
+  parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):'');
+    files.push({name:(java?'data/toolkit/function/':'functions/toolkit/')+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit'+(java?':':'/')+slug+'/'+nm); } });
+  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+(java?'-datapack.zip':'.mcpack'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('#placeMsg').innerHTML=(java?'Put the .zip in the world\'s datapacks folder (Singleplayer, select the world, Edit, Open World Folder, then datapacks), open the world with cheats on and run /reload. Then stand in each part and run:':'Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
 // make a city or maze right here
 $('#genBox').addEventListener('toggle',()=>{ if($('#genBox').open&&!$('#gnSeed').value) $('#gnSeed').value='here-'+(100+Math.floor(Math.random()*900)); });
 $('#gnKind').addEventListener('change',e=>{ const m=e.target.value==='maze'; $$('.gn-city').forEach(x=>x.hidden=m); $$('.gn-maze').forEach(x=>x.hidden=!m); });
@@ -484,6 +510,14 @@ function uuid(){ try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(e
 /* ---------- opening screen ---------- */
 $('#pickFile').addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; });
 $('#pickDir').addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; });
+['#pickFileJ','#pickDirJ'].forEach(s=>$(s).addEventListener('change',e=>{ if(e.target.files.length) openFiles(e.target.files); e.target.value=''; }));
+// switching edition here needs no reload, so an open world stays open
+function useEdition(ed){ JAVA=ed==='java'; document.documentElement.setAttribute('data-edition',JAVA?'java':'bedrock');
+  $$('.edsw [data-edition]').forEach(b=>b.setAttribute('aria-checked',String((b.dataset.edition==='java')===JAVA)));
+  if(S.info&&!$('#app').hidden) renderInfo(); if(S.place){ S.place.cmds=null; renderPlaceCmds(); } }
+$$('.edsw [data-edition]').forEach(b=>b.addEventListener('click',()=>{ store('bt.edition',b.dataset.edition); useEdition(b.dataset.edition); }));
+window.addEventListener('storage',e=>{ if(e.key==='bt.edition'){ let v='bedrock'; try{ v=JSON.parse(e.newValue)==='java'?'java':'bedrock'; }catch(x){} useEdition(v); } });
+useEdition(JAVA?'java':'bedrock');
 $('#again').addEventListener('click',()=>{ $('#app').hidden=true; $('#open').hidden=false; });
 $('#demo').addEventListener('click',()=>{ S.demo=true; openWith([]); });
 const drop=document.body;
