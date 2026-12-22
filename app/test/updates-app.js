@@ -139,6 +139,9 @@ async function waitForMark(page, want, ms = 20000) {
 
 async function main() {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
+  // Skip the Bedrock / Java start screen (apps with the edition picker show it on first launch).
+  fs.mkdirSync(userData, { recursive: true });
+  fs.writeFileSync(path.join(userData, 'app-settings.json'), JSON.stringify({ edition: 'bedrock' }));
 
   // Your copy: an out-of-date toolkit page sits in Downloads.
   const inDownloads = path.join(downloads, START);
