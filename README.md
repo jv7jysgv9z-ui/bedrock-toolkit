@@ -8,6 +8,8 @@ A set of free, offline, single-file web tools for Minecraft Bedrock Edition:
 
 Public site: https://bedrock-toolkit.pages.dev
 
+Every card on the toolkit, and the build plan, steps and materials on Farm Schematics, can pop out into a small floating window (`shared-src/popout.js`). In the desktop app that window is an overlay that stays on top of the game; in Chrome, Edge and Firefox it is a picture-in-picture window.
+
 Desktop app: `app/` wraps all three pages as a Windows app (desktop and Start menu icon, works offline). Installers are on this repository's Releases page; see [app/README.md](app/README.md).
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
@@ -31,7 +33,7 @@ bedrock-toolkit/
   farm-schematics-src/      Farm Schematics source and simulation tests (t.js)
   world-viewer-src/         World Viewer source and build script
   toolkit-src/              blocks synced into the toolkit (generator, pixel art)
-  shared-src/               textures, 3D view and generator shared by all three pages
+  shared-src/               textures, 3D view, generator and pop-out cards shared by the pages
   design-src/               colors, icons and the 2026-11-10 redesign scripts
   weekly-tests/             browser smoke test and repo sync used by the weekly update
 website/

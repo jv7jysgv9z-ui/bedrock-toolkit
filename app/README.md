@@ -46,14 +46,30 @@ The app isn't code-signed, so Windows SmartScreen may say "Windows protected you
   "Open in Minecraft" saves it to Downloads and opens it, and Minecraft imports it. A Java
   data pack (`*-datapack.zip`) can go straight into a world: "Pick a world…" opens
   `.minecraft\saves`, and the pack lands in that world's `datapacks` folder.
+- **Overlays.** Every card has a pop-out button in its top corner (Overlay > Pop out a card
+  lists them too, with Farm Schematics' build plan, steps and materials). The card opens alone
+  in a small frameless window that stays on top of Minecraft. Its bar: drag it to move it,
+  **(i)** shows the help text, the half circle makes it see-through (click or scroll, 100% to
+  20%), the pin keeps it on top, the arrow turns on click-through (clicks go to the game; point
+  at the same button to turn it off), the window button opens the card in the toolkit, and ×
+  closes it. A farm overlay has its own build list, and a step's "Show layer" link moves the
+  build plan overlay to that layer. **Alt+Shift+O** (Overlay > Show / hide hotkey: Ctrl+Alt+O,
+  F8, F9 or none) hides or shows every overlay even while the game has the keyboard, and brings
+  back the last ones when none are open. Each overlay remembers its place, fade and settings;
+  Overlay > Open my overlays when the app starts brings them back with the app. Changes made in
+  an overlay (a saved portal, a ticked step) reach the other windows: a window you aren't using
+  reloads, one you are using offers a Refresh button. In the game, press Esc to free the mouse
+  before clicking an overlay; if overlays don't show over the game in full screen, play in a
+  maximized window (F11).
 - Right-click menu (copy, paste, copy link, copy picture) and remembered window size, zoom
   and theme. The page's theme button also turns the window frame light or dark.
 - Menu bar (press **Alt**): File (new window, back up everything, restore a backup, page
   updates), Go (every tool, Ctrl+1 to Ctrl+9; Farm Schematics Ctrl+Shift+F; World Viewer
-  Ctrl+Shift+O), Edition (Bedrock, Java, ask at start, show the start screen), View (zoom,
+  Ctrl+Shift+O), Overlay (pop out a card, hide or show overlays, click-through on all, close all,
+  open at start, hotkey, how overlays work), Edition (Bedrock, Java, ask at start, show the start screen), View (zoom,
   full screen), Help (website, newest version, about).
-- Right-click the taskbar icon to open the Bedrock or Java tools, or jump straight to Portals,
-  Commands, Farm Schematics or the World Viewer.
+- Right-click the taskbar icon to open the Bedrock or Java tools, jump straight to Portals,
+  Commands, Farm Schematics or the World Viewer, or bring back your overlays.
 - Only one copy of the app runs at a time; opening it again brings the window forward.
 
 ### Page updates (your copy)
@@ -93,13 +109,14 @@ npm run dist:public       # same for the shareable copy, in dist/public/
 
 ```
 src/main.js                  the app: serves the pages at bt://toolkit/, windows, menus, downloads, updates
-src/preload.js               tells the app which theme and edition the page picked; lets the start screen save "ask every time"
+src/preload.js               tells the app which theme and edition the page picked; lets the start screen save "ask every time";
+                             pop-out buttons and an overlay's bar talk to the app through it
 pages/edition.html           the Bedrock / Java start screen (copied into both builds)
 scripts/stage.js             gets the pages ready for the personal or public build
 scripts/fetch_fonts.py       downloads the three fonts into fonts/
 fonts/                       Bricolage Grotesque, Manrope, JetBrains Mono (+ OFL.txt)
 electron-builder.config.js   installer settings
-test/smoke.js                starts the app and checks 47 things (45 for the shareable copy), used by the Windows build too
+test/smoke.js                starts the app and checks about 60 things (pop-out overlays included), used by the Windows build too
 ```
 
 ## Updates
