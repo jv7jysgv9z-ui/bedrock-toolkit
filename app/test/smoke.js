@@ -5,6 +5,8 @@
  * websites go to the right place, downloads and behavior packs are handled, the theme reaches
  * the window frame, saved data survives a restart, and (personal copy) a newer page in
  * Downloads is picked up. Java data packs go into the picked world's datapacks folder. The public copy is also checked for private coordinates.
+ * Cards pop out into overlays (always on top, see-through, click-through) that keep in step with
+ * the main window and come back after a restart.
  *
  *   node test/smoke.js                       # runs the staged copy with the local Electron
  *   APP_EXE=path/to/app.exe node test/smoke.js   # runs a packaged app instead
@@ -106,6 +108,42 @@ async function windowFor(app, name, timeout = 15000) {
     await new Promise(r => setTimeout(r, 200));
   }
   throw new Error('no window showed ' + name);
+}
+
+async function windowWhere(app, test, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const w = app.windows().find(x => { try { return test(x.url()); } catch (e) { return false; } });
+    if (w) return w;
+    await new Promise(r => setTimeout(r, 200));
+  }
+  throw new Error('no window matched');
+}
+const overlayWins = app => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .filter(w => w.webContents.getURL().includes('overlay=1'))
+  .map(w => ({ url: w.webContents.getURL(), top: w.isAlwaysOnTop(), opacity: w.getOpacity(), visible: w.isVisible(), maximizable: w.isMaximizable(), bounds: w.getBounds() })));
+async function overlayMenuItem(app, ...labels) {
+  return app.evaluate(({ Menu }, path) => {
+    let items = Menu.getApplicationMenu().items.find(i => i.label === 'Overlay').submenu.items;
+    let item = null;
+    for (const l of path) {
+      item = items.find(i => (l instanceof Array ? new RegExp(l[0]).test(i.label) : i.label === l));
+      if (!item) return null;
+      items = item.submenu ? item.submenu.items : [];
+    }
+    return { label: item.label, checked: item.checked, enabled: item.enabled, count: items.length };
+  }, labels);
+}
+async function clickOverlayMenu(app, ...labels) {
+  await app.evaluate(({ Menu }, path) => {
+    let items = Menu.getApplicationMenu().items.find(i => i.label === 'Overlay').submenu.items;
+    let item = null;
+    for (const l of path) {
+      item = items.find(i => (l instanceof Array ? new RegExp(l[0]).test(i.label) : i.label === l));
+      items = item.submenu ? item.submenu.items : [];
+    }
+    item.click();
+  }, labels);
 }
 
 async function main() {
@@ -290,6 +328,71 @@ async function main() {
     check(layouts > 0, 'World Viewer window sees the layout (shared saved data)');
   }
 
+  // Overlays: a card's pop-out button opens just that card in a small window on top of everything.
+  await page.evaluate(() => showTab('portal'));
+  check(await page.evaluate(() => document.querySelectorAll('.bt-popbtn').length) > 30, 'every card has a pop-out button');
+  await page.click('#panel-portal .pane .bt-popbtn');
+  const ov = await windowWhere(app, u => u.includes('widget=nether-portal-calculator'));
+  watch(ov, 'overlay', errors, requests);
+  await ov.waitForLoadState('load');
+  await waitPage(ov, () => document.documentElement.classList.contains('bt-wready') && !!document.querySelector('.bt-wbar'));
+  let wins = await overlayWins(app);
+  check(wins.length === 1 && wins[0].top && (process.platform === 'linux' || !wins[0].maximizable), 'pop-out opens an always-on-top overlay window', JSON.stringify(wins));
+  const only = await ov.evaluate(() => ({
+    cards: [...document.querySelectorAll('.pane')].filter(p => p.offsetParent !== null).length,
+    calc: !!document.getElementById('px').offsetParent,
+    rail: !document.querySelector('.hotbar').offsetParent,
+    buttons: [...document.querySelectorAll('.bt-wb')].filter(b => !b.hidden).length,
+  }));
+  check(only.cards === 1 && only.calc && only.rail && only.buttons === 6, 'overlay shows only that card, under a bar with its buttons', JSON.stringify(only));
+  await ov.click('.bt-wfade');
+  await waitPage(ov, () => true, 500);
+  wins = await overlayWins(app);
+  check(Math.abs(wins[0].opacity - 0.85) < 0.01, 'see-through button fades the overlay', String(wins[0].opacity));
+  await ov.click('.bt-wthru');
+  check(await waitSettings(s => (s.overlayState || {})['toolkit:nether-portal-calculator'].through === true), 'click-through turns on');
+  await ov.click('.bt-wthru');
+  check(await waitSettings(s => {
+    const o = (s.overlayState || {})['toolkit:nether-portal-calculator'] || {};
+    return o.through === false && o.opacity === 0.85 && !!o.bounds;
+  }), 'overlay settings and place are saved');
+  await ov.click('.bt-wtips');
+  check(await ov.evaluate(() => !document.documentElement.classList.contains('bt-tips-off')), 'tips button shows the help text');
+  const listed = await overlayMenuItem(app, 'Pop out a card', 'Portals');
+  check(!!listed && listed.count >= 4, 'Overlay > Pop out a card lists the toolkit\'s cards', JSON.stringify(listed));
+  // A portal saved in the overlay reaches the main window (it reloads, or offers to when it's in use).
+  await ov.fill('#pName', 'Overlay portal');
+  await ov.click('#pSave');
+  await waitPage(page, () => document.body.innerText.includes('Overlay portal') || !!document.querySelector('.bt-toast:not([hidden])'), 6000);
+  if (await page.evaluate(() => !!document.querySelector('.bt-toast:not([hidden])')).catch(() => false)) await page.click('.bt-toast .btn.primary');
+  check(await waitPage(page, () => document.body.innerText.includes('Overlay portal'), 8000), 'main window picks up a portal saved in an overlay');
+  // The hotkey's menu twin hides and shows every overlay.
+  await clickOverlayMenu(app, ['^Hide overlays']);
+  wins = await overlayWins(app);
+  check(wins.length === 1 && !wins[0].visible, 'Overlay > Hide overlays hides them');
+  await clickOverlayMenu(app, ['^Show overlays']);
+  wins = await overlayWins(app);
+  check(wins.length === 1 && wins[0].visible && wins[0].top, 'Overlay > Show overlays brings them back on top');
+  // Farm Schematics' build plan from the menu: its own build list in the bar.
+  await clickOverlayMenu(app, 'Pop out a card', 'Farm Schematics', ['^Build plan']);
+  const fov = await windowWhere(app, u => u.includes('widget=layers'));
+  watch(fov, 'farm overlay', errors, requests);
+  await fov.waitForLoadState('load');
+  await waitPage(fov, () => document.documentElement.classList.contains('bt-wready'));
+  const farmOv = await fov.evaluate(() => ({ plan: document.getElementById('plan').getBoundingClientRect().height > 50, pick: document.querySelectorAll('.bt-wsel option').length, picker: !document.getElementById('pickers').offsetParent }));
+  check(farmOv.plan && farmOv.pick > 5 && farmOv.picker, 'farm build plan pops out with a build list', JSON.stringify(farmOv));
+  const other = await fov.evaluate(() => [...document.querySelectorAll('.bt-wsel option')].find(o => !o.selected).value);
+  await fov.selectOption('.bt-wsel', other);
+  await waitPage(fov, () => true, 600);
+  check(await fov.evaluate(id => location.hash === '#' + id && document.title.includes(document.getElementById('fName').textContent), other),
+    'picking another build in the overlay shows it');
+  await fov.click('.bt-wclose');
+  await waitPage(page, () => true, 800);
+  check(!(await overlayWins(app)).some(w => w.url.includes('widget=layers')) && await waitSettings(s => !(s.openOverlays || []).some(o => o.key === 'layers')),
+    'closing an overlay forgets it');
+  await clickOverlayMenu(app, 'Open my overlays when the app starts');
+  check(await waitSettings(s => s.overlaysAtStart === true), 'Overlay > Open my overlays when the app starts is saved');
+
   if (INFO.flavor === 'public') {
     for (const w of app.windows()) {
       const html = (await w.content()).toLowerCase();
@@ -311,7 +414,7 @@ async function main() {
 
   // Restart: data and window state kept.
   app = await launch();
-  const p2 = await app.firstWindow();
+  const p2 = await windowWhere(app, u => u.includes('edition.html'));
   await p2.waitForLoadState('load');
   await p2.waitForSelector('#pickBedrock');
   check(await p2.evaluate(() => document.getElementById('askAgain').checked && !!document.querySelector('#pickBedrock .tag')),
@@ -323,6 +426,10 @@ async function main() {
   check(kept === JSON.stringify({ saved: 42 }), 'saved data survives a restart');
   const settings = JSON.parse(fs.readFileSync(path.join(userData, 'app-settings.json'), 'utf8'));
   check(settings.window && settings.window.bounds && settings.theme === 'dark', 'window size and theme are remembered');
+  const ov2 = await windowWhere(app, u => u.includes('widget=nether-portal-calculator'), 10000).catch(() => null);
+  const reopened = await overlayWins(app);
+  check(!!ov2 && reopened.length === 1 && Math.abs(reopened[0].opacity - 0.85) < 0.01 && reopened[0].top,
+    'overlays come back after a restart, faded as they were', JSON.stringify(reopened));
 
   // Personal copy: a newer page in Downloads wins, an older one doesn't.
   if (INFO.liveFiles.length) {

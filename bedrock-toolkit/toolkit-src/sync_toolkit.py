@@ -9,6 +9,9 @@ Everything added sits between marker comments, so running this again just refres
   scripts  <!-- BT-SHARED:START --> ... <!-- BT-SHARED:END -->  (shared-src/blocktex.js, voxel3d.js, layoutgen.js)
            <!-- BT-GEN-JS:START --> ... <!-- BT-GEN-JS:END -->  (gen-ui.js)
            <!-- BT-PIX-JS:START --> ... <!-- BT-PIX-JS:END -->  (pixel-ui.js)
+           <!-- BT-POP-JS:START --> ... <!-- BT-POP-JS:END -->  (shared-src/popout.js, pop-out cards, last)
+  boot     <!-- BT-POP-BOOT:START --> ... <!-- BT-POP-BOOT:END --> (hides the page until a pop-out window has
+           picked its card; just before <title>)
 
 Usage: python3 sync_toolkit.py [path/to/Bedrock Toolkit.html]
 """
@@ -38,6 +41,11 @@ WV_JS = r"""$('#wvGen')&&$('#wvGen').addEventListener('click',()=>{ showTab('bui
 if(/^(about|blob|data):/.test(location.href)) $$('a[href^="World%20Viewer.html"]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault();
   const pane=a.closest('.pane'); let n=pane.querySelector('.fsNote'); if(!n){ n=document.createElement('p'); n.className='callout fsNote'; n.setAttribute('role','status'); pane.append(n); }
   n.textContent='This viewer can\'t open other files. Open World Viewer.html by itself instead: it\'s in the same folder as this file.'; }));"""
+# A pop-out window (?widget=card) stays blank until popout.js has hidden everything but its card.
+POP_BOOT = ('<script>(function(){if(!/[?&]widget=[\\w-]/.test(location.search))return;var d=document.documentElement;'
+            'd.classList.add("bt-widget");var s=document.createElement("style");'
+            's.textContent="html.bt-widget:not(.bt-wready) body{visibility:hidden}";(document.head||d).appendChild(s);'
+            'setTimeout(function(){d.classList.add("bt-wready")},5000);})();</script>\n')
 FIND_PIX = "'Pixel art and map art':'pixel art map art picture image photo logo banner wool concrete blocks mural dither map wall',"
 FIND_EXTRA = ("'City and maze generator':'city town village generator random procedural road street building skyscraper house "
               "maze labyrinth hedge layout seed world viewer place','World Viewer':'world file mcworld open upload load map 3d view "
@@ -68,7 +76,8 @@ def main():
     pix = (HERE / "pixel-ui.js").read_text(encoding="utf-8")
     pix_css = (HERE / "pixel.css").read_text(encoding="utf-8")
     pix_pane = (HERE / "pixel-pane.html").read_text(encoding="utf-8")
-    for name, text in (("shared", shared), ("gen", gen), ("pixel", pix)):
+    pop = (SHARED / "popout.js").read_text(encoding="utf-8")
+    for name, text in (("shared", shared), ("gen", gen), ("pixel", pix), ("pop-out", pop)):
         if "</script" in text.lower():
             sys.exit(f"sync stopped: {name} code contains </script")
 
@@ -106,6 +115,10 @@ def main():
                    anchor_before=tail, label="generator script")
     html = between(html, "<!-- BT-PIX-JS:START -->\n<script>\n", "</script>\n<!-- BT-PIX-JS:END -->\n", pix,
                    anchor_before=tail, label="pixel art script")
+    html = between(html, "<!-- BT-POP-JS:START -->\n<script>\n", "</script>\n<!-- BT-POP-JS:END -->\n", pop,
+                   anchor_before=tail, label="pop-out script")
+    html = between(html, "<!-- BT-POP-BOOT:START -->\n", "<!-- BT-POP-BOOT:END -->\n", POP_BOOT,
+                   anchor_before="<title>Bedrock Toolkit</title>", label="pop-out boot")
     TOOLKIT.write_text(html, encoding="utf-8")
     print(f"synced {TOOLKIT.name}: {len(html):,} bytes")
 

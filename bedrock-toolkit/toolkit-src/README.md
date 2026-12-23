@@ -7,6 +7,7 @@
 - the World Viewer card (`WV_CARD` in the script) -> `<!-- BT-WV:START -->` (top of the World tab)
 - `../shared-src/*.js` -> `<!-- BT-SHARED:START -->` and `gen-ui.js` -> `<!-- BT-GEN-JS:START -->` (before `</body></html>`)
 - `pixel.css` -> `/* BT-PIX-CSS:START */`, `pixel-pane.html` -> `<!-- BT-PIX:START -->` (Pixel art and map art, Build tab, above Raw materials), `pixel-ui.js` -> `<!-- BT-PIX-JS:START -->`.
+- `../shared-src/popout.js` -> `<!-- BT-POP-JS:START -->` (last script: pop-out buttons on every card, and the one-card widget mode), with a one-line boot script `<!-- BT-POP-BOOT:START -->` just before `<title>` that keeps a pop-out window blank until its card is picked.
 - once only: the "Make a city or maze here" button in the zone editor, and tool search words.
 
 `gen-ui.js` uses the toolkit's own helpers (`$`, `store`, `showTab`, `matLines`, `renderMats`, `zipStore`...). Its settings are saved as `bt.gen`. "Open in World Viewer" stores the layout in `localStorage` `bt.layouts` (newest 6) and opens `World Viewer.html#layout=ID`; "Download layout file" is the fallback when storage is full or the browser keeps file pages apart.

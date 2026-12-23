@@ -6,11 +6,12 @@
  * like on the website, and nothing needs the internet. Links to other sites open in the
  * normal browser. Downloads get a proper Save dialog, behavior packs can go straight into
  * Minecraft and data packs straight into a Java world. The first time it starts (or every time,
- * if you ask) it shows a start screen where you pick Bedrock or Java.
+ * if you ask) it shows a start screen where you pick Bedrock or Java. Any card can pop out into an
+ * overlay: a small window that stays on top of the game (see "overlays" below).
  */
 'use strict';
 const {
-  app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, net, protocol, screen, session, shell,
+  app, BrowserWindow, Menu, clipboard, dialog, globalShortcut, ipcMain, nativeTheme, net, protocol, screen, session, shell,
 } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -100,7 +101,8 @@ function hashOf(url) {
 // Every open toolkit window switches (the page saves the choice and reloads); the start screen goes on to the toolkit.
 function switchEdition(ed) {
   rememberEdition(ed);
-  const wins = BrowserWindow.getAllWindows().filter(w => [INFO.pages.start, PICKER].includes(pageOf(w.webContents.getURL())));
+  // (Overlays reload by themselves: the page sees the new edition in its saved data.)
+  const wins = BrowserWindow.getAllWindows().filter(w => !isOverlay(w) && [INFO.pages.start, PICKER].includes(pageOf(w.webContents.getURL())));
   if (!wins.length) {
     const w = mainWindow || createMainWindow();
     focusWindow(w);
@@ -468,7 +470,7 @@ function pageOf(url) {
   } catch (e) { return null; }
 }
 function windowShowing(name) {
-  return BrowserWindow.getAllWindows().find(w => pageOf(w.webContents.getURL()) === name);
+  return BrowserWindow.getAllWindows().find(w => !isOverlay(w) && pageOf(w.webContents.getURL()) === name);
 }
 
 // Opens a toolkit tab, in the window that already shows the toolkit if there is one.
@@ -514,6 +516,330 @@ function clickInToolkit(selector) {
     true).catch(() => false));
 }
 
+/* ---------- overlays: cards popped out over the game ---------- */
+
+// The pop-out button on a card (shared-src/popout.js) asks for one of these. It opens the same page with
+// ?widget=<card>&overlay=1, which shows only that card under a slim bar (drag it there; see-through, keep on
+// top, click-through, open in the toolkit, close). Each overlay remembers its place and settings, the hotkey
+// hides or shows them all (even while the game has the keyboard), and they can come back when the app starts.
+const overlays = new Map();  // 'toolkit:hubPane' -> its window
+const overlayOf = new Map(); // webContents id -> { id, spec, win }
+const HOTKEYS = [['Alt+Shift+O', 'Alt+Shift+O'], ['CommandOrControl+Alt+O', 'Ctrl+Alt+O'], ['F8', 'F8'], ['F9', 'F9'], ['off', 'None']];
+// The farm page's cards (the toolkit tells the app its own list when it opens).
+const FARM_WIDGETS = [
+  ['layers', 'Build plan (layer by layer)', 540, 720], ['steps', 'Build steps', 420, 620], ['materials', 'Materials', 420, 600],
+  ['commands', 'Commands', 460, 520], ['info', 'Build info and options', 420, 520], ['notes', 'Good to know', 420, 520],
+];
+let quitting = false;
+let hotkeyOk = true;
+
+function isOverlay(w) {
+  return !!w && !w.isDestroyed() && overlayOf.has(w.webContents.id);
+}
+function liveOverlays() {
+  return [...overlays.values()].filter(w => !w.isDestroyed());
+}
+function cleanSpec(spec) {
+  if (!spec || !['toolkit', 'farm'].includes(spec.page) || !/^[\w-]{1,64}$/.test(String(spec.key || ''))) return null;
+  const num = (v, lo, hi, d) => (Number.isFinite(+v) && +v > 0 ? Math.round(Math.min(hi, Math.max(lo, +v))) : d);
+  return {
+    page: spec.page,
+    key: String(spec.key),
+    title: String(spec.title || '').replace(/\s+/g, ' ').slice(0, 80),
+    hash: String(spec.hash || '').replace(/[^\w-]/g, '').slice(0, 40),
+    w: num(spec.w, 240, 1000, 400),
+    h: num(spec.h, 140, 1200, 540),
+  };
+}
+function overlayUrl(spec) {
+  const page = spec.page === 'farm' ? INFO.pages.farm : INFO.pages.start;
+  return `${ORIGIN}/${encodeURI(page)}?widget=${spec.key}&overlay=1${spec.hash ? '#' + spec.hash : ''}`;
+}
+function overlayState(id) {
+  const s = (settings.overlayState || {})[id] || {};
+  const o = Number(s.opacity);
+  return { opacity: Number.isFinite(o) ? Math.min(1, Math.max(0.2, o)) : 1, onTop: s.onTop !== false, through: !!s.through, tips: !!s.tips };
+}
+function saveOverlayState(id, patch) {
+  settings.overlayState = settings.overlayState || {};
+  settings.overlayState[id] = { ...(settings.overlayState[id] || {}), ...patch };
+  saveSettings();
+}
+// The overlays that were open (kept when the app closes, so they can come back).
+function rememberOpen(spec) {
+  const id = `${spec.page}:${spec.key}`;
+  const list = (settings.openOverlays || []).filter(s => `${s.page}:${s.key}` !== id);
+  list.push({ page: spec.page, key: spec.key, title: spec.title, hash: spec.hash, w: spec.w, h: spec.h });
+  settings.openOverlays = list.slice(-12);
+  saveSettings();
+}
+function forgetOpen(id) {
+  settings.openOverlays = (settings.openOverlays || []).filter(s => `${s.page}:${s.key}` !== id);
+  saveSettings();
+}
+
+// New overlays line up down the right-hand side of the screen the app is on.
+function overlayPlace(w, h) {
+  const ref = mainWindow && !mainWindow.isDestroyed() ? mainWindow.getBounds() : null;
+  const a = (ref ? screen.getDisplayMatching(ref) : screen.getPrimaryDisplay()).workArea;
+  const width = Math.min(w, a.width - 40);
+  const height = Math.min(h, a.height - 60);
+  const n = liveOverlays().length % 6;
+  return { x: Math.round(a.x + a.width - width - 24 - n * 28), y: Math.round(a.y + 60 + n * 36), width, height };
+}
+
+function openOverlay(raw, opts = {}) {
+  const spec = cleanSpec(raw);
+  if (!spec) return null;
+  const id = `${spec.page}:${spec.key}`;
+  const open = overlays.get(id);
+  if (open && !open.isDestroyed()) {
+    if (spec.page === 'farm' && spec.hash && hashOf(open.webContents.getURL()) !== spec.hash) load(open, overlayUrl(spec));
+    showOverlay(open, !opts.inactive);
+    return open;
+  }
+  const st = overlayState(id);
+  const saved = (settings.overlayState || {})[id] || {};
+  const bounds = visibleBounds(saved.bounds) || overlayPlace(spec.w, spec.h);
+  const win = new BrowserWindow(windowOptions({
+    ...bounds,
+    minWidth: 220,
+    minHeight: 120,
+    frame: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: st.onTop,
+    title: spec.title ? `${spec.title} · ${INFO.productName}` : INFO.productName,
+  }));
+  const wcId = win.webContents.id;
+  overlays.set(id, win);
+  overlayOf.set(wcId, { id, spec, win });
+  // 'screen-saver' keeps it above full-screen windows and the taskbar too.
+  if (st.onTop) win.setAlwaysOnTop(true, 'screen-saver');
+  if (st.opacity < 1) win.setOpacity(st.opacity);
+  if (st.through) win.setIgnoreMouseEvents(true, { forward: true });
+  win.once('ready-to-show', () => {
+    if (opts.inactive) win.showInactive(); else win.show();
+  });
+  let t = null;
+  const keep = () => {
+    clearTimeout(t);
+    t = setTimeout(() => { if (!win.isDestroyed()) saveOverlayState(id, { bounds: win.getBounds() }); }, 400);
+  };
+  win.on('move', keep);
+  win.on('resize', keep);
+  win.on('close', () => {
+    saveOverlayState(id, { bounds: win.getBounds() });
+    // The farm overlay may have moved on to another build: bring that one back next time.
+    const rec = overlayOf.get(wcId);
+    if (rec && rec.spec.page === 'farm') rec.spec.hash = hashOf(win.webContents.getURL()).replace(/[^\w-]/g, '');
+    if (quitting) { if (rec) rememberOpen(rec.spec); } else forgetOpen(id);
+  });
+  win.on('closed', () => {
+    if (overlays.get(id) === win) overlays.delete(id);
+    overlayOf.delete(wcId);
+    buildMenu();
+  });
+  rememberOpen(spec);
+  load(win, overlayUrl(spec));
+  buildMenu();
+  return win;
+}
+
+function showOverlay(win, focus) {
+  if (!win || win.isDestroyed()) return;
+  const rec = overlayOf.get(win.webContents.id);
+  if (win.isMinimized()) win.restore();
+  if (focus) win.show(); else win.showInactive();
+  // Windows can drop a window's place on top after a full-screen game: claim it again.
+  if (rec && overlayState(rec.id).onTop) { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); }
+}
+
+// Overlay > Pop out a card: a ticked card closes again.
+function toggleOverlay(spec) {
+  const open = overlays.get(`${spec.page}:${spec.key}`);
+  if (open && !open.isDestroyed()) open.close(); else openOverlay(spec);
+  buildMenu();
+}
+
+function reopenOverlays(inactive) {
+  for (const s of [...(settings.openOverlays || [])]) openOverlay(s, { inactive });
+}
+
+// The hotkey (and Overlay > Hide overlays): hide them all, show them again, or bring back the last ones.
+function toggleOverlays() {
+  const wins = liveOverlays();
+  if (!wins.length) { reopenOverlays(true); buildMenu(); return; }
+  const visible = wins.some(w => w.isVisible() && !w.isMinimized());
+  for (const w of wins) { if (visible) w.hide(); else showOverlay(w, false); }
+  buildMenu();
+}
+function showAllOverlays() {
+  const wins = liveOverlays();
+  if (!wins.length) reopenOverlays(false); else wins.forEach(w => showOverlay(w, false));
+  buildMenu();
+}
+
+function setOverlay(rec, key, value) {
+  const win = rec.win;
+  if (win.isDestroyed()) return null;
+  if (key === 'opacity') {
+    const o = Math.min(1, Math.max(0.2, Number(value) || 1));
+    win.setOpacity(o);
+    saveOverlayState(rec.id, { opacity: o });
+  } else if (key === 'onTop') {
+    if (value) { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } else win.setAlwaysOnTop(false);
+    saveOverlayState(rec.id, { onTop: !!value });
+  } else if (key === 'through') {
+    if (value) win.setIgnoreMouseEvents(true, { forward: true }); else win.setIgnoreMouseEvents(false);
+    saveOverlayState(rec.id, { through: !!value });
+    buildMenu();
+  } else if (key === 'tips') {
+    saveOverlayState(rec.id, { tips: !!value });
+  } else {
+    return null;
+  }
+  return overlayState(rec.id);
+}
+function setAllThrough(on) {
+  for (const rec of overlayOf.values()) {
+    if (rec.win.isDestroyed()) continue;
+    setOverlay(rec, 'through', on);
+    rec.win.webContents.send('bt:overlay-state', overlayState(rec.id));
+  }
+  buildMenu();
+}
+function closeAllOverlays() {
+  for (const w of liveOverlays()) w.close();
+}
+
+// A link in an overlay to another page, or "Open in the toolkit": open it in a normal window.
+function openInternal(url) {
+  const page = pageOf(url);
+  const hash = hashOf(url);
+  if (page === INFO.pages.start) return openTool(TOOLS.some(([id]) => id === hash) ? hash : 'portal');
+  if (page === INFO.pages.farm || page === INFO.pages.world) return openPage(page, hash);
+  const win = new BrowserWindow(windowOptions({ show: true }));
+  load(win, url);
+  return win;
+}
+
+function hotkey() {
+  return HOTKEYS.some(([k]) => k === settings.overlayHotkey) ? settings.overlayHotkey : HOTKEYS[0][0];
+}
+function hotkeyLabel() {
+  return (HOTKEYS.find(([k]) => k === hotkey()) || HOTKEYS[0])[1];
+}
+function registerHotkey() {
+  globalShortcut.unregisterAll();
+  hotkeyOk = true;
+  if (hotkey() === 'off') return true;
+  try { hotkeyOk = globalShortcut.register(hotkey(), toggleOverlays); } catch (e) { hotkeyOk = false; }
+  if (!hotkeyOk) log(`overlay hotkey ${hotkey()} is taken by another program`);
+  return hotkeyOk;
+}
+function setHotkey(k) {
+  settings.overlayHotkey = k;
+  saveSettings();
+  const ok = registerHotkey();
+  buildMenu();
+  if (!ok) {
+    dialog.showMessageBox(BrowserWindow.getFocusedWindow() || mainWindow || undefined, {
+      type: 'warning',
+      title: 'Hotkey',
+      message: `${hotkeyLabel()} is already used by another program`,
+      detail: 'Pick another one in Overlay > Show / hide hotkey.',
+      buttons: ['OK'],
+      noLink: true,
+    });
+  }
+}
+
+function overlayHelp() {
+  const key = hotkey() === 'off' ? null : hotkeyLabel();
+  dialog.showMessageBox(BrowserWindow.getFocusedWindow() || mainWindow || undefined, {
+    type: 'info',
+    title: 'Overlays',
+    message: 'Float any card over your game',
+    detail: [
+      'Click the pop-out button in the top corner of a card (or use Overlay > Pop out a tool). The card opens in a small window that stays on top of Minecraft.',
+      '',
+      '• Drag it by its top bar and resize it from its edges. It opens in the same place next time.',
+      '• (i) shows or hides the help text on the card.',
+      '• The half-circle button makes it see-through: click it, or scroll over it, to go from 100% down to 20%.',
+      '• The pin keeps it on top of the game. Turn it off to let other windows cover it.',
+      '• The arrow button turns on click-through: your clicks go to the game behind it. Point at the same button and click it again to turn it off.',
+      key ? `• ${key} hides or shows every overlay, even while you're playing. With none open, it brings back the last ones.` : '• No hotkey is set (Overlay > Show / hide hotkey).',
+      '',
+      'In the game, press Esc to get your mouse back before you click an overlay. If the overlays don\'t show over the game in full screen, switch the game to a window (F11) and maximize it.',
+      '',
+      'Changes you make in an overlay (a saved portal, a ticked step) show up in the other windows too.',
+    ].join('\n'),
+    buttons: ['OK'],
+    noLink: true,
+  });
+}
+
+function overlayMenu() {
+  const wins = liveOverlays();
+  const visible = wins.some(w => w.isVisible() && !w.isMinimized());
+  const last = (settings.openOverlays || []).length;
+  const groups = new Map();
+  for (const w of settings.widgetList || []) {
+    if (!groups.has(w.group)) groups.set(w.group, []);
+    groups.get(w.group).push({
+      label: w.title,
+      type: 'checkbox',
+      checked: overlays.has(`toolkit:${w.key}`),
+      click: () => toggleOverlay({ page: 'toolkit', key: w.key, title: w.title, hash: w.hash, w: 400, h: 560 }),
+    });
+  }
+  const pop = [...groups].map(([label, submenu]) => ({ label, submenu }));
+  if (!pop.length) pop.push({ label: 'Open the toolkit once to list its cards here', enabled: false });
+  pop.push({ type: 'separator' }, {
+    label: 'Farm Schematics',
+    submenu: FARM_WIDGETS.map(([key, title, w, h]) => ({
+      label: title,
+      type: 'checkbox',
+      checked: overlays.has(`farm:${key}`),
+      click: () => toggleOverlay({ page: 'farm', key, title, w, h }),
+    })),
+  });
+  const hk = hotkey() === 'off' ? undefined : hotkey();
+  return [
+    { label: 'Pop out a card', submenu: pop },
+    { type: 'separator' },
+    {
+      label: wins.length ? (visible ? 'Hide overlays' : 'Show overlays') : 'Bring back my overlays',
+      accelerator: hk,
+      registerAccelerator: false,
+      enabled: wins.length > 0 || last > 0,
+      click: toggleOverlays,
+    },
+    {
+      label: 'Click-through on every overlay',
+      type: 'checkbox',
+      checked: wins.length > 0 && [...overlayOf.values()].every(r => overlayState(r.id).through),
+      enabled: wins.length > 0,
+      click: item => setAllThrough(item.checked),
+    },
+    { label: 'Close every overlay', enabled: wins.length > 0, click: closeAllOverlays },
+    { type: 'separator' },
+    {
+      label: 'Open my overlays when the app starts',
+      type: 'checkbox',
+      checked: !!settings.overlaysAtStart,
+      click: item => { settings.overlaysAtStart = item.checked; saveSettings(); },
+    },
+    {
+      label: hotkeyOk ? 'Show / hide hotkey' : 'Show / hide hotkey (taken by another program)',
+      submenu: HOTKEYS.map(([k, label]) => ({ label, type: 'radio', checked: hotkey() === k, click: () => setHotkey(k) })),
+    },
+    { type: 'separator' },
+    { label: 'How overlays work', click: overlayHelp },
+  ];
+}
+
 /* ---------- every page: links, menus, permissions ---------- */
 
 function wireContents(contents) {
@@ -525,7 +851,9 @@ function wireContents(contents) {
     return { action: 'deny' };
   });
   contents.on('will-navigate', (event, url) => {
-    if (!isInternal(url)) { event.preventDefault(); openOutside(url); }
+    if (!isInternal(url)) { event.preventDefault(); openOutside(url); return; }
+    // An overlay has no frame or menu, so a link to another page opens in a normal window instead.
+    if (overlayOf.has(contents.id) && !new URL(url).searchParams.has('widget')) { event.preventDefault(); openInternal(url); }
   });
   contents.on('will-attach-webview', event => event.preventDefault());
   const id = contents.id;
@@ -775,6 +1103,7 @@ function buildMenu() {
         { label: 'Forward', accelerator: 'Alt+Right', click: () => { const c = focusedContents(); if (c && c.navigationHistory.canGoForward()) c.navigationHistory.goForward(); } },
       ],
     },
+    { label: 'Overlay', submenu: overlayMenu() },
     {
       label: 'Edition',
       submenu: [
@@ -829,12 +1158,14 @@ function setJumpList() {
     task('Commands', '--open=commands', 'Command builder'),
     task('Farm Schematics', '--open=farm', 'Farm, redstone and TNT build plans'),
     task('World Viewer', '--open=world-viewer', 'Open a world in 2D and 3D'),
+    task('My overlays', '--overlays', 'Show your overlays, or bring back the last ones'),
   ]);
 }
 
 function openFromArgs(argv) {
   const ed = editionArg(argv);
   if (ed) switchEdition(ed);
+  if (argv.includes('--overlays')) { showAllOverlays(); return true; }
   const arg = (argv.find(a => a.startsWith('--open=')) || '').slice(7);
   if (!arg) return !!ed;
   if (arg === 'farm') openPage(INFO.pages.farm);
@@ -883,6 +1214,50 @@ if (!app.requestSingleInstanceLock()) {
       if (!isInternal(event.senderFrame && event.senderFrame.url)) return;
       rememberEdition(ed);
     });
+    // Overlays: a card's pop-out button, the toolkit's list of cards (for Overlay > Pop out a card),
+    // and the buttons on an overlay's bar.
+    ipcMain.on('bt:popout', (event, spec) => {
+      if (!isInternal(event.senderFrame && event.senderFrame.url)) return;
+      openOverlay(spec);
+    });
+    ipcMain.on('bt:widgets', (event, msg) => {
+      if (!isInternal(event.senderFrame && event.senderFrame.url) || !msg || msg.page !== 'toolkit' || !Array.isArray(msg.list)) return;
+      const list = msg.list.slice(0, 100).map(w => ({
+        key: String(w && w.key || ''), title: String(w && w.title || '').slice(0, 60),
+        group: String(w && w.group || '').slice(0, 30), hash: String(w && w.hash || '').replace(/[^\w-]/g, '').slice(0, 30),
+      })).filter(w => /^[\w-]{1,64}$/.test(w.key) && w.title);
+      if (JSON.stringify(list) === JSON.stringify(settings.widgetList || [])) return;
+      settings.widgetList = list;
+      saveSettings();
+      buildMenu();
+    });
+    const overlayRec = event => (isInternal(event.senderFrame && event.senderFrame.url) ? overlayOf.get(event.sender.id) : null);
+    ipcMain.handle('bt:overlay', (event, msg) => {
+      const rec = overlayRec(event);
+      if (!rec || !msg) return null;
+      if (msg.action === 'state') return overlayState(rec.id);
+      if (msg.action === 'set') return setOverlay(rec, msg.key, msg.value);
+      return null;
+    });
+    // Click-through: the page lets the mouse back in while it is over the click-through button.
+    ipcMain.on('bt:overlay-pass', (event, on) => {
+      const rec = overlayRec(event);
+      if (!rec || rec.win.isDestroyed()) return;
+      if (on && overlayState(rec.id).through) rec.win.setIgnoreMouseEvents(true, { forward: true });
+      else rec.win.setIgnoreMouseEvents(false);
+    });
+    ipcMain.on('bt:overlay-close', event => {
+      const rec = overlayRec(event);
+      if (rec && !rec.win.isDestroyed()) rec.win.close();
+    });
+    ipcMain.on('bt:open-full', (event, where) => {
+      const rec = overlayRec(event);
+      if (!rec) return;
+      const hash = String(where && where.hash || '').replace(/[^\w-]/g, '');
+      if (rec.spec.page === 'farm') openPage(INFO.pages.farm, hash);
+      else openTool(TOOLS.some(([id]) => id === hash) ? hash : 'portal');
+    });
+
     // The start screen's "Ask me every time the app starts" box.
     ipcMain.on('bt:ask-edition', (event, every) => {
       if (!isInternal(event.senderFrame && event.senderFrame.url)) return;
@@ -892,13 +1267,18 @@ if (!app.requestSingleInstanceLock()) {
     // A jump list entry can name the edition; otherwise the start screen shows the first time (or every time, if asked).
     const startEd = editionArg(process.argv);
     if (startEd) { settings.edition = startEd; saveSettings(); }
+    registerHotkey();
     buildMenu();
     setJumpList();
     const startArg = (process.argv.find(a => a.startsWith('--open=')) || '').slice(7);
     const pick = !startEd && (!edition() || !!settings.askEdition);
     createMainWindow(TOOLS.some(([id]) => id === startArg) ? startArg : undefined, pick);
     if (startArg === 'farm' || startArg === 'world-viewer') openFromArgs(process.argv);
+    if (process.argv.includes('--overlays')) reopenOverlays(false);
+    else if (settings.overlaysAtStart) reopenOverlays(true);
   });
 
+  app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => app.quit());
 }
