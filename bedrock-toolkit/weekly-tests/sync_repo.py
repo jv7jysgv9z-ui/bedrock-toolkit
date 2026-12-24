@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the private GitHub repo and the project folder in step, then commit and push.
+"""Keep the GitHub repo and the project folder in step, then commit and push.
 
 The project folder (/mnt/project-files) is the working copy. This compares its
 bedrock-toolkit/ and website/ folders with the repo clone (leaving out backups and
@@ -16,7 +16,8 @@ Usage:
   python3 sync_repo.py --dry-run            # only show what would happen
   python3 sync_repo.py -m "Add frostbite"   # commit message (repeat -m for more paragraphs)
 
-It refuses to push if the repo is not private (the toolkit holds real base coords).
+The repo is public by Aaron's choice (2026-12-21), base coords included, so the
+script only reports the repo's visibility; it no longer refuses to push.
 """
 import argparse
 import json
@@ -92,11 +93,11 @@ def main():
         if r.returncode:
             sys.exit(f"Clone failed (is the repo attached to this session?):\n{r.stderr}")
 
-    # Never push to a public repo: the toolkit and portal-network.json hold real coords.
-    r = subprocess.run(["gh", "api", f"repos/{OWNER_REPO}", "--jq", ".private"],
+    # Aaron chose to keep the repo public on 2026-12-21, knowing the toolkit and
+    # portal-network.json hold his real base coords, so just report the visibility.
+    r = subprocess.run(["gh", "api", f"repos/{OWNER_REPO}", "--jq", ".visibility"],
                        text=True, capture_output=True)
-    if r.stdout.strip() != "true":
-        sys.exit(f"Repo privacy check failed ({r.stdout.strip() or r.stderr.strip()}); not pushing.")
+    print(f"Repo visibility: {r.stdout.strip() or 'unknown (' + r.stderr.strip() + ')'}")
 
     if git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != "main":
         git(repo, "checkout", "main")
