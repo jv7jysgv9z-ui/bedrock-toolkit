@@ -2,13 +2,16 @@
 // Usage: node weekly-check.js [pages folder] [screenshot folder]
 // Pages folder defaults to the folder above this one; screenshots are skipped without a folder.
 // Checks, at desktop and phone width: every toolkit tab, every farm-page build (all layers, plan tap,
-// 3D turns, options, step ticks), the World Viewer's sample land, no JS errors, no sideways scroll;
-// the same pages inside a sandboxed srcdoc frame like the Claude app viewer; and that every
+// 3D turns, options, step ticks), the World Viewer's sample land, no JS errors, no sideways scroll,
+// once in the Bedrock edition and once in the Java edition (?edition=, added 2026-12-24);
+// the same pages inside a sandboxed srcdoc frame like the Claude app viewer (Bedrock); and that every
 // Farm Schematics link in the toolkit points at a real build.
 const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
 const fs=require('fs'), http=require('http'), path=require('path');
 const DIR=path.resolve(process.argv[2]||path.join(__dirname,'..')), SHOTS=process.argv[3];
-const url=f=>'file://'+encodeURI(path.join(DIR,f));
+const url=(f,ed,hash)=>'file://'+encodeURI(path.join(DIR,f))+(ed?'?edition='+ed:'')+(hash||'');
+const EDITIONS=['bedrock','java'];
+const edCheck=async(pg,want,tag)=>{ const got=await pg.evaluate(()=>document.documentElement.getAttribute('data-edition')); if(got!==want) errs.push(tag+' shows edition '+got+', wanted '+want); };
 const KNOWN=/ResizeObserver loop/;   // one harmless notice when the Build tab opens (seen since 2026-11-10)
 const SIZES=[[1200,900,'d',false],[390,844,'m',true]];
 const errs=[], info=[];
@@ -48,33 +51,40 @@ async function farmBuilds(fr,pg,tag){
   const tk=fs.readFileSync(path.join(DIR,'Bedrock Toolkit.html'),'utf8');
   for(const [w,h,tag,mob] of SIZES){
     const ctx=await b.newContext({viewport:{width:w,height:h},isMobile:mob,hasTouch:mob}); await ctx.route(/fonts\.|cloudflareinsights/,r=>r.abort());
+    let pg;
+    for(const ed of EDITIONS){
+    const et=tag+(ed==='java'?' java':''), sn=tag+(ed==='java'?'-java':'');
     // Toolkit on its own
-    let pg=await ctx.newPage(); watch(pg,'toolkit '+tag);
-    await pg.goto(url('Bedrock Toolkit.html')); await pg.waitForTimeout(600);
-    const nt=await toolkitTabs(pg.mainFrame(),pg,'toolkit '+tag);
-    await pg.click('#tab-farms'); await shot(pg,'toolkit-'+tag+'-farms');
-    await pg.click('#panel-farms a[href*="Farm%20Schematics.html#"]'); await pg.waitForLoadState(); await pg.waitForTimeout(400);
+    pg=await ctx.newPage(); watch(pg,'toolkit '+et);
+    await pg.goto(url('Bedrock Toolkit.html',ed)); await pg.waitForTimeout(600); await edCheck(pg,ed,'toolkit '+et);
+    const nt=await toolkitTabs(pg.mainFrame(),pg,'toolkit '+et);
+    await pg.click('#tab-farms'); await shot(pg,'toolkit-'+sn+'-farms');
+    await pg.locator('#panel-farms a[href*="Farm%20Schematics.html#"]:visible').first().click(); await pg.waitForLoadState(); await pg.waitForTimeout(400);
     const opened=await pg.$eval('#fName',e=>e.textContent).catch(()=>null);
-    if(!opened) errs.push(tag+' farm link from the toolkit did not open a build');
+    if(!opened) errs.push(et+' farm link from the toolkit did not open a build');
+    else await edCheck(pg,ed,'farm page from a toolkit link '+et);
     await pg.click('a.back'); await pg.waitForLoadState(); await pg.waitForTimeout(300);
-    info.push(`${tag}: toolkit ${nt} tabs, farm link opened "${opened}", back to "${await pg.title()}"`);
+    info.push(`${et}: toolkit ${nt} tabs, farm link opened "${opened}", back to "${await pg.title()}"`);
     await pg.close();
     // Farm page on its own
-    pg=await ctx.newPage(); watch(pg,'farms '+tag);
-    await pg.goto(url('Farm Schematics.html')+'#iron'); await pg.waitForTimeout(500);
-    const ids=await farmBuilds(pg.mainFrame(),pg,'farms '+tag); await shot(pg,'farms-'+tag);
-    info.push(`${tag}: farm page ${ids.length} builds stepped through`);
-    if(tag==='d'){ const links=[...new Set([...tk.matchAll(/Farm%20Schematics\.html#([a-z0-9]+)/g)].map(m=>m[1]))], miss=links.filter(l=>!ids.includes(l));
+    pg=await ctx.newPage(); watch(pg,'farms '+et);
+    await pg.goto(url('Farm Schematics.html',ed,'#iron')); await pg.waitForTimeout(500); await edCheck(pg,ed,'farms '+et);
+    const ids=await farmBuilds(pg.mainFrame(),pg,'farms '+et); await shot(pg,'farms-'+sn);
+    info.push(`${et}: farm page ${ids.length} builds stepped through`);
+    if(tag==='d'&&ed==='bedrock'){ const links=[...new Set([...tk.matchAll(/Farm%20Schematics\.html#([a-z0-9]+)/g)].map(m=>m[1]))], miss=links.filter(l=>!ids.includes(l));
       info.push(`toolkit links to ${links.length} builds, missing: ${miss.join(', ')||'none'}`); if(miss.length) errs.push('toolkit links to missing builds: '+miss.join(', ')); }
     await pg.close();
     // World Viewer on its own
     if(fs.existsSync(path.join(DIR,'World Viewer.html'))){
-      pg=await ctx.newPage(); watch(pg,'viewer '+tag);
-      await pg.goto(url('World Viewer.html')); await pg.waitForTimeout(800);
-      const sb=await pg.$('button:has-text("ample land")'); if(sb){ await sb.click(); await pg.waitForTimeout(2500); } else errs.push(tag+' World Viewer has no Sample land button');
-      await sideways(pg.mainFrame(),'viewer '+tag); await shot(pg,'viewer-'+tag);
-      info.push(`${tag}: World Viewer sample land ${sb?'opened':'missing'}`); await pg.close();
+      pg=await ctx.newPage(); watch(pg,'viewer '+et);
+      await pg.goto(url('World Viewer.html',ed)); await pg.waitForTimeout(800); await edCheck(pg,ed,'viewer '+et);
+      const sb=await pg.$('button:has-text("ample land")'); if(sb){ await sb.click(); await pg.waitForTimeout(2500); } else errs.push(et+' World Viewer has no Sample land button');
+      await sideways(pg.mainFrame(),'viewer '+et); await shot(pg,'viewer-'+sn);
+      info.push(`${et}: World Viewer sample land ${sb?'opened':'missing'}`); await pg.close();
     }
+    }
+    // Back to Bedrock for the srcdoc runs below (a sandboxed frame can't read the saved edition anyway)
+    pg=await ctx.newPage(); await pg.goto(url('Bedrock Toolkit.html','bedrock')); await pg.close();
     // The same pages in a sandboxed srcdoc frame (Claude app viewer)
     for(const f of ['Bedrock Toolkit.html','Farm Schematics.html','World Viewer.html']){
       if(!fs.existsSync(path.join(DIR,f))) continue;
