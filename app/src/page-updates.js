@@ -6,8 +6,12 @@
  * that differ from the ones built into the app, and keeps them in its own folder (user data,
  * "page-updates"). main.js serves those instead of the built-in copies.
  *
- * - One small request per check (the GitHub contents API for one folder of the repo). It sends the
- *   last answer's ETag, so a check where nothing changed costs nothing against GitHub's limit.
+ * - One small request per check (the GitHub contents API for one folder of the repo), at start and
+ *   every 3 hours. It sends the last answer's ETag, so when nothing changed GitHub sends nothing new.
+ *   (Without a login every check still counts against GitHub's limit of 60 an hour for this PC.)
+ * - If GitHub says that limit is reached (403 or 429 with its rate limit headers), the app doesn't
+ *   ask again until the time GitHub gives, even after a restart. "Check for updates now" asks at most
+ *   once a minute; clicking it again in that minute shows the last answer.
  * - Every download is checked against the file's git hash from that answer, so a page is used
  *   only if it is exactly what is on main.
  * - A copy kept from before this version of the app was built is not trusted while offline: the
@@ -21,6 +25,19 @@ const fs = require('fs');
 const path = require('path');
 
 const PAGE_NAME = /^[\w .()-]+\.html$/;
+const MAX_WAIT = 24 * 3600 * 1000;
+
+// When GitHub asks for a pause (rate limit), the time to ask again, or 0.
+function waitFrom(res, now = Date.now()) {
+  if (res.status !== 403 && res.status !== 429) return 0;
+  const h = n => res.headers.get(n);
+  const after = Number(h('retry-after'));
+  let until = 0;
+  if (Number.isFinite(after) && after > 0) until = now + after * 1000;
+  else if (h('x-ratelimit-remaining') === '0' && Number(h('x-ratelimit-reset')) > 0) until = Number(h('x-ratelimit-reset')) * 1000;
+  else if (res.status === 429) until = now + 3600 * 1000;
+  return until > now ? Math.min(until, now + MAX_WAIT) : 0;
+}
 
 // The id git (and GitHub) gives a file's contents.
 function blobSha(buf) {
@@ -43,6 +60,7 @@ class PageUpdates {
    * @param {string} o.folder    where to keep downloaded pages
    * @param {Function} o.fetch   fetch(url, init) -> Response
    * @param {string} [o.api]     GitHub API address (tests point it at a local server)
+   * @param {number} [o.manualGap] least time between two asked-for checks (ms, default a minute)
    * @param {Function} [o.log]
    */
   constructor(o) {
@@ -58,6 +76,8 @@ class PageUpdates {
     this.pagesDir = path.join(this.folder, 'pages');
     this.stateFile = path.join(this.folder, 'state.json');
     this.running = null;
+    this.manualGap = o.manualGap === undefined ? 60000 : o.manualGap;
+    this.lastManual = null; // { at, result } of the last asked-for check that reached GitHub
     this.lastError = null;
     this.state = this.readState();
   }
@@ -66,10 +86,13 @@ class PageUpdates {
     try {
       const s = JSON.parse(fs.readFileSync(this.stateFile, 'utf8'));
       if (s && s.repo === this.repo && s.branch === this.branch && s.dir === this.dir) {
-        return { etag: s.etag || null, checkedAt: s.checkedAt || 0, listing: s.listing || {}, pages: s.pages || {} };
+        return {
+          etag: s.etag || null, checkedAt: s.checkedAt || 0, listing: s.listing || {}, pages: s.pages || {},
+          waitUntil: Math.min(Number(s.waitUntil) || 0, Date.now() + MAX_WAIT),
+        };
       }
     } catch (e) { /* first run, or unreadable: start over */ }
-    return { etag: null, checkedAt: 0, listing: {}, pages: {} };
+    return { etag: null, checkedAt: 0, listing: {}, pages: {}, waitUntil: 0 };
   }
 
   writeState() {
@@ -103,12 +126,27 @@ class PageUpdates {
     }
   }
 
-  /** Asks GitHub for the newest pages. Resolves to { ok, changed: [page names], error }. */
-  check() {
-    if (!this.running) {
-      this.running = this.runCheck().finally(() => { this.running = null; });
+  /**
+   * Asks GitHub for the newest pages. Resolves to { ok, changed: [page names], error }.
+   * { manual: true } is a check someone asked for: within manualGap of the last asked-for one it answers from that.
+   */
+  check(opts = {}) {
+    if (this.running) return this.running;
+    const now = Date.now();
+    if (this.state.waitUntil > now) {
+      return Promise.resolve({ ok: false, changed: [], error: this.waitMessage(), waiting: true });
     }
+    if (opts.manual && this.lastManual && now - this.lastManual.at < this.manualGap) {
+      return Promise.resolve({ ...this.lastManual.result, changed: [] });
+    }
+    this.running = this.runCheck()
+      .then(result => { if (opts.manual) this.lastManual = { at: Date.now(), result }; return result; })
+      .finally(() => { this.running = null; });
     return this.running;
+  }
+
+  waitMessage() {
+    return `GitHub's limit for apps without a login was reached, so the app checks again after ${new Date(this.state.waitUntil).toLocaleTimeString()}`;
   }
 
   async runCheck() {
@@ -168,6 +206,8 @@ class PageUpdates {
     if (this.state.etag && Object.keys(this.state.listing).length) h['If-None-Match'] = this.state.etag;
     const res = await this.fetch(url, { headers: h, cache: 'no-store' });
     if (res.status === 304) return null;
+    const wait = waitFrom(res);
+    if (wait) { this.state.waitUntil = wait; throw new Error(this.waitMessage()); }
     if (!res.ok) throw new Error(`GitHub said ${res.status} for the page list`);
     const items = await res.json();
     if (!Array.isArray(items)) throw new Error('unexpected page list from GitHub');
@@ -215,4 +255,4 @@ class PageUpdates {
   }
 }
 
-module.exports = { PageUpdates, blobSha, looksLikePage };
+module.exports = { PageUpdates, blobSha, looksLikePage, waitFrom };
