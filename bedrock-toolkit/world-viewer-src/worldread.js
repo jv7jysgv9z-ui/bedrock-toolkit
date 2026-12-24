@@ -356,15 +356,17 @@ function valueOf(W,loc){
 function getVal(W,dim,x,z,tag,idx){ const e=W.keys.get(dim+','+x+','+z+','+tag+','+(idx||0)); if(!e||e.del) return null; return valueOf(W,e.loc); }
 
 /* ---------- world info ---------- */
+// Coordinates from a world file must be numbers (a doctored level.dat could hold text there); null if they aren't.
+function coords(a){ if(!Array.isArray(a)||a.length<3) return null; const v=a.slice(0,3).map(Number); return v.every(Number.isFinite)?v.map(Math.floor):null; }
 function worldInfo(W,levelDat,levelName){
   const info={name:levelName||'',spawn:null,seed:null,version:null,player:null,portals:[],chunks:W.dims.map(s=>s.size),errors:W.errors};
-  if(levelDat){ try{ const d=readLevelDat(levelDat); info.name=info.name||d.LevelName||''; info.spawn=[d.SpawnX,d.SpawnY,d.SpawnZ]; info.seed=d.RandomSeed!==undefined?String(d.RandomSeed):null;
+  if(levelDat){ try{ const d=readLevelDat(levelDat); info.name=info.name||d.LevelName||''; info.spawn=coords([d.SpawnX,d.SpawnY,d.SpawnZ]); info.seed=d.RandomSeed!==undefined?String(d.RandomSeed):null;
     if(Array.isArray(d.lastOpenedWithVersion)) info.version=d.lastOpenedWithVersion.slice(0,3).join('.'); info.gameType=d.GameType; info.flat=d.Generator===2; info.time=d.Time!==undefined?Number(d.Time):null; }catch(e){} }
   const lp=W.special['~local_player'];
   if(lp&&lp.val&&lp.val.v){ try{ const d=nbtRead(lp.val.v,0); if(Array.isArray(d.Pos)) info.player={pos:d.Pos.map(Number),dim:d.DimensionId|0}; }catch(e){} }
   for(const k in W.special){ if(!/^player_/.test(k)) continue; const s=W.special[k]; if(!s.val||!s.val.v) continue; try{ const d=nbtRead(s.val.v,0); if(Array.isArray(d.Pos)) info.players=(info.players||[]).concat([{pos:d.Pos.map(Number),dim:d.DimensionId|0}]); }catch(e){} }
   const pt=W.special.portals;
-  if(pt&&pt.val&&pt.val.v){ try{ const d=nbtRead(pt.val.v,0); const recs=(d.data&&d.data.PortalRecords)||[]; info.portals=recs.map(r=>({dim:r.DimId|0,x:r.TpX,y:r.TpY,z:r.TpZ,span:r.Span,xa:r.Xa,za:r.Za})); }catch(e){} }
+  if(pt&&pt.val&&pt.val.v){ try{ const d=nbtRead(pt.val.v,0); const recs=(d.data&&d.data.PortalRecords)||[]; info.portals=(Array.isArray(recs)?recs:[]).map(r=>({dim:r.DimId|0,x:+r.TpX,y:+r.TpY,z:+r.TpZ,span:r.Span|0,xa:r.Xa|0,za:r.Za|0})).filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y)&&Number.isFinite(r.z)); }catch(e){} }
   return info;
 }
 
@@ -704,7 +706,7 @@ async function javaPortals(W){
     let bytes; try{ bytes=await f.read(0,f.size); }catch(e){ continue; } if(bytes.length<8192) continue;
     const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head:bytes.subarray(0,4096)};
     for(let i=0;i<1024;i++){ let nbt; try{ nbt=await javaChunkNBT(W,R,i&31,i>>5,bytes); }catch(e){ continue; } if(!nbt) continue;
-      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'&&Array.isArray(q.pos)) pts.push([r.dim,q.pos[0],q.pos[1],q.pos[2]]); } } }
+      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'){ const c=coords(q.pos); if(c) pts.push([r.dim,c[0],c[1],c[2]]); } } } }
   }
   const seen=new Set(), key=p=>p.join(','), all=new Map(pts.map(p=>[key(p),p])), out=[];
   for(const p of pts){ if(seen.has(key(p))) continue; const grp=[p], st=[p]; seen.add(key(p));
@@ -726,8 +728,8 @@ async function javaInfo(W,files){
     info.name=D.LevelName||'';
     if(D.Version&&D.Version.Name) info.version=String(D.Version.Name);
     const seed=D.WorldGenSettings&&D.WorldGenSettings.seed!==undefined?D.WorldGenSettings.seed:D.RandomSeed; if(seed!==undefined) info.seed=String(seed);
-    if(D.SpawnX!==undefined) info.spawn=[D.SpawnX,D.SpawnY,D.SpawnZ];
-    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=D.spawn.pos.slice(0,3);
+    if(D.SpawnX!==undefined) info.spawn=coords([D.SpawnX,D.SpawnY,D.SpawnZ]);
+    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=coords(D.spawn.pos);
     info.gameType=D.GameType; info.time=D.Time!==undefined?Number(D.Time):null;
     const gen=findKey(D.WorldGenSettings,'generator',3); info.flat=!!(gen&&/flat/.test(String(gen.type)));
     if(D.Player&&Array.isArray(D.Player.Pos)) info.player={pos:D.Player.Pos.map(Number),dim:JAVA_DIM(D.Player.Dimension)};

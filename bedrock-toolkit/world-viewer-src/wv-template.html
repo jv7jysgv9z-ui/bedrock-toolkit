@@ -79,7 +79,7 @@
 <body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
-<div class="wrap">
+<main class="wrap">
   <header class="top">
     <div class="brand">
       <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
@@ -268,7 +268,7 @@
   <footer>
     <p class="fine">Untested in-game: placed layouts and their commands are checked here but haven't been built in a real world yet. Block textures are drawn by this page, not taken from the game.</p>
   </footer>
-</div>
+</main>
 <script id="bt-shared">
 {{SHARED}}
 </script>
