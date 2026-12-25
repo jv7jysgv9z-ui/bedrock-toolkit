@@ -19,6 +19,18 @@ const { app } = require('electron');
 
 const DAY = 86400000;
 
+// Test switches that change where updates come from (BT_UPDATE_API, BT_APP_UPDATE_URL) only count when they
+// point at this PC, where the tests run their pretend GitHub, so no setting can send the app to another server.
+function localOnly(u) {
+  if (!u) return undefined;
+  try {
+    const x = new URL(u);
+    return /^https?:$/.test(x.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(x.hostname) ? u : undefined;
+  } catch (e) {
+    return undefined;
+  }
+}
+
 function installed() {
   // The NSIS installer puts "Uninstall <name>.exe" next to the app; the zip doesn't have one.
   try {
@@ -52,7 +64,7 @@ function startAppUpdates(o) {
     o.log(`app updates unavailable: ${e.message}`);
     return api;
   }
-  const test = process.env.BT_APP_UPDATE_URL; // test/updates-app.js: a pretend release on this PC
+  const test = localOnly(process.env.BT_APP_UPDATE_URL); // test/updates-app.js: a pretend release on this PC
   state.installed = installed() || (!!test && process.env.BT_TEST_INSTALLED === '1');
   autoUpdater.logger = { info: m => o.log(`updater: ${m}`), warn: m => o.log(`updater warning: ${m}`), error: m => o.log(`updater error: ${m}`), debug: () => {} };
   autoUpdater.autoDownload = state.installed;
@@ -80,9 +92,14 @@ function startAppUpdates(o) {
     if (state.status !== 'ready') set('error', { error: (e && e.message) || String(e) });
   });
 
-  api.check = () => (state.status === 'ready' || state.status === 'downloading'
-    ? Promise.resolve(state)
-    : autoUpdater.checkForUpdates().then(() => state, () => state));
+  let askedAt = 0;
+  // manual: "Check for updates now"; clicked again within a minute it shows the last answer.
+  api.check = manual => {
+    if (state.status === 'ready' || state.status === 'downloading') return Promise.resolve(state);
+    if (manual && Date.now() - askedAt < 60000) return Promise.resolve(state);
+    askedAt = Date.now();
+    return autoUpdater.checkForUpdates().then(() => state, () => state);
+  };
   api.installNow = () => {
     if (state.status === 'ready') setImmediate(() => autoUpdater.quitAndInstall(true, true));
   };
@@ -92,4 +109,4 @@ function startAppUpdates(o) {
   return api;
 }
 
-module.exports = { startAppUpdates };
+module.exports = { startAppUpdates, localOnly };

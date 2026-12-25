@@ -109,6 +109,7 @@ npm run dist:public       # same for the shareable copy, in dist/public/
 
 ```
 src/main.js                  the app: serves the pages at bt://toolkit/, windows, menus, downloads, updates
+src/csp.js                   the security policy sent with every page: only the page's own scripts run, nothing loads from outside
 src/preload.js               tells the app which theme and edition the page picked; lets the start screen save "ask every time";
                              pop-out buttons and an overlay's bar talk to the app through it
 pages/edition.html           the Bedrock / Java start screen (copied into both builds)
@@ -117,7 +118,21 @@ scripts/fetch_fonts.py       downloads the three fonts into fonts/
 fonts/                       Bricolage Grotesque, Manrope, JetBrains Mono (+ OFL.txt)
 electron-builder.config.js   installer settings
 test/smoke.js                starts the app and checks about 60 things (pop-out overlays included), used by the Windows build too
+test/csp.js                  checks the security policy and that the pages still work under it
 ```
+
+## Safety
+
+- Every page is served with a Content-Security-Policy (`src/csp.js`). Each inline script is
+  allowed by its sha256, worked out from the page as it is served (so pages that arrive from
+  the repo get the right list), and nothing may load from outside the app. If text ever got
+  into a page as HTML, it still couldn't run code.
+- Windows run with context isolation, the sandbox and no Node in the page; navigation and new
+  windows stay inside bt://toolkit/, and only http(s) and mailto links open outside.
+- **View > Developer tools** only shows in copies run from source (`npm start`), or with
+  `BT_DEVTOOLS=1` set.
+- The test switches `BT_UPDATE_API` and `BT_APP_UPDATE_URL` only accept addresses on this PC
+  (127.0.0.1, localhost, [::1]), so nothing can point a copy at another update server.
 
 ## Updates
 
@@ -131,7 +146,11 @@ updates on for any build, `BT_NO_UPDATES=1` turns them off).
   `%APPDATA%\<copy>\page-updates`, checked against their git hash, and used from then on. A
   window nobody has clicked or typed in yet reloads by itself; otherwise a notification says
   new pages are ready (F5). Offline, the app keeps using what it downloaded, unless the app is
-  newer than the download. **File > Page updates > Check for new pages now** checks at once.
+  newer than the download. **File > Page updates > Check for new pages now** checks at once
+  (at most once a minute; a second click within the minute shows the last answer). These
+  requests are unauthenticated, so GitHub allows 60 an hour per internet connection: if GitHub
+  says the limit is reached (403 or 429 with `retry-after` or `x-ratelimit-reset`), the app
+  waits until the time GitHub gives, at most a day, even across a restart.
 - **The app** (`src/app-updates.js`, [electron-updater](https://www.electron.build/auto-update)):
   every release has `personal.yml` and `latest.yml`, which say which installer is newest and
   its sha512. The installed app reads its file from the newest release, downloads the new
