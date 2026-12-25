@@ -40,6 +40,11 @@ check('each inline script is allowed by its own hash, and scripts with src= are 
   assert.deepStrictEqual(scriptHashes(html), [sha(a), sha(b)].sort());
 });
 
+check('pages with Windows line endings get the hash the browser works out (CRLF and CR read as LF)', () => {
+  const html = '<!doctype html>\r\n<script>\r\nconst a = 1;\r\nwindow.b = 2;\r</script>\r\n';
+  assert.deepStrictEqual(scriptHashes(html), [sha('\nconst a = 1;\nwindow.b = 2;\n')]);
+});
+
 check('the policy lets only the app itself and those hashes run code', () => {
   const html = '<script>go()</script>';
   const d = directives(pagePolicy(html, ORIGIN));

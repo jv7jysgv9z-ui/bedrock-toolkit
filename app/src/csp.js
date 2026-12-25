@@ -9,10 +9,13 @@ const crypto = require('crypto');
 
 const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 
+// The browser hashes a script's text after reading the page, when every CRLF or lone CR is
+// already a plain LF (pages written on Windows have CRLF), so hash the same text.
 function scriptHashes(html) {
   const out = new Set();
   for (const m of html.matchAll(INLINE_SCRIPT)) {
-    out.add(`'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    const text = m[1].replace(/\r\n?/g, '\n');
+    out.add(`'sha256-${crypto.createHash('sha256').update(text, 'utf8').digest('base64')}'`);
   }
   return [...out].sort();
 }
