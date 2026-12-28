@@ -24,7 +24,7 @@
   --accent-ink:#FFFFFF;
   --accent-soft:#FBEBDC;
   --accent-glow:rgba(180,83,10,.22);
-  --xp:#2E7D1E;
+  --xp:#2A721B;
   --danger:#C0392B;
   --danger-ink:#FFFFFF;
   --warn:#8A5A00;
@@ -246,6 +246,7 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 .btn.icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* Tool rail */
+.hotnav{display:contents}
 .hotbar{display:grid;gap:3px;align-content:start;position:sticky;top:14px;z-index:5}
 .hotbar button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;font:600 .94rem var(--f-body);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:var(--r);padding:9px 10px 9px 11px;text-align:left;position:relative;min-width:0;transition:background .12s,color .12s}
 .hotbar button .ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -516,7 +517,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dtable td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .dtable td small{color:var(--muted)}
 .dtable tbody tr{cursor:var(--cur-point)}
-.dtable tbody tr:hover,.dtable tbody tr:focus-visible{background:var(--accent-soft);outline:none}
+.dtable tbody tr:hover,.dtable tbody tr:focus-visible,.dtable tbody tr[aria-selected="true"]{background:var(--accent-soft)}
+.dtable tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .steps.brew .anvil-row .slot:first-child{min-height:0}
 .vrow .co small{color:var(--muted)}
 ul.st.goal{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -540,6 +542,7 @@ ul.st.goal li.bad{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--dan
 #oChart .orng{opacity:.55}
 #oChart .opk{fill:var(--ink)}
 #oChart .obar{cursor:var(--cur-point);outline:none}
+#oChart .obar:focus-visible .orng{opacity:1;stroke:var(--ink);stroke-width:3px}
 #oChart .obar:hover .orng,#oChart .obar:focus .orng,#oChart .obar.sel .orng{opacity:1}
 #oChart .obar.sel .on{text-decoration:underline}
 .matrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end}
@@ -750,7 +753,7 @@ footer .fine{max-width:none}
     <p class="mini" id="bkMsg" aria-live="polite"></p>
     <div class="inline-form" id="bkAsk" hidden><span class="grow" id="bkAskText"></span><button type="button" class="btn danger small" id="bkYes">Restore</button><button type="button" class="btn ghost small" id="bkNo">Cancel</button></div>
   </header>
-  <nav class="hotbar" role="tablist" aria-label="Tools">
+  <nav class="hotnav" aria-label="Tools"><div class="hotbar" role="tablist" aria-label="Tools">
     <button role="tab" data-key="1" id="tab-portal" aria-controls="panel-portal" data-tab="portal" aria-selected="true"><svg class="ti" aria-hidden="true"><use href="#i-portal"/></svg><span>Portals</span></button>
     <button role="tab" data-key="2" id="tab-commands" aria-controls="panel-commands" data-tab="commands" aria-selected="false"><svg class="ti" aria-hidden="true"><use href="#i-commands"/></svg><span>Commands</span></button>
     <button role="tab" data-key="3" id="tab-anvil" aria-controls="panel-anvil" data-tab="anvil" aria-selected="false"><svg class="ti" aria-hidden="true"><use href="#i-anvil"/></svg><span>Anvil</span></button>
@@ -762,7 +765,7 @@ footer .fine{max-width:none}
     <button role="tab" data-key="9" id="tab-combat" aria-controls="panel-combat" data-tab="combat" aria-selected="false"><svg class="ti" aria-hidden="true"><use href="#i-combat"/></svg><span>Combat</span></button>
     <button role="tab" data-key="0" id="tab-redstone" aria-controls="panel-redstone" data-tab="redstone" aria-selected="false"><svg class="ti" aria-hidden="true"><use href="#i-redstone"/></svg><span>Redstone</span></button>
     <button role="tab" data-key="-" id="tab-world" aria-controls="panel-world" data-tab="world" aria-selected="false"><svg class="ti" aria-hidden="true"><use href="#i-world"/></svg><span>World</span></button>
-  </nav>
+  </div></nav>
   <main>
 
   <!-- PORTALS -->
@@ -1279,15 +1282,16 @@ footer .fine{max-width:none}
               <select id="zSnap"><option value="block">Single blocks</option><option value="chunk">Whole chunks</option></select>
             </label>
           </div>
-          <canvas id="zMap" tabindex="0" aria-label="Top-down map of your base with chunk lines and zones. Drag to draw a zone or move the map, tap a zone to select it, use arrow keys to move and plus or minus to zoom."></canvas>
+          <canvas id="zMap" tabindex="0" aria-label="Top-down map of your base with chunk lines and zones. Drag to draw a zone or move the map, tap a zone to select it, use arrow keys to move and plus or minus to zoom. With Set AFK spot picked, Enter puts the AFK spot at the map center."></canvas>
           <div class="mapnav" role="group" aria-label="Move and zoom the map">
-            <button type="button" class="btn small" data-pan="w" aria-label="Move west">← W</button>
-            <button type="button" class="btn small" data-pan="n" aria-label="Move north">↑ N</button>
-            <button type="button" class="btn small" data-pan="s" aria-label="Move south">↓ S</button>
-            <button type="button" class="btn small" data-pan="e" aria-label="Move east">→ E</button>
+            <button type="button" class="btn small" data-pan="w" aria-label="W, move west"><span aria-hidden="true">←</span> W</button>
+            <button type="button" class="btn small" data-pan="n" aria-label="N, move north"><span aria-hidden="true">↑</span> N</button>
+            <button type="button" class="btn small" data-pan="s" aria-label="S, move south"><span aria-hidden="true">↓</span> S</button>
+            <button type="button" class="btn small" data-pan="e" aria-label="E, move east"><span aria-hidden="true">→</span> E</button>
             <span class="nav-gap"></span>
             <button type="button" class="btn small" data-zoom="out" aria-label="Zoom out">−</button>
             <button type="button" class="btn small" data-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" class="btn ghost small" id="zAfkHere">Put AFK spot at map center</button>
             <button type="button" class="btn ghost small" id="zCenterAfk">Center on AFK spot</button>
             <select id="zJump" class="small-select" aria-label="Jump to a saved place"></select>
             <label class="check slimecheck"><input type="checkbox" id="zSlimeOn"> Slime chunks</label>
@@ -1796,7 +1800,7 @@ footer .fine{max-width:none}
           </div>
         </div>
         <p class="hint">Where each ore can appear. The bright mark is where it's most common. Hover or tap a bar for details.</p>
-        <svg id="oChart" role="img" aria-label="Chart of ore heights"></svg>
+        <svg id="oChart" role="group" aria-label="Chart of ore heights"></svg>
       </div>
       <div class="pane">
         <h2>Where should I dig?</h2>
@@ -4481,6 +4485,8 @@ $$('.mapnav [data-pan]').forEach(b=>b.addEventListener('click',()=>{
 }));
 $$('.mapnav [data-zoom]').forEach(b=>b.addEventListener('click',()=>zoomStep(b.dataset.zoom)));
 $('#zCenterAfk').addEventListener('click',()=>{ if(B.afk) setCenter(B.afk.x,B.afk.z,true); });
+function afkAtCenter(){ const p={x:Math.round(B.cx),z:Math.round(B.cz)}; B.afk=p; touch('content'); drawMap(); renderZones(); readout(p); }
+$('#zAfkHere').addEventListener('click',afkAtCenter);
 function renderJump(){
   const sel=$('#zJump'); if(!sel) return;
   sel.innerHTML=opt('','Jump to…',true)+
@@ -4501,6 +4507,7 @@ zcv.addEventListener('keydown',e=>{
   if(moves[e.key]){ e.preventDefault(); panBy(...moves[e.key]); return; }
   if(e.key==='+'||e.key==='='){ e.preventDefault(); zoomStep('in'); }
   if(e.key==='-'||e.key==='_'){ e.preventDefault(); zoomStep('out'); }
+  if((e.key==='Enter'||e.key===' ')&&B.tool==='afk'){ e.preventDefault(); afkAtCenter(); }
 });
 zcv.addEventListener('mousedown',e=>{ if(e.button===1) e.preventDefault(); });
 zcv.addEventListener('pointerdown',e=>{
@@ -4886,6 +4893,7 @@ $('#vClear').addEventListener('click',()=>{ if(confirm('Remove every saved libra
 const BR={id:'night_vision',mod:'',form:'drink'};
 $('#brId').innerHTML=Object.entries(POTIONS).map(([k,v])=>opt(k,v.name,k===BR.id)).join('');
 function renderBrew(){
+  $$('#brTable [data-pot]').forEach(r=>r.setAttribute('aria-selected',String(r.dataset.pot===BR.id)));
   const P=POTIONS[BR.id], t=P.t;
   if(BR.mod==='long'&&!t[1]) BR.mod=''; if(BR.mod==='strong'&&!t[2]) BR.mod='';
   $$('#brMod [data-mod]').forEach(b=>{ const m=b.dataset.mod; b.disabled=(m==='long'&&!t[1])||(m==='strong'&&!t[2]); });
@@ -4902,10 +4910,13 @@ function renderBrew(){
   if(BR.id==='weakness') html+='<p class="fine">Weakness is the one potion made straight from water bottles, no nether wart needed. A splash potion of Weakness plus a golden apple cures a zombie villager.</p>';
   $('#brOut').innerHTML=html;
 }
+$('#brTable').setAttribute('role','grid'); $('#brTable').setAttribute('aria-label','Potions. Pick a row to plan that potion.');
 $('#brTable').innerHTML='<thead><tr><th>Potion</th><th>Ingredient</th><th>Normal</th><th>Longer</th><th>Stronger</th></tr></thead><tbody>'+
-  Object.entries(POTIONS).map(([k,p])=>'<tr data-pot="'+k+'" tabindex="0"><td>'+esc(p.name)+'</td><td>'+esc(ING_NAMES[p.add])+(p.from!=='awkward'?' <small>(on '+esc(p.from==='water'?'water':POTIONS[p.from].name)+')</small>':'')+'</td><td>'+mmss(p.t[0])+'</td><td>'+mmss(p.t[1])+'</td><td>'+(p.t[2]?mmss(p.t[2])+(p.strong?' ('+p.strong+')':''):'–')+'</td></tr>').join('')+'</tbody>';
+  Object.entries(POTIONS).map(([k,p])=>'<tr data-pot="'+k+'" tabindex="0" aria-selected="false"><td>'+esc(p.name)+'</td><td>'+esc(ING_NAMES[p.add])+(p.from!=='awkward'?' <small>(on '+esc(p.from==='water'?'water':POTIONS[p.from].name)+')</small>':'')+'</td><td>'+mmss(p.t[0])+'</td><td>'+mmss(p.t[1])+'</td><td>'+(p.t[2]?mmss(p.t[2])+(p.strong?' ('+p.strong+')':''):'–')+'</td></tr>').join('')+'</tbody>';
 $('#brTable').addEventListener('click',e=>{ const r=e.target.closest('[data-pot]'); if(r){ BR.id=r.dataset.pot; $('#brId').value=BR.id; renderBrew(); } });
-$('#brTable').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const r=e.target.closest('[data-pot]'); if(r){ BR.id=r.dataset.pot; $('#brId').value=BR.id; renderBrew(); } } });
+$('#brTable').addEventListener('keydown',e=>{ const r=e.target.closest('[data-pot]'); if(!r) return;
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); BR.id=r.dataset.pot; $('#brId').value=BR.id; renderBrew(); }
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling; if(n) n.focus(); } });
 $('#brId').addEventListener('change',()=>{ BR.id=$('#brId').value; renderBrew(); });
 $('#brMod').addEventListener('click',e=>{ const b=e.target.closest('[data-mod]'); if(b&&!b.disabled){ BR.mod=b.dataset.mod; renderBrew(); } });
 $('#brForm').addEventListener('click',e=>{ const b=e.target.closest('[data-form]'); if(b){ BR.form=b.dataset.form; renderBrew(); } });
@@ -4947,7 +4958,7 @@ function renderOreChart(){
   if(oDim==='overworld') g+='<rect x="'+left+'" y="'+Y(0)+'" width="'+(W-left)+'" height="'+(Y(-64)-Y(0))+'" class="odeep"/><text x="'+(W-4)+'" y="'+(Y(-60))+'" text-anchor="end" class="ot">deepslate</text>';
   list.forEach((o,i)=>{
     const x=left+6+i*colW, w=Math.max(10,colW-10), sel=$('#oPick').value===o.id;
-    g+='<g class="obar'+(sel?' sel':'')+'" data-ore="'+o.id+'" tabindex="0"><title>'+esc(o.name+': Y '+o.lo+' to '+o.hi+(o.best.length?', best Y '+o.best.join(' / '):''))+'</title>'+
+    g+='<g class="obar'+(sel?' sel':'')+'" data-ore="'+o.id+'" tabindex="0" role="button" aria-pressed="'+sel+'" aria-label="'+esc(o.name+': Y '+o.lo+' to '+o.hi+(o.best.length?', best Y '+o.best.join(' / '):''))+'"><title>'+esc(o.name+': Y '+o.lo+' to '+o.hi+(o.best.length?', best Y '+o.best.join(' / '):''))+'</title>'+
       '<rect x="'+x+'" y="'+Y(o.hi)+'" width="'+w+'" height="'+(Y(o.lo)-Y(o.hi))+'" rx="2" class="orng" style="fill:var(--o-'+o.id+')"/>'+
       o.best.map(b=>'<rect x="'+(x-3)+'" y="'+(Y(b)-2.5)+'" width="'+(w+6)+'" height="5" class="opk"/>').join('')+
       '<text x="'+(x+w/2)+'" y="'+(H-6)+'" text-anchor="middle" class="ot on">'+esc(o.name.replace('Lapis Lazuli','Lapis').replace('Ancient Debris','Debris').replace('Nether ',''))+'</text></g>';
@@ -4964,7 +4975,7 @@ function renderOreInfo(){
 }
 $('#oDim').addEventListener('click',e=>{ const b=e.target.closest('[data-odim]'); if(!b) return; oDim=b.dataset.odim; segPick('oDim','odim',oDim); const first=ORES.find(o=>o.dim===oDim); if(ORES.find(o=>o.id===$('#oPick').value).dim!==oDim){ $('#oPick').value=oDim==='nether'?'ancient_debris':'diamond'; $('#oY').value=oDim==='nether'?15:-58; } renderOreChart(); renderOreInfo(); });
 $('#oChart').addEventListener('click',e=>{ const g=e.target.closest('[data-ore]'); if(g){ $('#oPick').value=g.dataset.ore; const o=ORES.find(x=>x.id===g.dataset.ore); if(o.best.length) $('#oY').value=o.best[0]; renderOreChart(); renderOreInfo(); } });
-$('#oChart').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const g=e.target.closest('[data-ore]'); if(g) g.dispatchEvent(new MouseEvent('click',{bubbles:true})); } });
+$('#oChart').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const g=e.target.closest('[data-ore]'); if(g){ e.preventDefault(); const id=g.dataset.ore; g.dispatchEvent(new MouseEvent('click',{bubbles:true})); const f=$('#oChart [data-ore="'+id+'"]'); if(f) f.focus(); } } });
 $('#oPick').addEventListener('change',()=>{ const o=ORES.find(x=>x.id===$('#oPick').value); if(o.dim!==oDim){ oDim=o.dim; segPick('oDim','odim',oDim); } if(o.best.length) $('#oY').value=o.best[0]; renderOreChart(); renderOreInfo(); });
 $('#oY').addEventListener('input',renderOreInfo);
 
@@ -5760,7 +5771,7 @@ function renderDye(){
   dyCache.res.forEach(m=>{ if(m.de<best-1){ rows.push(m); best=m.de; } });
   const rec=rows.find(m=>m.de<=best+1), sel=rows.find(m=>m.n===DY.pick)||rec;
   $('#dyTable').innerHTML='<thead><tr><th>Dyes</th><th>Result</th><th>Match</th><th>'+(JAVA?'Which dyes':'Order')+'</th></tr></thead><tbody>'+rows.map(m=>{ const c=dyClose(m.de);
-    return '<tr tabindex="0" data-dn="'+m.n+'"'+(m===sel?' class="sel" aria-selected="true"':'')+'><td>'+m.n+(m===rec?'<span class="tag">Best pick</span>':'')+'</td>'+
+    return '<tr tabindex="0" data-dn="'+m.n+'"'+(m===sel?' class="sel" aria-selected="true"':' aria-selected="false"')+'><td>'+m.n+(m===rec?'<span class="tag">Best pick</span>':'')+'</td>'+
       '<td><span class="dcell"><i class="sw sm" style="background:'+hex6(m.color)+'"></i>'+hex6(m.color)+'</span></td><td><span class="chip '+c[0]+'">'+c[1]+'</span></td>'+
       '<td>'+esc(m.seq.map(dyeName).join(', '))+'</td></tr>'; }).join('')+'</tbody>';
   $('#dyOut').innerHTML=dyStepsHTML(sel.seq,t,sel.de)+(best>=20?'<p class="callout">No mix of dyes gets close to this color. Dyes can\'t make very bright or very pure colors.</p>':'');
@@ -5771,7 +5782,9 @@ $('#dyPick').addEventListener('input',()=>{ DY.hex=$('#dyPick').value.toUpperCas
 $('#dyHex').addEventListener('input',()=>{ const t=parseHex($('#dyHex').value); DY.hex=$('#dyHex').value.trim(); DY.pick=null; if(t!=null) $('#dyPick').value=hex6(t).toLowerCase(); dyLater(); });
 const dyPickRow=e=>{ const tr=e.target.closest('[data-dn]'); if(!tr) return; DY.pick=+tr.dataset.dn; renderDye(); const s=$('#dyTable [data-dn="'+DY.pick+'"]'); if(s&&e.type==='keydown') s.focus(); };
 $('#dyTable').addEventListener('click',dyPickRow);
-$('#dyTable').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); dyPickRow(e); } });
+$('#dyTable').setAttribute('role','grid'); $('#dyTable').setAttribute('aria-label','Dye mixes. Pick a row to use that mix.');
+$('#dyTable').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); dyPickRow(e); }
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ const r=e.target.closest('[data-dn]'); if(!r) return; e.preventDefault(); const n=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling; if(n) n.focus(); } });
 $('#dyPal').addEventListener('click',e=>{ const b=e.target.closest('[data-dye]'); if(!b||DY.mix.length>=(JAVA?8:12)) return; DY.mix.push(b.dataset.dye); renderDye(); });
 $('#dyUndo').addEventListener('click',()=>{ DY.mix.pop(); renderDye(); });
 $('#dyReset').addEventListener('click',()=>{ DY.mix=[]; renderDye(); });
@@ -7790,7 +7803,7 @@ function widgetMode(){
   }
 
   // The bar: name (and on the farm page, which build), then the buttons.
-  const bar=el('div',{class:'bt-wbar',role:'toolbar','aria-label':'Pop-out window'});
+  const bar=el('header',{class:'bt-wbar'});
   const name=el('div',{class:'bt-wname'});
   const mark='<span class="bt-wmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>';
   let sel=null;
@@ -7803,11 +7816,11 @@ function widgetMode(){
       sel.append(g);
     });
     sel.addEventListener('change',()=>{ const b=D.querySelector('#pickers [data-farm="'+CSS.escape(sel.value)+'"]'); if(b) b.click(); });
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title(); name.append(sel);
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title(); name.append(sel);
   }else{
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title();
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title();
   }
-  const btns=el('div',{class:'bt-wbtns'});
+  const btns=el('div',{class:'bt-wbtns',role:'toolbar','aria-label':'Pop-out window'});
   const mk=(cls,label,icon)=>{ const b=el('button',{type:'button',class:'bt-wb '+cls,title:label,'aria-label':label},icon); btns.append(b); return b; };
   const tipsB=mk('bt-wtips','Show tips',ICON.tips);
   let fadeB=null,pinB=null,thruB=null;
@@ -7947,7 +7960,7 @@ html.bt-tips-off .bt-wcard .hint,html.bt-tips-off .bt-wcard .fine,html.bt-tips-o
 .bt-wbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;min-height:38px;padding:3px 4px 3px 10px;background:var(--surface);border-bottom:1px solid var(--line);font-family:var(--f-body,system-ui);user-select:none}
 html.bt-overlay .bt-wbar{-webkit-app-region:drag;app-region:drag;background:color-mix(in srgb,var(--surface) 82%,var(--accent) 18%)}
 .bt-wname{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.bt-wname b{font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.bt-wname h1{margin:0;font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .bt-wmark{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
 .bt-wmark svg{width:15px;height:15px;stroke-width:2}
 .bt-wsel{flex:1 1 90px;min-width:70px;max-width:220px;width:auto!important;padding:3px 26px 3px 8px!important;font-size:.82rem!important;-webkit-app-region:no-drag;app-region:no-drag}
@@ -7962,7 +7975,7 @@ html.bt-through .bt-wbar{opacity:.75}
 html.bt-through .bt-wthru{opacity:1;color:var(--accent-ink);background:var(--accent)}
 html.bt-through body{cursor:default}
 @media (max-width:420px){.bt-wfade span{display:none}.bt-wmark{display:none}}
-@media (max-width:300px){.bt-wname b{display:none}}
+@media (max-width:300px){.bt-wname h1{display:none}}
 html.bt-widget{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .bt-wmissing{padding:18px;display:grid;gap:10px;justify-items:start;min-height:100vh;align-content:start}
 html.bt-overlay .bt-wmissing{-webkit-app-region:drag;app-region:drag}

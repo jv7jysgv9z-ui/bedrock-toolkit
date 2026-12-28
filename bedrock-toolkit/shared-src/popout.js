@@ -169,7 +169,7 @@ function widgetMode(){
   }
 
   // The bar: name (and on the farm page, which build), then the buttons.
-  const bar=el('div',{class:'bt-wbar',role:'toolbar','aria-label':'Pop-out window'});
+  const bar=el('header',{class:'bt-wbar'});
   const name=el('div',{class:'bt-wname'});
   const mark='<span class="bt-wmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>';
   let sel=null;
@@ -182,11 +182,11 @@ function widgetMode(){
       sel.append(g);
     });
     sel.addEventListener('change',()=>{ const b=D.querySelector('#pickers [data-farm="'+CSS.escape(sel.value)+'"]'); if(b) b.click(); });
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title(); name.append(sel);
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title(); name.append(sel);
   }else{
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title();
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title();
   }
-  const btns=el('div',{class:'bt-wbtns'});
+  const btns=el('div',{class:'bt-wbtns',role:'toolbar','aria-label':'Pop-out window'});
   const mk=(cls,label,icon)=>{ const b=el('button',{type:'button',class:'bt-wb '+cls,title:label,'aria-label':label},icon); btns.append(b); return b; };
   const tipsB=mk('bt-wtips','Show tips',ICON.tips);
   let fadeB=null,pinB=null,thruB=null;
@@ -326,7 +326,7 @@ html.bt-tips-off .bt-wcard .hint,html.bt-tips-off .bt-wcard .fine,html.bt-tips-o
 .bt-wbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;min-height:38px;padding:3px 4px 3px 10px;background:var(--surface);border-bottom:1px solid var(--line);font-family:var(--f-body,system-ui);user-select:none}
 html.bt-overlay .bt-wbar{-webkit-app-region:drag;app-region:drag;background:color-mix(in srgb,var(--surface) 82%,var(--accent) 18%)}
 .bt-wname{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.bt-wname b{font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.bt-wname h1{margin:0;font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .bt-wmark{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
 .bt-wmark svg{width:15px;height:15px;stroke-width:2}
 .bt-wsel{flex:1 1 90px;min-width:70px;max-width:220px;width:auto!important;padding:3px 26px 3px 8px!important;font-size:.82rem!important;-webkit-app-region:no-drag;app-region:no-drag}
@@ -341,7 +341,7 @@ html.bt-through .bt-wbar{opacity:.75}
 html.bt-through .bt-wthru{opacity:1;color:var(--accent-ink);background:var(--accent)}
 html.bt-through body{cursor:default}
 @media (max-width:420px){.bt-wfade span{display:none}.bt-wmark{display:none}}
-@media (max-width:300px){.bt-wname b{display:none}}
+@media (max-width:300px){.bt-wname h1{display:none}}
 html.bt-widget{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .bt-wmissing{padding:18px;display:grid;gap:10px;justify-items:start;min-height:100vh;align-content:start}
 html.bt-overlay .bt-wmissing{-webkit-app-region:drag;app-region:drag}

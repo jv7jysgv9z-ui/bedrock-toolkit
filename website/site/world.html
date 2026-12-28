@@ -37,7 +37,7 @@
   --accent-ink:#FFFFFF;
   --accent-soft:#FBEBDC;
   --accent-glow:rgba(180,83,10,.22);
-  --xp:#2E7D1E;
+  --xp:#2A721B;
   --danger:#C0392B;
   --danger-ink:#FFFFFF;
   --warn:#8A5A00;
@@ -259,6 +259,7 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 .btn.icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* Tool rail */
+.hotnav{display:contents}
 .hotbar{display:grid;gap:3px;align-content:start;position:sticky;top:14px;z-index:5}
 .hotbar button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;font:600 .94rem var(--f-body);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:var(--r);padding:9px 10px 9px 11px;text-align:left;position:relative;min-width:0;transition:background .12s,color .12s}
 .hotbar button .ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -529,7 +530,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dtable td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .dtable td small{color:var(--muted)}
 .dtable tbody tr{cursor:var(--cur-point)}
-.dtable tbody tr:hover,.dtable tbody tr:focus-visible{background:var(--accent-soft);outline:none}
+.dtable tbody tr:hover,.dtable tbody tr:focus-visible,.dtable tbody tr[aria-selected="true"]{background:var(--accent-soft)}
+.dtable tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .steps.brew .anvil-row .slot:first-child{min-height:0}
 .vrow .co small{color:var(--muted)}
 ul.st.goal{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -553,6 +555,7 @@ ul.st.goal li.bad{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--dan
 #oChart .orng{opacity:.55}
 #oChart .opk{fill:var(--ink)}
 #oChart .obar{cursor:var(--cur-point);outline:none}
+#oChart .obar:focus-visible .orng{opacity:1;stroke:var(--ink);stroke-width:3px}
 #oChart .obar:hover .orng,#oChart .obar:focus .orng,#oChart .obar.sel .orng{opacity:1}
 #oChart .obar.sel .on{text-decoration:underline}
 .matrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end}
@@ -808,7 +811,7 @@ footer .fine + .fine{margin-top:8px}
 <body>
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
-<div class="wrap">
+<main class="wrap">
   <header class="top">
     <div class="brand">
       <a class="mark" href="./" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
@@ -1000,7 +1003,7 @@ footer .fine + .fine{margin-top:8px}
     <p class="fine">Fan-made and free. No accounts and no cookies: everything you save stays in this browser on your device. Visits are counted anonymously with Cloudflare Web Analytics. Once the site has loaded it keeps working offline, and you can add it to your home screen or desktop like an app.</p>
     <nav class="sitenav" aria-label="Pages on this site"><a href="./">All tools</a> <a href="portals">Portals</a> <a href="commands">Commands</a> <a href="anvil">Anvil</a> <a href="build">Build</a> <a href="trades">Trades</a> <a href="brewing">Brewing</a> <a href="farm-calculator">Farms</a> <a href="mining">Mining</a> <a href="combat">Combat</a> <a href="redstone">Redstone</a> <a href="seed-map">World</a> <a href="farms">Farm plans</a> <a href="world" aria-current="page">World Viewer</a></nav>
   </footer>
-</div>
+</main>
 <script id="bt-shared">
 /* ---------- Block textures ----------
    Every texture here is drawn by code: 16 by 16 pixel art made from noise, bricks, boards, rings and
@@ -2651,15 +2654,17 @@ function valueOf(W,loc){
 function getVal(W,dim,x,z,tag,idx){ const e=W.keys.get(dim+','+x+','+z+','+tag+','+(idx||0)); if(!e||e.del) return null; return valueOf(W,e.loc); }
 
 /* ---------- world info ---------- */
+// Coordinates from a world file must be numbers (a doctored level.dat could hold text there); null if they aren't.
+function coords(a){ if(!Array.isArray(a)||a.length<3) return null; const v=a.slice(0,3).map(Number); return v.every(Number.isFinite)?v.map(Math.floor):null; }
 function worldInfo(W,levelDat,levelName){
   const info={name:levelName||'',spawn:null,seed:null,version:null,player:null,portals:[],chunks:W.dims.map(s=>s.size),errors:W.errors};
-  if(levelDat){ try{ const d=readLevelDat(levelDat); info.name=info.name||d.LevelName||''; info.spawn=[d.SpawnX,d.SpawnY,d.SpawnZ]; info.seed=d.RandomSeed!==undefined?String(d.RandomSeed):null;
+  if(levelDat){ try{ const d=readLevelDat(levelDat); info.name=info.name||d.LevelName||''; info.spawn=coords([d.SpawnX,d.SpawnY,d.SpawnZ]); info.seed=d.RandomSeed!==undefined?String(d.RandomSeed):null;
     if(Array.isArray(d.lastOpenedWithVersion)) info.version=d.lastOpenedWithVersion.slice(0,3).join('.'); info.gameType=d.GameType; info.flat=d.Generator===2; info.time=d.Time!==undefined?Number(d.Time):null; }catch(e){} }
   const lp=W.special['~local_player'];
   if(lp&&lp.val&&lp.val.v){ try{ const d=nbtRead(lp.val.v,0); if(Array.isArray(d.Pos)) info.player={pos:d.Pos.map(Number),dim:d.DimensionId|0}; }catch(e){} }
   for(const k in W.special){ if(!/^player_/.test(k)) continue; const s=W.special[k]; if(!s.val||!s.val.v) continue; try{ const d=nbtRead(s.val.v,0); if(Array.isArray(d.Pos)) info.players=(info.players||[]).concat([{pos:d.Pos.map(Number),dim:d.DimensionId|0}]); }catch(e){} }
   const pt=W.special.portals;
-  if(pt&&pt.val&&pt.val.v){ try{ const d=nbtRead(pt.val.v,0); const recs=(d.data&&d.data.PortalRecords)||[]; info.portals=recs.map(r=>({dim:r.DimId|0,x:r.TpX,y:r.TpY,z:r.TpZ,span:r.Span,xa:r.Xa,za:r.Za})); }catch(e){} }
+  if(pt&&pt.val&&pt.val.v){ try{ const d=nbtRead(pt.val.v,0); const recs=(d.data&&d.data.PortalRecords)||[]; info.portals=(Array.isArray(recs)?recs:[]).map(r=>({dim:r.DimId|0,x:+r.TpX,y:+r.TpY,z:+r.TpZ,span:r.Span|0,xa:r.Xa|0,za:r.Za|0})).filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y)&&Number.isFinite(r.z)); }catch(e){} }
   return info;
 }
 
@@ -2999,7 +3004,7 @@ async function javaPortals(W){
     let bytes; try{ bytes=await f.read(0,f.size); }catch(e){ continue; } if(bytes.length<8192) continue;
     const R={f,dim:r.dim,rx:r.rx,rz:r.rz,head:bytes.subarray(0,4096)};
     for(let i=0;i<1024;i++){ let nbt; try{ nbt=await javaChunkNBT(W,R,i&31,i>>5,bytes); }catch(e){ continue; } if(!nbt) continue;
-      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'&&Array.isArray(q.pos)) pts.push([r.dim,q.pos[0],q.pos[1],q.pos[2]]); } } }
+      const secs=nbt.Sections||{}; for(const y in secs){ const rec=secs[y].Records||[]; for(const q of rec){ if(String(q.type).replace(/^minecraft:/,'')==='nether_portal'){ const c=coords(q.pos); if(c) pts.push([r.dim,c[0],c[1],c[2]]); } } } }
   }
   const seen=new Set(), key=p=>p.join(','), all=new Map(pts.map(p=>[key(p),p])), out=[];
   for(const p of pts){ if(seen.has(key(p))) continue; const grp=[p], st=[p]; seen.add(key(p));
@@ -3021,8 +3026,8 @@ async function javaInfo(W,files){
     info.name=D.LevelName||'';
     if(D.Version&&D.Version.Name) info.version=String(D.Version.Name);
     const seed=D.WorldGenSettings&&D.WorldGenSettings.seed!==undefined?D.WorldGenSettings.seed:D.RandomSeed; if(seed!==undefined) info.seed=String(seed);
-    if(D.SpawnX!==undefined) info.spawn=[D.SpawnX,D.SpawnY,D.SpawnZ];
-    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=D.spawn.pos.slice(0,3);
+    if(D.SpawnX!==undefined) info.spawn=coords([D.SpawnX,D.SpawnY,D.SpawnZ]);
+    else if(D.spawn&&Array.isArray(D.spawn.pos)) info.spawn=coords(D.spawn.pos);
     info.gameType=D.GameType; info.time=D.Time!==undefined?Number(D.Time):null;
     const gen=findKey(D.WorldGenSettings,'generator',3); info.flat=!!(gen&&/flat/.test(String(gen.type)));
     if(D.Player&&Array.isArray(D.Player.Pos)) info.player={pos:D.Player.Pos.map(Number),dim:JAVA_DIM(D.Player.Dimension)};
@@ -3366,8 +3371,8 @@ function renderInfo(){
   if(i.version) rows.push(['Last played on',(i.edition==='java'?'Java ':'Bedrock ')+esc(i.version)]);
   if(i.edition==='java') rows.push(['Edition','Java'+(JAVA?'':' (places and commands below use Java\'s syntax for this world)')]);
   rows.push(['Saved chunks',i.chunks.map((n,d)=>n?DIMS[d]+' '+fmt(n):'').filter(Boolean).join(', ')||'none']);
-  if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+i.spawn.join(' ')+'</span>']);
-  if(i.player) rows.push(['You were at','<span class="mono">'+i.player.pos.map(v=>Math.floor(v)).join(' ')+'</span> in the '+DIMS[i.player.dim]]);
+  if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+esc(i.spawn.join(' '))+'</span>']);
+  if(i.player) rows.push(['You were at','<span class="mono">'+esc(i.player.pos.map(v=>Math.floor(v)).join(' '))+'</span> in the '+esc(DIMS[i.player.dim]||'world')]);
   if(i.errors) rows.push(['Unreadable parts',fmt(i.errors)+' (skipped)']);
   if(i.old) rows.push(['Chunks from before Java 1.13',fmt(i.old)+' (skipped). Walk through them in a newer Java version and they update.']);
   $('#wInfo').innerHTML=rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('');
@@ -3425,11 +3430,24 @@ $('#areaCopy').addEventListener('click',e=>{ const b=areaBox(); if(b) copyText(b
 $('#areaGen').addEventListener('click',()=>{ const b=areaBox(); if(!b) return; S.tool='place'; renderSide(); $('#genBox').open=true; const w=b.x1-b.x0+1, l=b.z1-b.z0+1; $('#gnW').value=Math.max(24,Math.min(512,w)); $('#gnL').value=Math.max(24,Math.min(512,l)); S.genAt=[b.x0,b.z0]; $('#genBox').scrollIntoView({block:'nearest'}); });
 
 /* ---------- layouts ---------- */
-function loadLayouts(){ let a; try{ a=JSON.parse(localStorage.getItem('bt.layouts')||'[]'); }catch(e){ a=[]; } S.layouts=(Array.isArray(a)?a:[]).filter(o=>o&&o.data&&o.SX); renderLayouts(); }
+// Layouts come from the toolkit, but also from layout files and backups that other people send, so only what a
+// real layout holds gets in: whole-number sizes, and block names and states made of plain letters, digits and _ : . -
+// (anything else could break out of the page's HTML, or add lines to the commands and behavior pack made from it).
+const LY_NAME=/^[a-z0-9_.:-]{1,80}$/i, LY_VAL=/^[a-z0-9_.:-]{0,80}$/i;
+function okLayout(o){
+  if(!o||typeof o!=='object'||typeof o.data!=='string'||!Array.isArray(o.palette)||!o.palette.length||o.palette.length>4096) return false;
+  for(const k of ['SX','SY','SZ']) if(!Number.isInteger(o[k])||o[k]<1||o[k]>4096) return false;
+  if(o.SX*o.SY*o.SZ>33554432) return false;
+  if(o.name!==undefined&&typeof o.name!=='string') return false;
+  if(o.ground!==undefined&&!Number.isInteger(o.ground)) return false;
+  const okState=st=>st==null||(typeof st==='object'&&!Array.isArray(st)&&Object.entries(st).every(([k,v])=>LY_NAME.test(k)&&(typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))||(typeof v==='string'&&LY_VAL.test(v)))));
+  return o.palette.every(e=>Array.isArray(e)&&typeof e[0]==='string'&&LY_NAME.test(e[0])&&okState(e[1]));
+}
+function loadLayouts(){ let a; try{ a=JSON.parse(localStorage.getItem('bt.layouts')||'[]'); }catch(e){ a=[]; } S.layouts=(Array.isArray(a)?a:[]).filter(okLayout); renderLayouts(); }
 function renderLayouts(){ const sel=$('#lySel'); const cur=S.place&&S.place.src;
-  sel.innerHTML='<option value="">'+(S.layouts.length?'Pick a layout…':'No layouts yet')+'</option>'+S.layouts.map((o,i)=>'<option value="'+i+'"'+(cur===o?' selected':'')+'>'+esc(o.name||'Layout')+' ('+o.SX+'×'+o.SZ+')</option>').join(''); }
+  sel.innerHTML='<option value="">'+(S.layouts.length?'Pick a layout…':'No layouts yet')+'</option>'+S.layouts.map((o,i)=>'<option value="'+i+'"'+(cur===o?' selected':'')+'>'+esc(o.name||'Layout')+' ('+esc(o.SX)+'×'+esc(o.SZ)+')</option>').join(''); }
 $('#lySel').addEventListener('change',e=>{ const o=S.layouts[+e.target.value]; if(o) usePacked(o); });
-$('#lyFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!o||!o.data||!o.SX||!Array.isArray(o.palette)) throw new Error('bad'); S.layouts.unshift(o); renderLayouts(); usePacked(o); }catch(err){ $('#placeMsg').textContent='That file isn\'t a layout from the toolkit. Use Download layout file in the Build tab to make one.'; } });
+$('#lyFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!okLayout(o)) throw new Error('bad'); S.layouts.unshift(o); renderLayouts(); usePacked(o); }catch(err){ $('#placeMsg').textContent='That file isn\'t a layout from the toolkit. Use Download layout file in the Build tab to make one.'; } });
 function usePacked(o,at){
   const L=LGEN.unpack(o); S.place={src:o,base:L,L,rot:0,x:0,z:0,y:null,autoY:true,clear:true,ground:o.ground|0,name:o.name||'Layout'};
   const c=at||[S.view.x+cv.clientWidth/2/S.view.k,S.view.z+cv.clientHeight/2/S.view.k];

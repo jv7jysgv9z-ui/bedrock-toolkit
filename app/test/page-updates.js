@@ -3,7 +3,9 @@
  * Checks src/page-updates.js (new pages straight from the repo) against a pretend GitHub on this
  * PC: downloads only what differs from the built-in pages, checks every download against its git
  * hash, falls back to the exact version when the raw file is an old cached copy, costs nothing
- * when nothing changed, and never trusts an old download over a newer app while offline.
+ * when nothing changed, never trusts an old download over a newer app while offline, waits as long
+ * as GitHub asks when its limit is reached, and asks at most once a minute when someone clicks
+ * "Check for updates now".
  *
  *   node test/page-updates.js
  */
@@ -35,6 +37,7 @@ function fakeGitHub() {
     stale: {},          // name -> Buffer the raw server hands out instead (an old cached copy)
     hits: [],
     down: false,
+    limited: false,     // answer like GitHub does when the hourly limit is used up
     etag: () => '"' + blobSha(Buffer.from(JSON.stringify(Object.entries(gh.files).map(([n, b]) => [n, blobSha(b)])))) + '"',
   };
   gh.server = http.createServer((req, res) => {
@@ -43,6 +46,11 @@ function fakeGitHub() {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/repos/me/kit/contents/site/pages') {
       assert.strictEqual(url.searchParams.get('ref'), 'main');
+      if (gh.limited) {
+        res.writeHead(403, { 'content-type': 'application/json', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 1800) });
+        res.end('{"message":"API rate limit exceeded"}');
+        return;
+      }
       if (req.headers['if-none-match'] === gh.etag()) { res.writeHead(304); res.end(); return; }
       const base = `http://127.0.0.1:${gh.server.address().port}`;
       const list = Object.entries(gh.files).map(([name, buf]) => ({
@@ -195,6 +203,51 @@ async function main() {
     const u2 = make();
     const [a, b] = await Promise.all([u2.check(), u2.check()]);
     assert.strictEqual(a, b);
+  });
+
+  await check('"Check for updates now" asks GitHub at most once a minute', async () => {
+    const u3 = make();
+    await u3.check(); // the check at start doesn't hold back the first click
+    gh.hits = [];
+    const a = await u3.check({ manual: true });
+    const b = await u3.check({ manual: true });
+    assert.ok(a.ok && b.ok);
+    assert.strictEqual(gh.hits.filter(h => h.includes('/contents/')).length, 1);
+    assert.deepStrictEqual(b.changed, []);
+    const c = await u3.check(); // the 3-hourly check isn't held back
+    assert.ok(c.ok);
+    assert.strictEqual(gh.hits.filter(h => h.includes('/contents/')).length, 2);
+  });
+
+  await check('when GitHub says its limit is reached, the app waits until the time GitHub gives, even after a restart', async () => {
+    const u4 = make();
+    gh.limited = true;
+    gh.hits = [];
+    const r = await u4.check();
+    assert.strictEqual(r.ok, false);
+    assert.match(r.error, /limit/);
+    assert.ok(u4.state.waitUntil > Date.now() + 1700 * 1000 && u4.state.waitUntil < Date.now() + 1900 * 1000);
+    gh.limited = false;
+    const again = await u4.check();
+    assert.ok(again.waiting && !again.ok);
+    const restarted = make();
+    assert.ok((await restarted.check()).waiting);
+    assert.strictEqual(gh.hits.length, 1, gh.hits.join(' '));
+    assert.ok(u4.current('Toolkit.html'), 'pages already downloaded stay in use while waiting');
+    restarted.state.waitUntil = Date.now() - 1; // the time has come
+    assert.ok((await restarted.check()).ok);
+  });
+
+  await check('GitHub\'s wait headers are read the way GitHub documents them', () => {
+    const { waitFrom } = require('../src/page-updates');
+    const res = (status, h) => ({ status, headers: { get: n => (n in h ? String(h[n]) : null) } });
+    const now = 1e12;
+    assert.strictEqual(waitFrom(res(403, { 'retry-after': 120 }), now), now + 120000);
+    assert.strictEqual(waitFrom(res(403, { 'x-ratelimit-remaining': 0, 'x-ratelimit-reset': now / 1000 + 600 }), now), now + 600000);
+    assert.strictEqual(waitFrom(res(429, {}), now), now + 3600000);
+    assert.strictEqual(waitFrom(res(403, {}), now), 0, 'a plain 403 is not a rate limit');
+    assert.strictEqual(waitFrom(res(200, { 'retry-after': 5 }), now), 0);
+    assert.strictEqual(waitFrom(res(429, { 'retry-after': 10 * 86400 }), now), now + 86400000, 'never more than a day');
   });
 
   gh.server.close();

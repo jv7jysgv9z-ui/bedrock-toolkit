@@ -19,7 +19,7 @@ LIGHT = {
     "bg": "#F3F1EC", "surface": "#FFFFFF", "sunk": "#ECE8E0", "ink": "#17191D", "muted": "#5E646D",
     "line": "#DAD6CD", "line-strong": "#C2BDB2", "dot": "rgba(23,25,29,.08)",
     "accent": "#B4530A", "accent-ink": "#FFFFFF", "accent-soft": "#FBEBDC", "accent-glow": "rgba(180,83,10,.22)",
-    "xp": "#2E7D1E", "danger": "#C0392B", "danger-ink": "#FFFFFF", "warn": "#8A5A00", "warn-soft": "#F9EDCF", "ok-soft": "#E3F2D9",
+    "xp": "#2A721B", "danger": "#C0392B", "danger-ink": "#FFFFFF", "warn": "#8A5A00", "warn-soft": "#F9EDCF", "ok-soft": "#E3F2D9",
     "ow": "#2E7D1E", "ne": "#B42A22",
     "slot": "#E7E3DB", "slot-hi": "#FFFFFF", "slot-lo": "#B9B3A7",
     "bar": "#1B2028", "bar-slot": "#2F3640", "bar-ink": "#EEF1F5", "bar-sel": "#F2B544",

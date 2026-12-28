@@ -18,7 +18,8 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { Notification } = require('electron');
 const { PageUpdates } = require('./page-updates');
-const { startAppUpdates } = require('./app-updates');
+const { startAppUpdates, localOnly } = require('./app-updates');
+const { pagePolicy } = require('./csp');
 
 const SCHEME = 'bt';
 const HOST = 'toolkit';
@@ -229,7 +230,7 @@ function startUpdates() {
       builtAt: BUILT_AT,
       folder: path.join(app.getPath('userData'), 'page-updates'),
       fetch: (u, init) => net.fetch(u, init),
-      api: process.env.BT_UPDATE_API, // tests only
+      api: localOnly(process.env.BT_UPDATE_API), // tests only: a pretend GitHub on this PC
       log,
     });
     checkPages();
@@ -238,9 +239,10 @@ function startUpdates() {
   appUpdates = startAppUpdates({ channel: UPDATES.channel || 'latest', log, onState: appUpdateChanged });
 }
 
-async function checkPages() {
+// manual: someone asked (Check for updates now, a menu switch), so it asks GitHub at most once a minute.
+async function checkPages(manual) {
   if (!pageUpdates || pageSource() !== 'auto') return null;
-  const result = await pageUpdates.check();
+  const result = await pageUpdates.check({ manual: !!manual });
   if (result.changed.length) pagesChanged(result.changed);
   if (result.ok) mirrorToFolder();
   return result;
@@ -308,7 +310,7 @@ function appUpdateChanged(s) {
 
 async function checkForUpdatesNow() {
   const win = BrowserWindow.getFocusedWindow() || mainWindow || undefined;
-  const [pages, own] = await Promise.all([checkPages(), appUpdates ? appUpdates.check() : null]);
+  const [pages, own] = await Promise.all([checkPages(true), appUpdates ? appUpdates.check(true) : null]);
   const lines = [];
   if (pages) {
     lines.push(!pages.ok ? `Couldn't reach GitHub for new pages (${pages.error}).`
@@ -369,7 +371,9 @@ async function handleRequest(request) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return notFound(rel);
   if (/\.html?$/i.test(file)) {
     const html = localizeFonts(await fs.promises.readFile(file, 'utf8'));
-    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+    return new Response(html, {
+      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': pagePolicy(html, ORIGIN) },
+    });
   }
   return net.fetch(pathToFileURL(file).toString());
 }
@@ -1028,7 +1032,7 @@ function setPageSource(mode) {
   settings.pageSource = mode;
   saveSettings();
   reloadAll();
-  if (mode === 'auto') checkPages();
+  if (mode === 'auto') checkPages(true);
 }
 
 function reloadAll() {
@@ -1078,7 +1082,7 @@ function buildMenu() {
         type: 'checkbox',
         checked: settings.mirrorPages !== false,
         enabled: mode === 'auto',
-        click: item => { settings.mirrorPages = item.checked; saveSettings(); if (item.checked) checkPages(); },
+        click: item => { settings.mirrorPages = item.checked; saveSettings(); if (item.checked) checkPages(true); },
       });
     }
     submenu.push({ type: 'separator' });
@@ -1126,7 +1130,8 @@ function buildMenu() {
         { label: 'Zoom out', accelerator: 'CmdOrCtrl+-', click: () => setZoom((settings.zoom || 0) - 0.5) },
         { type: 'separator' },
         { role: 'togglefullscreen' },
-        { role: 'toggleDevTools', label: 'Developer tools' },
+        // Developer tools only in copies run from source (or with BT_DEVTOOLS=1), not in the installed app.
+        ...(app.isPackaged && process.env.BT_DEVTOOLS !== '1' ? [] : [{ role: 'toggleDevTools', label: 'Developer tools' }]),
       ],
     },
     {

@@ -22,7 +22,7 @@
   --accent-ink:#FFFFFF;
   --accent-soft:#FBEBDC;
   --accent-glow:rgba(180,83,10,.22);
-  --xp:#2E7D1E;
+  --xp:#2A721B;
   --danger:#C0392B;
   --danger-ink:#FFFFFF;
   --warn:#8A5A00;
@@ -278,7 +278,7 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 .vtools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .view{display:grid;gap:8px;min-width:0}
-.view h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.view h2,.view h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 #plan{display:block;width:100%;height:auto;max-height:560px;background:var(--map-bg);border:1px solid var(--line);border-radius:var(--r-sm);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #plan .gl{stroke:var(--line);stroke-width:.4;fill:none}
 #plan .ax{font:600 4.4px var(--f-mono);fill:var(--muted)}
@@ -311,7 +311,7 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 .steps li .t::before{content:counter(s) ". ";font-weight:700}
 .steps li.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
 .steps .linkbtn{grid-column:2;justify-self:start}
-.linkbtn{font:inherit;font-size:.82rem;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:var(--cur-point);font-weight:600}
+.linkbtn{font:inherit;font-size:.82rem;color:color-mix(in srgb,var(--accent) 80%,var(--ink));background:none;border:0;padding:0;text-decoration:underline;cursor:var(--cur-point);font-weight:600}
 .prog{font-size:.85rem;color:var(--muted)}
 .skip{display:grid;gap:10px}
 .skip dl{margin:0;display:grid;gap:8px}
@@ -375,7 +375,7 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 <script>try{var t=JSON.parse(localStorage.getItem("bt.theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <script>(function(){var e="bedrock";try{var q=/[?&]edition=(java|bedrock)\b/i.exec(location.search);if(q){e=q[1].toLowerCase();localStorage.setItem("bt.edition",JSON.stringify(e));var u=new URL(location.href);u.searchParams.delete("edition");history.replaceState(history.state,"",u.href);}else if(JSON.parse(localStorage.getItem("bt.edition"))==="java")e="java";}catch(x){}document.documentElement.setAttribute("data-edition",e);})();</script>
 <script>(function(){if(!/[?&]widget=[\w-]/.test(location.search))return;var d=document.documentElement;d.classList.add("bt-widget");var s=document.createElement("style");s.textContent="html.bt-widget:not(.bt-wready) body{visibility:hidden}";(document.head||d).appendChild(s);setTimeout(function(){d.classList.add("bt-wready")},5000);})();</script>
-<div class="wrap">
+<main class="wrap">
   <header class="top">
     <div class="brand">
       <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
@@ -434,12 +434,12 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
     </div>
     <div class="vgrid">
       <div class="view">
-        <h3>From above <span class="mini">· north is up</span></h3>
+        <h2>From above <span class="mini">· north is up</span></h2>
         <svg id="plan" role="img" tabindex="0" aria-label="Top-down plan of this layer"></svg>
         <p class="cellinfo" id="cellInfo" aria-live="polite">Tap a block to see what it is and where it goes.</p>
       </div>
       <div class="view">
-        <h3>3D <span class="mini">· everything up to this layer</span></h3>
+        <h2>3D <span class="mini">· everything up to this layer</span></h2>
         <canvas id="iso" role="img" aria-label="3D view of the build up to this layer. Drag to turn it."></canvas>
         <div class="row-btns"><button type="button" class="btn small" data-rot="-1">⟲ Turn</button><button type="button" class="btn small" data-rot="1">Turn ⟳</button><span class="mini" id="isoFace"></span></div>
       </div>
@@ -510,7 +510,7 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
   </section>
 
   <div id="printAll" aria-hidden="true"></div>
-</div>
+</main>
 <script>
 /* ---------- Block textures ----------
    Every texture here is drawn by code: 16 by 16 pixel art made from noise, bricks, boards, rings and
@@ -3009,7 +3009,7 @@ function widgetMode(){
   }
 
   // The bar: name (and on the farm page, which build), then the buttons.
-  const bar=el('div',{class:'bt-wbar',role:'toolbar','aria-label':'Pop-out window'});
+  const bar=el('header',{class:'bt-wbar'});
   const name=el('div',{class:'bt-wname'});
   const mark='<span class="bt-wmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>';
   let sel=null;
@@ -3022,11 +3022,11 @@ function widgetMode(){
       sel.append(g);
     });
     sel.addEventListener('change',()=>{ const b=D.querySelector('#pickers [data-farm="'+CSS.escape(sel.value)+'"]'); if(b) b.click(); });
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title(); name.append(sel);
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title(); name.append(sel);
   }else{
-    name.innerHTML=mark+'<b></b>'; name.querySelector('b').textContent=card.title();
+    name.innerHTML=mark+'<h1></h1>'; name.querySelector('h1').textContent=card.title();
   }
-  const btns=el('div',{class:'bt-wbtns'});
+  const btns=el('div',{class:'bt-wbtns',role:'toolbar','aria-label':'Pop-out window'});
   const mk=(cls,label,icon)=>{ const b=el('button',{type:'button',class:'bt-wb '+cls,title:label,'aria-label':label},icon); btns.append(b); return b; };
   const tipsB=mk('bt-wtips','Show tips',ICON.tips);
   let fadeB=null,pinB=null,thruB=null;
@@ -3166,7 +3166,7 @@ html.bt-tips-off .bt-wcard .hint,html.bt-tips-off .bt-wcard .fine,html.bt-tips-o
 .bt-wbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;min-height:38px;padding:3px 4px 3px 10px;background:var(--surface);border-bottom:1px solid var(--line);font-family:var(--f-body,system-ui);user-select:none}
 html.bt-overlay .bt-wbar{-webkit-app-region:drag;app-region:drag;background:color-mix(in srgb,var(--surface) 82%,var(--accent) 18%)}
 .bt-wname{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.bt-wname b{font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.bt-wname h1{margin:0;font:700 .9rem var(--f-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .bt-wmark{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
 .bt-wmark svg{width:15px;height:15px;stroke-width:2}
 .bt-wsel{flex:1 1 90px;min-width:70px;max-width:220px;width:auto!important;padding:3px 26px 3px 8px!important;font-size:.82rem!important;-webkit-app-region:no-drag;app-region:no-drag}
@@ -3181,7 +3181,7 @@ html.bt-through .bt-wbar{opacity:.75}
 html.bt-through .bt-wthru{opacity:1;color:var(--accent-ink);background:var(--accent)}
 html.bt-through body{cursor:default}
 @media (max-width:420px){.bt-wfade span{display:none}.bt-wmark{display:none}}
-@media (max-width:300px){.bt-wname b{display:none}}
+@media (max-width:300px){.bt-wname h1{display:none}}
 html.bt-widget{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .bt-wmissing{padding:18px;display:grid;gap:10px;justify-items:start;min-height:100vh;align-content:start}
 html.bt-overlay .bt-wmissing{-webkit-app-region:drag;app-region:drag}

@@ -319,8 +319,8 @@ function renderInfo(){
   if(i.version) rows.push(['Last played on',(i.edition==='java'?'Java ':'Bedrock ')+esc(i.version)]);
   if(i.edition==='java') rows.push(['Edition','Java'+(JAVA?'':' (places and commands below use Java\'s syntax for this world)')]);
   rows.push(['Saved chunks',i.chunks.map((n,d)=>n?DIMS[d]+' '+fmt(n):'').filter(Boolean).join(', ')||'none']);
-  if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+i.spawn.join(' ')+'</span>']);
-  if(i.player) rows.push(['You were at','<span class="mono">'+i.player.pos.map(v=>Math.floor(v)).join(' ')+'</span> in the '+DIMS[i.player.dim]]);
+  if(i.spawn&&i.spawn[1]<32000) rows.push(['World spawn','<span class="mono">'+esc(i.spawn.join(' '))+'</span>']);
+  if(i.player) rows.push(['You were at','<span class="mono">'+esc(i.player.pos.map(v=>Math.floor(v)).join(' '))+'</span> in the '+esc(DIMS[i.player.dim]||'world')]);
   if(i.errors) rows.push(['Unreadable parts',fmt(i.errors)+' (skipped)']);
   if(i.old) rows.push(['Chunks from before Java 1.13',fmt(i.old)+' (skipped). Walk through them in a newer Java version and they update.']);
   $('#wInfo').innerHTML=rows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('');
@@ -378,11 +378,24 @@ $('#areaCopy').addEventListener('click',e=>{ const b=areaBox(); if(b) copyText(b
 $('#areaGen').addEventListener('click',()=>{ const b=areaBox(); if(!b) return; S.tool='place'; renderSide(); $('#genBox').open=true; const w=b.x1-b.x0+1, l=b.z1-b.z0+1; $('#gnW').value=Math.max(24,Math.min(512,w)); $('#gnL').value=Math.max(24,Math.min(512,l)); S.genAt=[b.x0,b.z0]; $('#genBox').scrollIntoView({block:'nearest'}); });
 
 /* ---------- layouts ---------- */
-function loadLayouts(){ let a; try{ a=JSON.parse(localStorage.getItem('bt.layouts')||'[]'); }catch(e){ a=[]; } S.layouts=(Array.isArray(a)?a:[]).filter(o=>o&&o.data&&o.SX); renderLayouts(); }
+// Layouts come from the toolkit, but also from layout files and backups that other people send, so only what a
+// real layout holds gets in: whole-number sizes, and block names and states made of plain letters, digits and _ : . -
+// (anything else could break out of the page's HTML, or add lines to the commands and behavior pack made from it).
+const LY_NAME=/^[a-z0-9_.:-]{1,80}$/i, LY_VAL=/^[a-z0-9_.:-]{0,80}$/i;
+function okLayout(o){
+  if(!o||typeof o!=='object'||typeof o.data!=='string'||!Array.isArray(o.palette)||!o.palette.length||o.palette.length>4096) return false;
+  for(const k of ['SX','SY','SZ']) if(!Number.isInteger(o[k])||o[k]<1||o[k]>4096) return false;
+  if(o.SX*o.SY*o.SZ>33554432) return false;
+  if(o.name!==undefined&&typeof o.name!=='string') return false;
+  if(o.ground!==undefined&&!Number.isInteger(o.ground)) return false;
+  const okState=st=>st==null||(typeof st==='object'&&!Array.isArray(st)&&Object.entries(st).every(([k,v])=>LY_NAME.test(k)&&(typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))||(typeof v==='string'&&LY_VAL.test(v)))));
+  return o.palette.every(e=>Array.isArray(e)&&typeof e[0]==='string'&&LY_NAME.test(e[0])&&okState(e[1]));
+}
+function loadLayouts(){ let a; try{ a=JSON.parse(localStorage.getItem('bt.layouts')||'[]'); }catch(e){ a=[]; } S.layouts=(Array.isArray(a)?a:[]).filter(okLayout); renderLayouts(); }
 function renderLayouts(){ const sel=$('#lySel'); const cur=S.place&&S.place.src;
-  sel.innerHTML='<option value="">'+(S.layouts.length?'Pick a layout…':'No layouts yet')+'</option>'+S.layouts.map((o,i)=>'<option value="'+i+'"'+(cur===o?' selected':'')+'>'+esc(o.name||'Layout')+' ('+o.SX+'×'+o.SZ+')</option>').join(''); }
+  sel.innerHTML='<option value="">'+(S.layouts.length?'Pick a layout…':'No layouts yet')+'</option>'+S.layouts.map((o,i)=>'<option value="'+i+'"'+(cur===o?' selected':'')+'>'+esc(o.name||'Layout')+' ('+esc(o.SX)+'×'+esc(o.SZ)+')</option>').join(''); }
 $('#lySel').addEventListener('change',e=>{ const o=S.layouts[+e.target.value]; if(o) usePacked(o); });
-$('#lyFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!o||!o.data||!o.SX||!Array.isArray(o.palette)) throw new Error('bad'); S.layouts.unshift(o); renderLayouts(); usePacked(o); }catch(err){ $('#placeMsg').textContent='That file isn\'t a layout from the toolkit. Use Download layout file in the Build tab to make one.'; } });
+$('#lyFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!okLayout(o)) throw new Error('bad'); S.layouts.unshift(o); renderLayouts(); usePacked(o); }catch(err){ $('#placeMsg').textContent='That file isn\'t a layout from the toolkit. Use Download layout file in the Build tab to make one.'; } });
 function usePacked(o,at){
   const L=LGEN.unpack(o); S.place={src:o,base:L,L,rot:0,x:0,z:0,y:null,autoY:true,clear:true,ground:o.ground|0,name:o.name||'Layout'};
   const c=at||[S.view.x+cv.clientWidth/2/S.view.k,S.view.z+cv.clientHeight/2/S.view.k];

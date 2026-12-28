@@ -9,7 +9,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.0"
   },
@@ -22,5 +22,16 @@
     "dist:public": "node scripts/stage.js public && electron-builder --config electron-builder.config.js --win",
     "test": "node test/smoke.js",
     "test:updates": "node test/page-updates.js && node test/updates-app.js"
+  },
+  "overrides": {
+    "tar@^7.0.0": "^8.2.0",
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver@~7.7.0": "^7.8.6"
+    }
   }
 }

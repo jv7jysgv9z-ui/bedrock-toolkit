@@ -11,6 +11,7 @@ title/description tags and icons, and writes the result to website/site/:
                         (search engines get a real page per tool; each opens the
                         toolkit on that tab)
   manifest.webmanifest  lets phones and desktops install the site as an app
+  _headers              security headers Cloudflare Pages sends with each page (not served itself)
   sw.js                 service worker: the site keeps working offline
   favicon.svg, icons, preview.png, robots.txt, sitemap.xml
 
@@ -25,6 +26,7 @@ Every replacement must match, and the output must not contain any of
 PRIVATE_STRINGS, or the build stops without writing anything.
 """
 import argparse
+import base64
 import hashlib
 import html as H
 import json
@@ -370,8 +372,8 @@ def build_farms(url):
     if i > html.index("<body"):
         sys.exit("build stopped: farm page has no <style> in its head")
     html = html[:i] + ".disclaimer{font-weight:600;color:var(--ink)}\n.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}\n.sitenav a{color:var(--muted);text-decoration:none;font-weight:600}\n.sitenav a:hover{color:var(--accent);text-decoration:underline}\n" + html[i:]
-    html = replace_once(html, "</div>\n<script>",
-                        "  <footer>\n    " + site_nav(url, href(url, "farms")) + '\n    <p class="fine disclaimer">' + DISCLAIMER + "</p>\n  </footer>\n</div>\n<script>",
+    html = replace_once(html, "</main>\n<script>",
+                        "  <footer>\n    " + site_nav(url, href(url, "farms")) + '\n    <p class="fine disclaimer">' + DISCLAIMER + "</p>\n  </footer>\n</main>\n<script>",
                         "farm page footer")
     html = before_body_end(html, SW_REGISTER, "farm page")
     return html
@@ -391,9 +393,64 @@ def build_world(url):
     if i > html.index("</head>"):
         sys.exit("build stopped: world page has no <style> in its head")
     html = html[:i] + ".disclaimer{font-weight:600;color:var(--ink)}\nfooter .fine + .fine{margin-top:8px}\n.sitenav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}\n.sitenav a{color:var(--muted);text-decoration:none;font-weight:600}\n.sitenav a:hover{color:var(--accent);text-decoration:underline}\n" + html[i:]
-    html = replace_once(html, "\n  </footer>\n</div>", FOOTER_EXTRA + "\n    " + site_nav(url, href(url, "world")) + "\n  </footer>\n</div>", "world page footer")
+    html = replace_once(html, "\n  </footer>\n</main>", FOOTER_EXTRA + "\n    " + site_nav(url, href(url, "world")) + "\n  </footer>\n</main>", "world page footer")
     html = before_body_end(html, SW_REGISTER, "world page")
     return html
+
+
+# ---------- security headers (Cloudflare Pages reads website/site/_headers) ----------
+# Each page gets a Content-Security-Policy that lets only its own inline scripts run (by their sha256), so text
+# that ever slipped into the page as HTML still couldn't run code. Outside it only allows Google Fonts and
+# Cloudflare's own analytics beacon. Rules can't be shared between pages: Pages joins the values of every rule
+# that matches a path, and two policies would both have to pass, so each page path gets its own rule.
+INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
+CSP = [
+    ("default-src", "'self'"),
+    ("script-src", "'self' https://static.cloudflareinsights.com"),
+    ("style-src", "'self' 'unsafe-inline' https://fonts.googleapis.com"),
+    ("font-src", "'self' https://fonts.gstatic.com"),
+    ("img-src", "'self' data: blob:"),
+    ("connect-src", "'self' https://cloudflareinsights.com"),
+    ("worker-src", "'self' blob:"),
+    ("frame-src", "'self'"),
+    ("frame-ancestors", "'self'"),
+    ("object-src", "'none'"),
+    ("base-uri", "'self'"),
+    ("form-action", "'self'"),
+    ("manifest-src", "'self'"),
+]
+SITE_HEADERS = [  # for every file
+    ("X-Frame-Options", "SAMEORIGIN"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=()"),
+    ("Strict-Transport-Security", "max-age=31536000; includeSubDomains"),
+]
+
+
+def script_hashes(html):
+    return sorted({"'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode("utf-8")).digest()).decode() + "'"
+                   for m in INLINE_SCRIPT.finditer(html)})
+
+
+def csp_for(html):
+    return "; ".join(f"{k} {v} {' '.join(script_hashes(html))}".rstrip() if k == "script-src" else f"{k} {v}" for k, v in CSP)
+
+
+def headers_file(pages):
+    out = ["# Written by build_public.py. Security headers for Cloudflare Pages; see the notes in the script.", "/*"]
+    out += [f"  {k}: {v}" for k, v in SITE_HEADERS]
+    for page, text in pages.items():
+        if not text:
+            continue
+        stem = page[:-5]
+        paths = ["/", "/index.html"] if stem == "index" else [f"/{stem}", f"/{page}"]
+        line = f"  Content-Security-Policy: {csp_for(text)}"
+        if len(line) > 2000:
+            sys.exit(f"build stopped: the security policy for {page} is longer than Cloudflare's 2,000 characters a line")
+        for path_ in paths:
+            out += ["", path_, line]
+    return "\n".join(out) + "\n"
 
 
 def service_worker(version, precache):
@@ -522,6 +579,7 @@ def build(url):
     for name in ("favicon.svg", "preview.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"):
         shutil.copy(ASSETS / name, OUT / name)
     (OUT / "manifest.webmanifest").write_text(manifest() + "\n", encoding="utf-8")
+    (OUT / "_headers").write_text(headers_file(pages), encoding="utf-8")
     precache = ["./", "favicon.svg", "manifest.webmanifest", "icon-192.png"]
     if farms:
         precache.append(href(url, "farms"))

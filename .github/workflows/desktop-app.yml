@@ -10,6 +10,9 @@
 #     change to the pages alone needs no new release;
 #   - the app: each release carries personal.yml and latest.yml, which installed copies read to
 #     download the new installer and install it when they close (app/src/app-updates.js).
+#
+# The long build job (npm packages, electron-builder, the tests) only gets a token that can read the
+# repo. A short release job, which runs nothing from npm, is the only part that can write a release.
 name: Desktop app
 
 on:
@@ -30,7 +33,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: desktop-app-${{ github.ref }}
@@ -50,6 +53,8 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -64,8 +69,10 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Test page updates
-        run: node test/page-updates.js
+      - name: Test page updates and the page security policy
+        run: |
+          node test/page-updates.js
+          node test/csp.js
 
       - name: Build your copy (personal)
         run: |
@@ -89,13 +96,44 @@ jobs:
           APP_EXE="dist/public/win-unpacked/Bedrock-Toolkit.exe" node test/updates-app.js
           node scripts/check-update-files.js public
 
-      # No upload-artifact step: four builds are ~500 MB. Releases hold the files instead.
+      # Hand only the release files to the release job (kept one day; branch builds upload nothing).
+      - name: Keep the release files for the release job
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            app/dist/personal/*.exe
+            app/dist/personal/*.zip
+            app/dist/personal/personal.yml
+            app/dist/public/*.exe
+            app/dist/public/*.zip
+            app/dist/public/latest.yml
+
+  release:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      BT_APP_VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
 
       - name: Publish a release
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          ls -l dist/personal dist/public
           tag="app-v${BT_APP_VERSION}"
           pre=""
           if [ "${GITHUB_REF}" != "refs/heads/main" ]; then pre="--prerelease"; fi

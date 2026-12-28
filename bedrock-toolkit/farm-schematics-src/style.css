@@ -81,7 +81,7 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 .vtools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .view{display:grid;gap:8px;min-width:0}
-.view h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.view h2,.view h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 #plan{display:block;width:100%;height:auto;max-height:560px;background:var(--map-bg);border:1px solid var(--line);border-radius:var(--r-sm);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #plan .gl{stroke:var(--line);stroke-width:.4;fill:none}
 #plan .ax{font:600 4.4px var(--f-mono);fill:var(--muted)}
@@ -114,7 +114,7 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 .steps li .t::before{content:counter(s) ". ";font-weight:700}
 .steps li.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
 .steps .linkbtn{grid-column:2;justify-self:start}
-.linkbtn{font:inherit;font-size:.82rem;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:var(--cur-point);font-weight:600}
+.linkbtn{font:inherit;font-size:.82rem;color:color-mix(in srgb,var(--accent) 80%,var(--ink));background:none;border:0;padding:0;text-decoration:underline;cursor:var(--cur-point);font-weight:600}
 .prog{font-size:.85rem;color:var(--muted)}
 .skip{display:grid;gap:10px}
 .skip dl{margin:0;display:grid;gap:8px}
