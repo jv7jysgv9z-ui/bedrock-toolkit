@@ -4,7 +4,7 @@
 <!-- BT-POP-BOOT:START -->
 <script>(function(){if(!/[?&]widget=[\w-]/.test(location.search))return;var d=document.documentElement;d.classList.add("bt-widget");var s=document.createElement("style");s.textContent="html.bt-widget:not(.bt-wready) body{visibility:hidden}";(document.head||d).appendChild(s);setTimeout(function(){d.classList.add("bt-wready")},5000);})();</script>
 <!-- BT-POP-BOOT:END -->
-<title>Bedrock Toolkit</title>
+<title>Hotbar Tools</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -728,10 +728,10 @@ footer .fine{max-width:none}
   <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="i-portal" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M12 7.5c-2.2 0-3.5 1.6-3.5 3.3 0 1.9 1.6 2.9 3.2 2.9 1.3 0 2.3-.8 2.3-1.9 0-1-.8-1.6-1.7-1.6"/></symbol><symbol id="i-commands" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 17h7"/></symbol><symbol id="i-anvil" viewBox="0 0 24 24"><path d="M4 8h9a7 7 0 0 0 7-2v3a5 5 0 0 1-5 3h-1v4h3v2H6v-2h3v-4H6a2 2 0 0 1-2-2V8Z"/></symbol><symbol id="i-build" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><path d="M6.5 6.5h3v3h-3z"/></symbol><symbol id="i-villagers" viewBox="0 0 24 24"><path d="M8 3h8l4 6-8 12L4 9l4-6Z"/><path d="M4 9h16M8 3l4 6 4-6M12 9v12"/></symbol><symbol id="i-brewing" viewBox="0 0 24 24"><path d="M9.5 3h5M10 3v6l-5.5 9.5A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2.5L14 9V3"/><path d="M7.5 15.5h9"/></symbol><symbol id="i-farms" viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M12 9c-3 0-5-2-5-5 3 0 5 2 5 5ZM12 9c3 0 5-2 5-5-3 0-5 2-5 5ZM12 14c-3 0-5-2-5-5 3 0 5 2 5 5ZM12 14c3 0 5-2 5-5-3 0-5 2-5 5ZM12 19c-3 0-5-2-5-5 3 0 5 2 5 5ZM12 19c3 0 5-2 5-5-3 0-5 2-5 5Z"/></symbol><symbol id="i-mining" viewBox="0 0 24 24"><path d="M3.5 20.5 13 11"/><path d="M8.5 6.5c3.5-3 9-3 12 0-2.5-.5-5.5 0-8 2.5M8.5 6.5c-3 3-3 8.5 0 12 .5-2.5 0-5.5 2.5-8"/></symbol><symbol id="i-combat" viewBox="0 0 24 24"><path d="M19 3l-9.5 9.5M19 3h-4l-7 7M14.5 12.5 11 16M8 13l3 3M4 20l4-4M10 17 7 14"/></symbol><symbol id="i-redstone" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 6h8M18 8v8M6 8v6a4 4 0 0 0 4 4h6"/></symbol><symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol></svg>
   <header class="top">
     <div class="brand">
-      <a class="mark" href="#portal" aria-label="Bedrock Toolkit, back to the Portals tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <a class="mark" href="#portal" aria-label="Hotbar Tools, back to the Portals tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
         <p class="eyebrow">Minecraft · <span class="ed-b">Bedrock</span><span class="ed-j">Java</span> Edition</p>
-        <h1>Bedrock Toolkit</h1>
+        <h1>Hotbar Tools</h1>
       </div>
       <div class="toolbar">
         <div class="find">
@@ -4788,10 +4788,10 @@ const PACK_STEPS=JAVA
 function makePack(slug,title,desc,fns,minEngine){
   const files=[], body=f=>f.lines.map(c=>c.replace(/^\//,'')).join('\n')+'\n';
   if(JAVA){
-    files.push({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+title+'. '+desc,pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+    files.push({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Hotbar Tools: '+title+'. '+desc,pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
     for(const f of fns) files.push({name:'data/toolkit/function/'+f.path+'.mcfunction',text:body(f)});
   }else{
-    files.push({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+title,description:desc,uuid:uuid(),version:[1,0,0],min_engine_version:minEngine||[1,21,0]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+    files.push({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Hotbar Tools: '+title,description:desc,uuid:uuid(),version:[1,0,0],min_engine_version:minEngine||[1,21,0]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
     for(const f of fns) files.push({name:'functions/toolkit/'+f.path+'.mcfunction',text:body(f)});
   }
   const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='toolkit-'+slug+(JAVA?'-datapack.zip':'.mcpack');
@@ -4799,7 +4799,7 @@ function makePack(slug,title,desc,fns,minEngine){
 }
 function downloadPack(fn,title,cmds){
   const slug=fn.toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'')||'build';
-  makePack(slug,title,'Made with Bedrock Toolkit. Run '+fnCmd(slug),[{path:slug,lines:cmds.slice(0,10000)}]);
+  makePack(slug,title,'Made with Hotbar Tools. Run '+fnCmd(slug),[{path:slug,lines:cmds.slice(0,10000)}]);
   return slug;
 }
 const PACK_HELP=slug=>PACK_STEPS+' Then stand near the spot and run '+fnCmd(slug)+'.';
@@ -5440,7 +5440,7 @@ $('#bkAll').addEventListener('click',()=>{
   try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith('bt.')){ data[k]=localStorage.getItem(k); n++; } } }catch(e){ bkMsg('This browser blocked saved data, so there\'s nothing to back up.'); return; }
   if(!data['bt.portals']){ data['bt.portals']=JSON.stringify(portals); n++; }
   const day=new Date().toISOString().slice(0,10), blob=new Blob([JSON.stringify({app:'bedrock-toolkit',kind:'everything',version:1,saved:new Date().toISOString(),data},null,1)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='bedrock-toolkit-backup-'+day+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='hotbar-tools-backup-'+day+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   bkMsg('Saved '+n+' things: portals, maps, trading hall, settings and lists.'+(Cloud.mode==='cloud'?' Build maps saved to your Claude account stay there and aren\'t in this file.':''));
 });
 let bkPending=null;
@@ -5454,7 +5454,7 @@ $('#bkLoad').addEventListener('change',async e=>{
     if(!keys.length) throw 0;
     bkPending={keys,data:j.data}; bkMsg('');
     $('#bkAsk').hidden=false; $('#bkAskText').textContent='Restore '+keys.length+' saved things from '+(String(j.saved||'').slice(0,10)||'this file')+'? This replaces what this browser has saved now.';
-  }catch(err){ bkMsg('That isn\'t a Bedrock Toolkit backup file.'); }
+  }catch(err){ bkMsg('That isn\'t a Hotbar Tools backup file.'); }
 });
 $('#bkYes').addEventListener('click',()=>{ if(!bkPending) return; try{ for(const k of bkPending.keys) localStorage.setItem(k,bkPending.data[k]); }catch(e){ bkMsg('This browser wouldn\'t save the data.'); return; } location.reload(); });
 $('#bkNo').addEventListener('click',()=>{ bkPending=null; $('#bkAsk').hidden=true; });
@@ -7362,7 +7362,7 @@ $('#gPack').addEventListener('click',()=>{
   const slug=((cur.kind==='city'?'city_':'maze_')+String(P().seed)).toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'layout';
   const fns=[], lines=[];
   cmdParts.forEach((p,i)=>{ for(let k=0,j=0;k<p.cmds.length;k+=9000,j++){ const nm=slug+'/part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); fns.push({path:nm,lines:p.cmds.slice(k,k+9000)}); lines.push(fnCmd(nm)+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
-  makePack(slug,cur.name,'Made with Bedrock Toolkit. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
+  makePack(slug,cur.name,'Made with Hotbar Tools. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
   $('#gPackMsg').innerHTML=esc(PACK_STEPS)+' Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
@@ -7553,7 +7553,7 @@ $('#pxTpCopy').addEventListener('click',e=>copyText($('#pxTp').textContent,e.cur
 $('#pxPack').addEventListener('click',()=>{
   if(!cur||!cmdParts.length) return; const slug=('pixel_'+(imgName||'art')).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'pixel_art';
   const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   '+fnCmd(slug+'/part_'+(i+1)));
-  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Bedrock Toolkit. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
+  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Hotbar Tools. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
   $('#pxPackMsg').innerHTML=esc(PACK_STEPS)+' '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 
@@ -7744,7 +7744,7 @@ function popOut(card,btn,size){
     if(p){
       p.then(win=>{
         pipWin=win;
-        win.document.title=title+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics');
+        win.document.title=title+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics');
         const st=win.document.createElement('style');
         st.textContent='html,body{margin:0;height:100%;background:'+getComputedStyle(D.body).backgroundColor+'}iframe{display:block;border:0;width:100%;height:100%}';
         const f=win.document.createElement('iframe');
@@ -7869,7 +7869,7 @@ function widgetMode(){
   render();
 
   // The farm page: the bar's build list follows the build shown, and the window is named after it.
-  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics'); if(sel) sel.value=farmId(); }
+  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics'); if(sel) sel.value=farmId(); }
   if(PAGE==='farm'&&typeof window.pickFarm==='function'){ const pick=window.pickFarm; window.pickFarm=id=>{ pick(id); named(); }; }
   named();
   html.classList.add('bt-wready');

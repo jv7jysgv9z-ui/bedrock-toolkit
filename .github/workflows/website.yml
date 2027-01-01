@@ -5,7 +5,11 @@
 #      portals for samples and stops if anything private is left);
 #   2. if website/site/ in the repo is out of date, commits the rebuilt copy, so the shareable
 #      desktop app (which fetches its pages from there) and the repo always match the toolkit;
-#   3. deploys website/site/ to the existing Cloudflare Pages project, bedrock-toolkit.pages.dev.
+#   3. deploys website/site/ to the Cloudflare Pages project hotbar-tools (https://hotbar-tools.pages.dev).
+#
+# The site's old address, bedrock-toolkit.pages.dev (Pages project bedrock-toolkit, from before the rename to
+# Hotbar Tools), only forwards visitors here with their saved data: website/old-address/, made by
+# website/build_old_address.py and deployed once by hand. It never needs deploying again, so this workflow leaves it.
 #
 # Step 3 needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token with Account > Cloudflare Pages > Edit
@@ -43,8 +47,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_URL: https://bedrock-toolkit.pages.dev
-  PAGES_PROJECT: bedrock-toolkit
+  SITE_URL: https://hotbar-tools.pages.dev
+  PAGES_PROJECT: hotbar-tools
 
 jobs:
   # Pull requests: build and check only.

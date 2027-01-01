@@ -2,7 +2,7 @@
   "name": "bedrock-toolkit-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Bedrock Toolkit as a desktop app: the toolkit, Farm Schematics and World Viewer in one window, offline.",
+  "description": "Hotbar Tools as a desktop app: the toolkit, Farm Schematics and World Viewer in one window, offline.",
   "main": "src/main.js",
   "license": "UNLICENSED",
   "dependencies": {

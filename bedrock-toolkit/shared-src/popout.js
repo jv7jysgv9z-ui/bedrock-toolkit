@@ -110,7 +110,7 @@ function popOut(card,btn,size){
     if(p){
       p.then(win=>{
         pipWin=win;
-        win.document.title=title+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics');
+        win.document.title=title+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics');
         const st=win.document.createElement('style');
         st.textContent='html,body{margin:0;height:100%;background:'+getComputedStyle(D.body).backgroundColor+'}iframe{display:block;border:0;width:100%;height:100%}';
         const f=win.document.createElement('iframe');
@@ -235,7 +235,7 @@ function widgetMode(){
   render();
 
   // The farm page: the bar's build list follows the build shown, and the window is named after it.
-  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics'); if(sel) sel.value=farmId(); }
+  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics'); if(sel) sel.value=farmId(); }
   if(PAGE==='farm'&&typeof window.pickFarm==='function'){ const pick=window.pickFarm; window.pickFarm=id=>{ pick(id); named(); }; }
   named();
   html.classList.add('bt-wready');

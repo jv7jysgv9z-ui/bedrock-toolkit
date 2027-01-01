@@ -371,7 +371,7 @@ $('#cmds').addEventListener('click',e=>{ const b=e.target.closest('[data-copy]')
   const pick=()=>{ try{ const r=document.createRange(); r.selectNodeContents(code); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); return document.execCommand('copy'); }catch(err){ return false; } };
   try{ navigator.clipboard.writeText(text).then(()=>done(true),()=>done(pick())); }catch(err){ done(pick()); } });
 $('#printBtn').addEventListener('click',()=>{ printPlans(); if(VIEWER) $('#printHint').hidden=false; });
-if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
+if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back to Hotbar Tools, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
 window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(FARMS.some(f=>f.id===id)&&id!==ST.f.id) pickFarm(id); });
 let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(drawIso,120); });
 new MutationObserver(drawIso).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

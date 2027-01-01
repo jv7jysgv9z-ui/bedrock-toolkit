@@ -143,12 +143,14 @@ async function main() {
   fs.mkdirSync(userData, { recursive: true });
   fs.writeFileSync(path.join(userData, 'app-settings.json'), JSON.stringify({ edition: 'bedrock' }));
 
-  // Your copy: an out-of-date toolkit page sits in Downloads.
+  // Your copy: an out-of-date toolkit page sits in Downloads, saved before the rename (so its title says Bedrock Toolkit).
   const inDownloads = path.join(downloads, START);
   if (INFO.liveFiles.length) {
-    fs.writeFileSync(inDownloads, marked('old'));
-    const old = new Date(Date.parse(INFO.builtAt) - 86400000);
-    fs.utimesSync(inDownloads, old, old);
+    const old = marked('old').toString('utf8');
+    check(old.includes('<title>Hotbar Tools</title>'), 'the built toolkit page is called Hotbar Tools');
+    fs.writeFileSync(inDownloads, old.replace('<title>Hotbar Tools</title>', '<title>Bedrock Toolkit</title>'));
+    const before = new Date(Date.parse(INFO.builtAt) - 86400000);
+    fs.utimesSync(inDownloads, before, before);
   }
 
   let app = await launch();

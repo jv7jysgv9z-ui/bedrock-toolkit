@@ -236,7 +236,7 @@ $('#gPack').addEventListener('click',()=>{
   const slug=((cur.kind==='city'?'city_':'maze_')+String(P().seed)).toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'layout';
   const fns=[], lines=[];
   cmdParts.forEach((p,i)=>{ for(let k=0,j=0;k<p.cmds.length;k+=9000,j++){ const nm=slug+'/part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):''); fns.push({path:nm,lines:p.cmds.slice(k,k+9000)}); lines.push(fnCmd(nm)+'   (stand near X '+p.center[0]+', Z '+p.center[1]+')'); } });
-  makePack(slug,cur.name,'Made with Bedrock Toolkit. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
+  makePack(slug,cur.name,'Made with Hotbar Tools. Seed '+P().seed+'. Run '+fnCmd(slug+'/part_1')+' and so on.',fns,[1,21,40]);
   $('#gPackMsg').innerHTML=esc(PACK_STEPS)+' Go to each part with its /tp and run:<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 

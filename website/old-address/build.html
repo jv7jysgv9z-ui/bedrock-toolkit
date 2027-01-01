@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedrock Toolkit is now Hotbar Tools</title>
+<meta name="description" content="Bedrock Toolkit has a new name and address: Hotbar Tools, at hotbar-tools.pages.dev.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#B4530A">
+<link rel="canonical" href="https://hotbar-tools.pages.dev/build">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<noscript><meta http-equiv="refresh" content="0; url=https://hotbar-tools.pages.dev/build"></noscript>
+<style>
+:root{color-scheme:light dark;--bg:#F3F1EC;--ink:#17191D;--muted:#5E646D;--accent:#B4530A;--on-accent:#fff;--card:#fff;--line:#DAD6CD}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1216;--ink:#ECEEF1;--muted:#A3AAB4;--accent:#E0963A;--on-accent:#17191D;--card:#181C22;--line:#2A3039}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+main{max-width:34rem;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px}
+.mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(145deg,#B4530A,#E0963A);display:grid;place-items:center}
+.mark svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+h1{font-size:1.6rem;line-height:1.2;margin:18px 0 8px}
+p{margin:0 0 16px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.btn{display:inline-block;font:inherit;font-weight:600;padding:10px 18px;border-radius:999px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></div>
+  <h1>Bedrock Toolkit is now Hotbar Tools</h1>
+  <p>Same free tools, with a new name and a new address. <span id="msg">Taking you there now, along with everything you saved here.</span></p>
+  <div class="btns">
+    <a class="btn" id="go" href="https://hotbar-tools.pages.dev/build">Go to Hotbar Tools</a>
+    <button type="button" class="btn ghost" id="save" hidden>Save my data to a file</button>
+  </div>
+</main>
+<script>(function(){
+var to='https://hotbar-tools.pages.dev/build', d={}, n=0;
+try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('bt.')===0){d[k]=localStorage.getItem(k);n++;}}}catch(e){}
+var h=location.hash.slice(1), url=to+location.search, go=document.getElementById('go');
+if(n){var s=encodeURIComponent(JSON.stringify(d));
+  if(s.length>1500000){
+    document.getElementById('msg').textContent='You have a lot saved here, too much to bring along by itself. Save it to a file first, then press Restore a backup at the top of Hotbar Tools.';
+    var b=document.getElementById('save'); b.hidden=false;
+    b.addEventListener('click',function(){
+      var blob=new Blob([JSON.stringify({app:'bedrock-toolkit',kind:'everything',version:1,saved:new Date().toISOString(),data:d},null,1)],{type:'application/json'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='hotbar-tools-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    go.href=url+(h?'#'+h:''); return;
+  }
+  url+='#bt-move='+s+(h?'&h='+encodeURIComponent(h):'');
+}else if(h) url+='#'+h;
+go.href=url; location.replace(url);
+})();</script>
+</body>
+</html>

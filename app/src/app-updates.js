@@ -2,8 +2,8 @@
  * Updates of the app itself (the window around the pages), from the repo's Releases page.
  *
  * Every push to main that changes the app publishes a release with both installers and one small
- * file per copy that says which version is newest: personal.yml for "My Bedrock Toolkit",
- * latest.yml for the shareable "Bedrock Toolkit" (see electron-builder.config.js). electron-updater
+ * file per copy that says which version is newest: personal.yml for "My Hotbar Tools",
+ * latest.yml for the shareable "Hotbar Tools" (see electron-builder.config.js). electron-updater
  * reads that file from the newest release, downloads the new installer in the background, checks
  * it against the file's sha512 and installs it quietly when the app closes.
  *

@@ -195,7 +195,7 @@ class PageUpdates {
   }
 
   headers(extra) {
-    return { 'User-Agent': 'Bedrock-Toolkit-app', 'X-GitHub-Api-Version': '2022-11-28', ...extra };
+    return { 'User-Agent': 'Hotbar-Tools-app', 'X-GitHub-Api-Version': '2022-11-28', ...extra };
   }
 
   // Returns { page name: git hash } for the pages in the repo folder, or null when unchanged since last time.

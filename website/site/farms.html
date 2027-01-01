@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){var m=/^#bt-move=([^&]*)(?:&h=(.*))?$/.exec(location.hash);if(!m)return;if(document.referrer.indexOf('https://bedrock-toolkit.pages.dev/')===0){try{var d=JSON.parse(decodeURIComponent(m[1]));for(var k in d)if(/^bt\.[\w.-]{1,60}$/.test(k)&&typeof d[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d[k]);}catch(e){}}history.replaceState(history.state,'',location.pathname+location.search+(m[2]?'#'+decodeURIComponent(m[2]):''));})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Farm and redstone schematics for Minecraft Bedrock · Bedrock Toolkit</title>
+<title>Farm and redstone schematics for Minecraft Bedrock · Hotbar Tools</title>
 <meta name="description" content="Block-by-block plans for Minecraft Bedrock: iron, mob and XP, pumpkin and melon and sugar cane farms, a fishing hut for enchanted books, redstone doors, item sorters, crafters and an elevator, and TNT weapons. Each plan has a layer-by-layer viewer, a material list and build notes.">
 <meta name="theme-color" content="#B4530A">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta property="og:title" content="Farm and redstone schematics for Minecraft Bedrock · Bedrock Toolkit">
+<meta property="og:title" content="Farm and redstone schematics for Minecraft Bedrock · Hotbar Tools">
 <meta property="og:description" content="Block-by-block plans for Minecraft Bedrock: iron, mob and XP, pumpkin and melon and sugar cane farms, a fishing hut for enchanted books, redstone doors, item sorters, crafters and an elevator, and TNT weapons. Each plan has a layer-by-layer viewer, a material list and build notes.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Bedrock Toolkit">
-<link rel="canonical" href="https://bedrock-toolkit.pages.dev/farms">
-<meta property="og:url" content="https://bedrock-toolkit.pages.dev/farms">
-<meta property="og:image" content="https://bedrock-toolkit.pages.dev/preview.png">
+<meta property="og:site_name" content="Hotbar Tools">
+<link rel="canonical" href="https://hotbar-tools.pages.dev/farms">
+<meta property="og:url" content="https://hotbar-tools.pages.dev/farms">
+<meta property="og:image" content="https://hotbar-tools.pages.dev/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Same colors and fonts as the Bedrock Toolkit, so the two pages feel like one tool. */
+/* Same colors and fonts as Hotbar Tools, so the two pages feel like one tool. */
 :root{
   --bg:#F3F1EC;
   --surface:#FFFFFF;
@@ -397,9 +398,9 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 <main class="wrap">
   <header class="top">
     <div class="brand">
-      <a class="mark" href="./" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <a class="mark" href="./" aria-label="Back to Hotbar Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="./">← Bedrock Toolkit</a> · Plans</p>
+        <p class="eyebrow"><a class="back" href="./">← Hotbar Tools</a> · Plans</p>
         <h1>Farm and redstone schematics</h1>
       </div>
       <div class="toolbar">
@@ -2838,7 +2839,7 @@ $('#cmds').addEventListener('click',e=>{ const b=e.target.closest('[data-copy]')
   const pick=()=>{ try{ const r=document.createRange(); r.selectNodeContents(code); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); return document.execCommand('copy'); }catch(err){ return false; } };
   try{ navigator.clipboard.writeText(text).then(()=>done(true),()=>done(pick())); }catch(err){ done(pick()); } });
 $('#printBtn').addEventListener('click',()=>{ printPlans(); if(VIEWER) $('#printHint').hidden=false; });
-if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
+if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back to Hotbar Tools, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
 window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(FARMS.some(f=>f.id===id)&&id!==ST.f.id) pickFarm(id); });
 let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(drawIso,120); });
 new MutationObserver(drawIso).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -2973,7 +2974,7 @@ function popOut(card,btn,size){
     if(p){
       p.then(win=>{
         pipWin=win;
-        win.document.title=title+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics');
+        win.document.title=title+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics');
         const st=win.document.createElement('style');
         st.textContent='html,body{margin:0;height:100%;background:'+getComputedStyle(D.body).backgroundColor+'}iframe{display:block;border:0;width:100%;height:100%}';
         const f=win.document.createElement('iframe');
@@ -3098,7 +3099,7 @@ function widgetMode(){
   render();
 
   // The farm page: the bar's build list follows the build shown, and the window is named after it.
-  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics'); if(sel) sel.value=farmId(); }
+  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics'); if(sel) sel.value=farmId(); }
   if(PAGE==='farm'&&typeof window.pickFarm==='function'){ const pick=window.pickFarm; window.pickFarm=id=>{ pick(id); named(); }; }
   named();
   html.classList.add('bt-wready');
