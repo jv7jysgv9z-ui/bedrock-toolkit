@@ -34,9 +34,8 @@ SITE = HERE / "site"
 OUT = HERE / "old-address"
 ASSETS = HERE / "assets"
 sys.path.insert(0, str(HERE))
-from build_public import NAME, OLD_URL, LOGO, THEME_COLOR, BG_COLOR  # noqa: E402
+from build_public import NAME, OLD_URL, NEW_URL, LOGO, THEME_COLOR, BG_COLOR  # noqa: E402
 
-NEW_URL = "https://hotbar-tools.pages.dev"
 OLD_NAME = "Bedrock Toolkit"
 LIMIT = 1_500_000  # characters of saved data that still fit in an address in every current browser
 

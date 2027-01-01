@@ -45,6 +45,7 @@ TITLE = "Hotbar Tools: free tools for Minecraft Bedrock and Java"
 # The site's address until the rename. It now only forwards visitors here (website/build_old_address.py),
 # bringing their saved data along in the address; MOVE_IN below takes it in, but only from there.
 OLD_URL = "https://bedrock-toolkit.pages.dev"
+NEW_URL = "https://hotbar-tools.pages.dev"
 DESCRIPTION = (
     "Free calculators and planners for Minecraft Bedrock and Java Edition: Nether portals and hubs, "
     "command and chat message builders, anvil and XP costs, villager trades, brewing, farms, ore heights, "
@@ -634,4 +635,9 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if args.out:
         OUT = Path(args.out).resolve()
-    build(args.url.rstrip("/") if args.url else None)
+    url = args.url.rstrip("/") if args.url else None
+    if url == OLD_URL:
+        # Older notes and scheduled tasks still say the old address; the site's links must name the new one.
+        url = NEW_URL
+        print(f"the site moved to {NEW_URL} (called Hotbar Tools now), building for that address")
+    build(url)
