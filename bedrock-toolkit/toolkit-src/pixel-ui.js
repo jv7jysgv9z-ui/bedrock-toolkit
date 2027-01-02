@@ -141,7 +141,7 @@ $('#pxTpCopy').addEventListener('click',e=>copyText($('#pxTp').textContent,e.cur
 $('#pxPack').addEventListener('click',()=>{
   if(!cur||!cmdParts.length) return; const slug=('pixel_'+(imgName||'art')).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'pixel_art';
   const lines=cmdParts.map((p,i)=>'/tp @s '+p.center[0]+' '+(p.center[1]+(PX.mode==='wall'?0:2))+' '+p.center[2]+'   then   '+fnCmd(slug+'/part_'+(i+1)));
-  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Bedrock Toolkit. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
+  makePack(slug,'pixel art '+cur.w+'x'+cur.h,'Made with Hotbar Tools. Run '+fnCmd(slug+'/part_1')+' and so on.',cmdParts.map((p,i)=>({path:slug+'/part_'+(i+1),lines:p.cmds})),[1,21,40]);
   $('#pxPackMsg').innerHTML=esc(PACK_STEPS)+' '+(cmdParts.length>1?'Go to each part with its /tp and run:':'Stand near the spot and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>';
 });
 

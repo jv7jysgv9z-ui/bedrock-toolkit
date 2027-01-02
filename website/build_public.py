@@ -1,4 +1,4 @@
-"""Builds the public website copy of the Bedrock Toolkit.
+"""Builds the public website copy of Hotbar Tools (called Bedrock Toolkit until 2027-01-01).
 
 Reads the latest toolkit from bedrock-toolkit/, swaps Aaron's own coordinates
 for sample ones, adds Mojang's required disclaimer, a privacy note, page
@@ -40,10 +40,14 @@ SOURCE = HERE.parent / "bedrock-toolkit" / "Bedrock Toolkit.html"
 OUT = HERE / "site"
 ASSETS = HERE / "assets"
 
-NAME = "Bedrock Toolkit"
-TITLE = "Bedrock Toolkit: free tools for Minecraft Bedrock Edition"
+NAME = "Hotbar Tools"
+TITLE = "Hotbar Tools: free tools for Minecraft Bedrock and Java"
+# The site's address until the rename. It now only forwards visitors here (website/build_old_address.py),
+# bringing their saved data along in the address; MOVE_IN below takes it in, but only from there.
+OLD_URL = "https://bedrock-toolkit.pages.dev"
+NEW_URL = "https://hotbar-tools.pages.dev"
 DESCRIPTION = (
-    "Free calculators and planners for Minecraft Bedrock Edition: Nether portals and hubs, "
+    "Free calculators and planners for Minecraft Bedrock and Java Edition: Nether portals and hubs, "
     "command and chat message builders, anvil and XP costs, villager trades, brewing, farms, ore heights, "
     "redstone, a city and maze generator, pixel art and map art from any picture, a 3D world viewer and a seed map. "
     "Works on phones and offline. Your saves stay on your device."
@@ -169,6 +173,26 @@ FOOTER_EXTRA = (
 
 SW_REGISTER = ("<script>if('serviceWorker' in navigator&&location.protocol==='https:')"
                "addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});</script>\n")
+
+# Saved data moving over from the old address: build_old_address.py sends visitors here with their saved bt.*
+# values in the address (#bt-move=...). This runs first on every page, before anything reads saved data, keeps
+# only bt.* values this browser doesn't have yet, and only when the visit came from the old address. Then it
+# puts back the part of the address after # that they had (like #brewing).
+MOVE_IN = ("<script>(function(){var m=/^#bt-move=([^&]*)(?:&h=(.*))?$/.exec(location.hash);if(!m)return;"
+           "if(document.referrer.indexOf('" + OLD_URL + "/')===0){try{var d=JSON.parse(decodeURIComponent(m[1]));"
+           "for(var k in d)if(/^bt\\.[\\w.-]{1,60}$/.test(k)&&typeof d[k]==='string'&&localStorage.getItem(k)===null)"
+           "localStorage.setItem(k,d[k]);}catch(e){}}"
+           "history.replaceState(history.state,'',location.pathname+location.search+(m[2]?'#'+decodeURIComponent(m[2]):''));"
+           "})();</script>\n")
+
+
+def add_move_in(html, label):
+    """Puts MOVE_IN straight after the page's <meta charset>, ahead of every other script."""
+    m = re.search(r"<meta charset=\"?utf-?8\"?>\n?", html, re.I)
+    if not m or m.start() > html.find("<script"):
+        sys.exit(f"build stopped: {label} has no <meta charset> before its first script")
+    return html[:m.end()] + ("" if m.group(0).endswith("\n") else "\n") + MOVE_IN + html[m.end():]
+
 
 LOGO = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/>'
         '<path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>')
@@ -318,9 +342,9 @@ def build_landing(url, tool, parts, toolkit_html):
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <a class="mark" href="./" aria-label="Bedrock Toolkit home">{LOGO}</a>
+      <a class="mark" href="./" aria-label="Hotbar Tools home">{LOGO}</a>
       <div class="brand-text">
-        <p class="eyebrow"><a href="./">← Bedrock Toolkit</a> · Fan-made · for Minecraft Bedrock Edition</p>
+        <p class="eyebrow"><a href="./">← Hotbar Tools</a> · Fan-made · for Minecraft Bedrock Edition</p>
         <h1>{H.escape(tool['title'])}</h1>
       </div>
       <div class="toolbar"><button type="button" class="btn ghost icon" id="themeBtn" aria-label="Theme"></button></div>
@@ -454,7 +478,7 @@ def headers_file(pages):
 
 
 def service_worker(version, precache):
-    return """/* Bedrock Toolkit service worker, written by build_public.py. Keeps the site working offline:
+    return """/* Hotbar Tools service worker, written by build_public.py. Keeps the site working offline:
    pages and files come from the network when it's there (so updates show up straight away) and from the
    cache when it isn't. Fonts are kept once and reused. */
 const VERSION='%s';
@@ -561,6 +585,7 @@ def build(url):
     landings = {t["slug"] + ".html": build_landing(url, t, parts, html) for t in TOOLS}
 
     pages = {"index.html": html, "farms.html": farms, "world.html": world, **landings}
+    pages = {page: add_move_in(text, page) if text else text for page, text in pages.items()}
     for page, text in pages.items():
         leaks = [s for s in PRIVATE_STRINGS if text and s.lower() in text.lower()]
         if leaks:
@@ -605,9 +630,14 @@ def build(url):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", help="the site's address, like https://bedrock-toolkit.pages.dev")
+    ap.add_argument("--url", help="the site's address, like https://hotbar-tools.pages.dev")
     ap.add_argument("--out", help="folder to write to instead of website/site/")
     args = ap.parse_args()
     if args.out:
         OUT = Path(args.out).resolve()
-    build(args.url.rstrip("/") if args.url else None)
+    url = args.url.rstrip("/") if args.url else None
+    if url == OLD_URL:
+        # Older notes and scheduled tasks still say the old address; the site's links must name the new one.
+        url = NEW_URL
+        print(f"the site moved to {NEW_URL} (called Hotbar Tools now), building for that address")
+    build(url)

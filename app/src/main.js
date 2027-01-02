@@ -1,5 +1,5 @@
 /*
- * Bedrock Toolkit desktop app: the main process.
+ * Hotbar Tools desktop app (called Bedrock Toolkit until 2027-01-01): the main process.
  *
  * The pages (toolkit, Farm Schematics, World Viewer) are served from inside the app at
  * bt://toolkit/, so they share one origin and one set of saved data, links between them work
@@ -43,8 +43,9 @@ const BG = { light: '#F3F1EC', dark: '#0F1216' };
 
 // Tests point these somewhere disposable.
 app.setName(INFO.productName);
-// Saved data lives in %APPDATA%\<product name>, so your copy and the shareable copy never mix.
-app.setPath('userData', process.env.BT_USER_DATA || path.join(app.getPath('appData'), INFO.productName));
+// Saved data lives in %APPDATA%\<data folder>, so your copy and the shareable copy never mix. The folder keeps
+// its name from before the rename (My Bedrock Toolkit, Bedrock Toolkit), so updated copies find what they saved.
+app.setPath('userData', process.env.BT_USER_DATA || path.join(app.getPath('appData'), INFO.dataFolder || INFO.productName));
 if (process.env.BT_DOWNLOADS) app.setPath('downloads', process.env.BT_DOWNLOADS);
 if (process.platform === 'win32') app.setAppUserModelId(INFO.appId);
 
@@ -172,11 +173,16 @@ function folderPage(rel) {
     const head = Buffer.alloc(8192);
     const n = fs.readSync(fd, head, 0, head.length, 0);
     fs.closeSync(fd);
-    if (!head.toString('utf8', 0, n).includes(`<title>${entry.title}</title>`)) return null;
+    if (!isThatPage(entry, head.toString('utf8', 0, n))) return null;
     return { file, mtime: st.mtime, from: 'folder' };
   } catch (e) {
     return null;
   }
+}
+
+// Whether the start of a file has one of the page's titles (a copy from before the rename says Bedrock Toolkit).
+function isThatPage(entry, head) {
+  return (entry.titles || [entry.title]).some(t => head.includes(`<title>${t}</title>`));
 }
 
 function describeSources() {
@@ -286,7 +292,7 @@ function mirrorToFolder() {
     const target = path.join(liveFolder(), entry.name);
     try {
       const old = fs.readFileSync(target);
-      if (!old.subarray(0, 8192).toString('utf8').includes(`<title>${entry.title}</title>`)) continue;
+      if (!isThatPage(entry, old.subarray(0, 8192).toString('utf8'))) continue;
       const fresh = fs.readFileSync(source);
       if (old.equals(fresh)) continue;
       fs.writeFileSync(target + '.updating', fresh);
@@ -1137,7 +1143,7 @@ function buildMenu() {
     {
       label: 'Help',
       submenu: [
-        { label: 'Bedrock Toolkit website', click: () => shell.openExternal(INFO.links.website) },
+        { label: 'Hotbar Tools website', click: () => shell.openExternal(INFO.links.website) },
         { label: 'Get the newest version', click: () => shell.openExternal(INFO.links.updates) },
         ...(updatesOn() ? [{ label: 'Check for updates', click: checkForUpdatesNow }] : []),
         ...(appUpdates && appUpdates.state.status === 'ready'

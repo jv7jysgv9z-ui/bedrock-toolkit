@@ -11,6 +11,12 @@
  * Both builds also get the app's own pages from app/pages/ (the Bedrock / Java start screen).
  *
  * Output: app/stage/pages/ (pages, fonts, icons), app/stage/build-info.json, app/stage/icon.png.
+ *
+ * Names: the app was called Bedrock Toolkit until 2027-01-01 and is now Hotbar Tools. Only the names people
+ * see changed (productName: window titles, shortcuts, Start menu, Apps list; fileBase: the installer and zip).
+ * What installed copies already rely on keeps the old names on purpose: appId (Windows treats the new
+ * version as the same app and updates it in place), exeBase (program file, install folder and update
+ * download folder, so taskbar pins keep working) and dataFolder (%APPDATA% folder with the saved data).
  */
 'use strict';
 const fs = require('fs');
@@ -34,18 +40,21 @@ const REPO_SLUG = 'jv7jysgv9z-ui/bedrock-toolkit';
 const FLAVORS = {
   personal: {
     appId: 'dev.bedrocktoolkit.personal',
-    productName: 'My Bedrock Toolkit',
-    artifactBase: 'My-Bedrock-Toolkit',
+    productName: 'My Hotbar Tools',
+    fileBase: 'My-Hotbar-Tools',
+    exeBase: 'My-Bedrock-Toolkit',
+    dataFolder: 'My Bedrock Toolkit',
     pages: { start: 'Bedrock Toolkit.html', farm: 'Farm Schematics.html', world: 'World Viewer.html' },
     // When the weekly update drops a newer copy of a page in Downloads, the app uses it.
     liveFolderDefault: 'downloads',
     liveFiles: [
-      { name: 'Bedrock Toolkit.html', title: 'Bedrock Toolkit' },
-      { name: 'Farm Schematics.html', title: 'Farm Schematics' },
-      { name: 'World Viewer.html', title: 'World Viewer' },
+      // titles: what the page's <title> may say (copies saved before the rename still say Bedrock Toolkit).
+      { name: 'Bedrock Toolkit.html', titles: ['Hotbar Tools', 'Bedrock Toolkit'] },
+      { name: 'Farm Schematics.html', titles: ['Farm Schematics'] },
+      { name: 'World Viewer.html', titles: ['World Viewer'] },
     ],
     links: {
-      website: 'https://bedrock-toolkit.pages.dev',
+      website: 'https://hotbar-tools.pages.dev',
       updates: 'https://github.com/jv7jysgv9z-ui/bedrock-toolkit/releases',
     },
     // Newer pages come from this folder of the repo, and new versions of the app from personal.yml
@@ -55,13 +64,15 @@ const FLAVORS = {
   },
   public: {
     appId: 'dev.bedrocktoolkit.app',
-    productName: 'Bedrock Toolkit',
-    artifactBase: 'Bedrock-Toolkit',
+    productName: 'Hotbar Tools',
+    fileBase: 'Hotbar-Tools',
+    exeBase: 'Bedrock-Toolkit',
+    dataFolder: 'Bedrock Toolkit',
     pages: { start: 'index.html', farm: 'farms.html', world: 'world.html' },
     liveFolderDefault: null,
     liveFiles: [],
     links: {
-      website: 'https://bedrock-toolkit.pages.dev',
+      website: 'https://hotbar-tools.pages.dev',
       updates: 'https://github.com/jv7jysgv9z-ui/bedrock-toolkit/releases/latest',
     },
     // The website's pages in the repo (sample portals), and latest.yml in the newest release.
@@ -185,7 +196,9 @@ function main() {
     flavor: which,
     appId: flavor.appId,
     productName: flavor.productName,
-    artifactBase: flavor.artifactBase,
+    fileBase: flavor.fileBase,
+    exeBase: flavor.exeBase,
+    dataFolder: flavor.dataFolder,
     version: process.env.BT_APP_VERSION || PKG.version,
     builtAt: new Date().toISOString(),
     pages: flavor.pages,

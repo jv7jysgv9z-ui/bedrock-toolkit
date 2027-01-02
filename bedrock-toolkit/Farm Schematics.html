@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Same colors and fonts as the Bedrock Toolkit, so the two pages feel like one tool. */
+/* Same colors and fonts as Hotbar Tools, so the two pages feel like one tool. */
 :root{
   --bg:#F3F1EC;
   --surface:#FFFFFF;
@@ -378,9 +378,9 @@ html[data-edition="java"] .ed-b,html:not([data-edition="java"]) .ed-j{display:no
 <main class="wrap">
   <header class="top">
     <div class="brand">
-      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to Hotbar Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Plans</p>
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Hotbar Tools</a> · Plans</p>
         <h1>Farm and redstone schematics</h1>
       </div>
       <div class="toolbar">
@@ -2815,7 +2815,7 @@ $('#cmds').addEventListener('click',e=>{ const b=e.target.closest('[data-copy]')
   const pick=()=>{ try{ const r=document.createRange(); r.selectNodeContents(code); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); return document.execCommand('copy'); }catch(err){ return false; } };
   try{ navigator.clipboard.writeText(text).then(()=>done(true),()=>done(pick())); }catch(err){ done(pick()); } });
 $('#printBtn').addEventListener('click',()=>{ printPlans(); if(VIEWER) $('#printHint').hidden=false; });
-if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
+if(VIEWER){ const a=$('a.back'), s=document.createElement('p'); s.className='back viewer'; s.textContent='To go back to Hotbar Tools, open Bedrock Toolkit.html on its own. It sits next to this file, and this viewer can\'t open other files.'; a.replaceWith(s); }
 window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(FARMS.some(f=>f.id===id)&&id!==ST.f.id) pickFarm(id); });
 let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(drawIso,120); });
 new MutationObserver(drawIso).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -2950,7 +2950,7 @@ function popOut(card,btn,size){
     if(p){
       p.then(win=>{
         pipWin=win;
-        win.document.title=title+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics');
+        win.document.title=title+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics');
         const st=win.document.createElement('style');
         st.textContent='html,body{margin:0;height:100%;background:'+getComputedStyle(D.body).backgroundColor+'}iframe{display:block;border:0;width:100%;height:100%}';
         const f=win.document.createElement('iframe');
@@ -3075,7 +3075,7 @@ function widgetMode(){
   render();
 
   // The farm page: the bar's build list follows the build shown, and the window is named after it.
-  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Bedrock Toolkit':'Farm Schematics'); if(sel) sel.value=farmId(); }
+  function named(){ D.title=card.title()+(PAGE==='farm'&&farmName()?' · '+farmName():'')+' · '+(PAGE==='toolkit'?'Hotbar Tools':'Farm Schematics'); if(sel) sel.value=farmId(); }
   if(PAGE==='farm'&&typeof window.pickFarm==='function'){ const pick=window.pickFarm; window.pickFarm=id=>{ pick(id); named(); }; }
   named();
   html.classList.add('bt-wready');

@@ -1,9 +1,12 @@
-# Builds the Bedrock Toolkit desktop app for Windows, tests the packaged app, and (on main, or
-# when started by hand) publishes the installers as a release of this repository.
+# Builds the Hotbar Tools desktop app (called Bedrock Toolkit until 2027-01-01) for Windows, tests the
+# packaged app, and (on main, or when started by hand) publishes the installers as a release of this repository.
 #
 # Two copies are built from the same code:
-#   My Bedrock Toolkit  (personal) your pages with your real portals. Never share it.
-#   Bedrock Toolkit     (public)   the website's pages with sample portals, safe to give to friends.
+#   My Hotbar Tools  (personal) your pages with your real portals. Never share it.
+#   Hotbar Tools     (public)   the website's pages with sample portals, safe to give to friends.
+#
+# The program files keep their names from before the rename (My-Bedrock-Toolkit.exe, Bedrock-Toolkit.exe),
+# like the app ids and saved-data folders, so copies installed back then update in place (app/scripts/stage.js).
 #
 # Installed copies keep themselves up to date from this repository:
 #   - pages: each copy fetches the newest pages from main by itself (app/src/page-updates.js), so a
@@ -139,15 +142,16 @@ jobs:
           if [ "${GITHUB_REF}" != "refs/heads/main" ]; then pre="--prerelease"; fi
           notes="Windows app built from ${GITHUB_SHA::7} (${GITHUB_REF_NAME}).
 
-          - **My-Bedrock-Toolkit-Setup** is your own copy with your real portals. Keep it to yourself.
-          - **Bedrock-Toolkit-Setup** is the shareable copy with sample portals.
+          - **My-Hotbar-Tools-Setup** is your own copy with your real portals. Keep it to yourself.
+          - **Hotbar-Tools-Setup** is the shareable copy with sample portals.
           - The **-windows.zip** files run without installing: unzip and double-click the .exe.
           - Installed copies update themselves: new pages come straight from the repo, and new versions of the app install when you close it.
+          - Hotbar Tools was called Bedrock Toolkit until January 2027. Copies installed under the old name update to the new one by themselves and keep everything you saved.
 
           Windows may say it protected your PC because the app isn't signed: click More info, then Run anyway."
           # Made as a draft and published once every file is up, so installed copies never see a
           # newest release without its personal.yml / latest.yml.
-          gh release create "$tag" $pre --draft --target "$GITHUB_SHA" --title "Bedrock Toolkit app ${BT_APP_VERSION}" --notes "$notes" \
+          gh release create "$tag" $pre --draft --target "$GITHUB_SHA" --title "Hotbar Tools app ${BT_APP_VERSION}" --notes "$notes" \
             dist/personal/*.exe dist/personal/*.zip dist/public/*.exe dist/public/*.zip \
             dist/personal/personal.yml dist/public/latest.yml
           gh release edit "$tag" --draft=false

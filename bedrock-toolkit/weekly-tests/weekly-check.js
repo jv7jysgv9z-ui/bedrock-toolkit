@@ -1,4 +1,4 @@
-// Weekly smoke test for the Bedrock Toolkit pages (used by the Thursday update routine).
+// Weekly smoke test for the Hotbar Tools pages (called Bedrock Toolkit until 2027-01-01) (used by the Thursday update routine).
 // Usage: node weekly-check.js [pages folder] [screenshot folder]
 // Pages folder defaults to the folder above this one; screenshots are skipped without a folder.
 // Checks, at desktop and phone width: every toolkit tab, every farm-page build (all layers, plan tap,

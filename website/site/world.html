@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){var m=/^#bt-move=([^&]*)(?:&h=(.*))?$/.exec(location.hash);if(!m)return;if(document.referrer.indexOf('https://bedrock-toolkit.pages.dev/')===0){try{var d=JSON.parse(decodeURIComponent(m[1]));for(var k in d)if(/^bt\.[\w.-]{1,60}$/.test(k)&&typeof d[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d[k]);}catch(e){}}history.replaceState(history.state,'',location.pathname+location.search+(m[2]?'#'+decodeURIComponent(m[2]):''));})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>World Viewer for Minecraft Bedrock and Java worlds · Bedrock Toolkit</title>
+<title>World Viewer for Minecraft Bedrock and Java worlds · Hotbar Tools</title>
 <meta name="description" content="Open your Minecraft Bedrock or Java world in the browser to see it from above and in 3D, measure distances, heights and areas, and try a generated city, maze or pixel art in it before you build. Your world never leaves your device.">
 <meta name="theme-color" content="#B4530A">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta property="og:title" content="World Viewer for Minecraft Bedrock and Java worlds · Bedrock Toolkit">
+<meta property="og:title" content="World Viewer for Minecraft Bedrock and Java worlds · Hotbar Tools">
 <meta property="og:description" content="Open your Minecraft Bedrock or Java world in the browser to see it from above and in 3D, measure distances, heights and areas, and try a generated city, maze or pixel art in it before you build. Your world never leaves your device.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Bedrock Toolkit">
-<link rel="canonical" href="https://bedrock-toolkit.pages.dev/world">
-<meta property="og:url" content="https://bedrock-toolkit.pages.dev/world">
-<meta property="og:image" content="https://bedrock-toolkit.pages.dev/preview.png">
+<meta property="og:site_name" content="Hotbar Tools">
+<link rel="canonical" href="https://hotbar-tools.pages.dev/world">
+<meta property="og:url" content="https://hotbar-tools.pages.dev/world">
+<meta property="og:image" content="https://hotbar-tools.pages.dev/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -814,9 +815,9 @@ footer .fine + .fine{margin-top:8px}
 <main class="wrap">
   <header class="top">
     <div class="brand">
-      <a class="mark" href="./" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <a class="mark" href="./" aria-label="Back to Hotbar Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="./">← Bedrock Toolkit</a> · Fan-made · for Minecraft <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
+        <p class="eyebrow"><a class="back" href="./">← Hotbar Tools</a> · Fan-made · for Minecraft <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
         <h1>World Viewer</h1>
       </div>
       <div class="toolbar">
@@ -3504,8 +3505,8 @@ $('#plPack').addEventListener('click',()=>{ const P=S.place; if(!P) return; cons
   const java=worldJava(), files=[], lines=[];
   parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):'');
     files.push({name:(java?'data/toolkit/function/':'functions/toolkit/')+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit'+(java?':':'/')+slug+'/'+nm); } });
-  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
-  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Hotbar Tools: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Hotbar Tools: '+P.name,description:'Made with the Hotbar Tools World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
   const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+(java?'-datapack.zip':'.mcpack'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   $('#placeMsg').innerHTML=(java?'Put the .zip in the world\'s datapacks folder (Singleplayer, select the world, Edit, Open World Folder, then datapacks), open the world with cheats on and run /reload. Then stand in each part and run:':'Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
 // make a city or maze right here

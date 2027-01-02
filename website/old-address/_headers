@@ -1,0 +1,9 @@
+# Written by build_old_address.py. The old address only forwards to https://hotbar-tools.pages.dev.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-+T82eJAfnHt9B9dJO8Yi9q0QNEQfUW8w/iVXgvO8zPQ=' 'sha256-F1ozPpKRR3suMX0kt5nyLXZHA1BIt5lZk6MUPzp7dxo=' 'sha256-GJ9yzpaCpz1PSi65ZMYe4/WLMChM5jROW38dn8kUXM4=' 'sha256-Ibt9iw2gemeht99hUvj5W9+DgWIvuB9LSDQugRGDDPw=' 'sha256-RiAwsin2sCLQIbLy+7M4Hg2OofIlb8peO/HIUk4c/Yo=' 'sha256-SxQXVxYJPYlUO9YWJ88pvAifdlIrLE2v68rDq+LoK4g=' 'sha256-VwfdcSx88MoUZhW+FYgOjyyfJKfJGkvwjiVV6dq+WQc=' 'sha256-YncsCKes2nigbjjW59vW+w8YuiFi680/ukNNZwbJG/c=' 'sha256-hh3Wu6Mk2c/00C3Uw5xtC0MrnLQfLQ5b0odu6Fx8ZWo=' 'sha256-mYAJJhnCz2mppNBy8FPwGP98fJuINoGeGZnp2kr8TrM=' 'sha256-pHqS+qjxXTPAEE+/MsVvPe7W01jhVZRG3VvoNml03IE=' 'sha256-v2+1JuSnz3tAIwS6CZVfuh3w2ehOt/10CDuCrtGZeyI=' 'sha256-v3EaXpxl1lMqhI5Ad+9DJkO0KYA3FGIBJ1JptrzFUBk=' 'sha256-vSzl8/80bsY3t34P2spoahmXRFzd02W96bFjbB03Piw='; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'self'
+/sw.js
+  Cache-Control: no-cache

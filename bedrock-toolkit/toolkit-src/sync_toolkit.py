@@ -118,7 +118,7 @@ def main():
     html = between(html, "<!-- BT-POP-JS:START -->\n<script>\n", "</script>\n<!-- BT-POP-JS:END -->\n", pop,
                    anchor_before=tail, label="pop-out script")
     html = between(html, "<!-- BT-POP-BOOT:START -->\n", "<!-- BT-POP-BOOT:END -->\n", POP_BOOT,
-                   anchor_before="<title>Bedrock Toolkit</title>", label="pop-out boot")
+                   anchor_before="<title>Hotbar Tools</title>", label="pop-out boot")
     TOOLKIT.write_text(html, encoding="utf-8")
     print(f"synced {TOOLKIT.name}: {len(html):,} bytes")
 

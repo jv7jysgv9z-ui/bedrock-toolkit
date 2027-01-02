@@ -1,7 +1,7 @@
 {
- "name": "Bedrock Toolkit",
- "short_name": "Bedrock Toolkit",
- "description": "Free calculators and planners for Minecraft Bedrock Edition: Nether portals and hubs, command and chat message builders, anvil and XP costs, villager trades, brewing, farms, ore heights, redstone, a city and maze generator, pixel art and map art from any picture, a 3D world viewer and a seed map. Works on phones and offline. Your saves stay on your device.",
+ "name": "Hotbar Tools",
+ "short_name": "Hotbar Tools",
+ "description": "Free calculators and planners for Minecraft Bedrock and Java Edition: Nether portals and hubs, command and chat message builders, anvil and XP costs, villager trades, brewing, farms, ore heights, redstone, a city and maze generator, pixel art and map art from any picture, a 3D world viewer and a seed map. Works on phones and offline. Your saves stay on your device.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

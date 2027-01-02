@@ -794,9 +794,9 @@ footer .fine{max-width:none}
 <main class="wrap">
   <header class="top">
     <div class="brand">
-      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to the Bedrock Toolkit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
+      <a class="mark" href="Bedrock Toolkit.html" aria-label="Back to Hotbar Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></a>
       <div class="brand-text">
-        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Bedrock Toolkit</a> · Minecraft · <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
+        <p class="eyebrow"><a class="back" href="Bedrock Toolkit.html">← Hotbar Tools</a> · Minecraft · <span class="ed-b">Bedrock Edition</span><span class="ed-j">Java Edition</span></p>
         <h1>World Viewer</h1>
       </div>
       <div class="toolbar">
@@ -3481,8 +3481,8 @@ $('#plPack').addEventListener('click',()=>{ const P=S.place; if(!P) return; cons
   const java=worldJava(), files=[], lines=[];
   parts.forEach((p,i)=>{ const body=p.cmds.map(c=>c.replace(/^\//,'')); for(let k=0,j=0;k<body.length;k+=9000,j++){ const nm='part_'+(i+1)+(j?'_'+String.fromCharCode(97+j):'');
     files.push({name:(java?'data/toolkit/function/':'functions/toolkit/')+slug+'/'+nm+'.mcfunction',text:body.slice(k,k+9000).join('\n')+'\n'}); lines.push('/function toolkit'+(java?':':'/')+slug+'/'+nm); } });
-  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Toolkit: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
-  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Toolkit: '+P.name,description:'Made with the Bedrock Toolkit World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
+  if(java) files.unshift({name:'pack.mcmeta',text:JSON.stringify({pack:{description:'Hotbar Tools: '+P.name+'. Placed at '+P.x+' '+P.y+' '+P.z+'.',pack_format:48,supported_formats:[48,999],min_format:48,max_format:999}},null,2)});
+  else files.unshift({name:'manifest.json',text:JSON.stringify({format_version:2,header:{name:'Hotbar Tools: '+P.name,description:'Made with the Hotbar Tools World Viewer. Placed at '+P.x+' '+P.y+' '+P.z+'.',uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,40]},modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]},null,2)});
   const a=document.createElement('a'); a.href=URL.createObjectURL(zipStore(files)); a.download='toolkit-'+slug+(java?'-datapack.zip':'.mcpack'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   $('#placeMsg').innerHTML=(java?'Put the .zip in the world\'s datapacks folder (Singleplayer, select the world, Edit, Open World Folder, then datapacks), open the world with cheats on and run /reload. Then stand in each part and run:':'Open the file to import it, turn it on under Behavior Packs in the world\'s settings (achievements turn off for that world), then stand in each part and run:')+'<br><code class="mini">'+lines.map(esc).join('<br>')+'</code>'; });
 // make a city or maze right here

@@ -4,7 +4,8 @@
  * Edition menu set the toolkit up for the right game, every page loads with no script errors, the fonts come from inside the app (no internet needed), links between pages and to
  * websites go to the right place, downloads and behavior packs are handled, the theme reaches
  * the window frame, saved data survives a restart, and (personal copy) a newer page in
- * Downloads is picked up. Java data packs go into the picked world's datapacks folder. The public copy is also checked for private coordinates.
+ * Downloads is picked up (also one saved before the rename to Hotbar Tools). Saved data sits in the %APPDATA% folder
+ * older copies used. Java data packs go into the picked world's datapacks folder. The public copy is also checked for private coordinates.
  * Cards pop out into overlays (always on top, see-through, click-through) that keep in step with
  * the main window and come back after a restart.
  *
@@ -174,7 +175,7 @@ async function main() {
   console.log(`${INFO.productName} ${INFO.version} (${INFO.flavor}) at ${page.url()}`);
 
   check(page.url().startsWith('bt://toolkit/'), 'toolkit opens from inside the app', page.url());
-  check((await page.title()).includes('Bedrock Toolkit'), 'toolkit title', await page.title());
+  check((await page.title()).includes('Hotbar Tools'), 'toolkit title', await page.title());
 
   // Fonts: local copies, really loaded.
   await page.evaluate(() => document.fonts.ready);
@@ -225,16 +226,17 @@ async function main() {
   let backup = null;
   for (let i = 0; i < 50 && !backup; i++) {
     await page.waitForTimeout(200);
-    backup = fs.readdirSync(saves).find(f => f.startsWith('bedrock-toolkit-backup-') && f.endsWith('.json'));
+    backup = fs.readdirSync(saves).find(f => f.startsWith('hotbar-tools-backup-') && f.endsWith('.json'));
   }
   check(!!backup, 'File > Back up everything saves a backup file', backup || 'nothing saved');
   if (backup) {
     const j = JSON.parse(fs.readFileSync(path.join(saves, backup), 'utf8'));
+    // app stays 'bedrock-toolkit': it marks the file format, so backups from before the rename still restore.
     check(j.app === 'bedrock-toolkit' && JSON.stringify(j).includes('apptest'), 'backup holds the saved data');
   }
 
   // Behavior pack: goes to Downloads and is handed to Minecraft.
-  await page.evaluate(() => downloadPack('apptest', 'App test', ['say Bedrock Toolkit app test']));
+  await page.evaluate(() => downloadPack('apptest', 'App test', ['say Hotbar Tools app test']));
   let pack = null;
   for (let i = 0; i < 50 && !pack; i++) {
     await page.waitForTimeout(200);
@@ -435,10 +437,16 @@ async function main() {
   if (INFO.liveFiles.length) {
     const src = fs.readFileSync(path.join(APP, 'stage', 'pages', INFO.pages.start), 'utf8');
     const live = path.join(downloads, INFO.pages.start);
-    fs.writeFileSync(live, src.replace('<title>Bedrock Toolkit</title>', '<title>Bedrock Toolkit</title><meta name="bt-live-test" content="1">'));
+    fs.writeFileSync(live, src.replace('<title>Hotbar Tools</title>', '<title>Hotbar Tools</title><meta name="bt-live-test" content="1">'));
     await p2.reload();
     await p2.waitForLoadState('load');
     check(await p2.evaluate(() => !!document.querySelector('meta[name="bt-live-test"]')), 'newer toolkit in Downloads is used');
+    // A copy saved before the rename still says Bedrock Toolkit in its title: it counts as the toolkit too.
+    fs.writeFileSync(live, src.replace('<title>Hotbar Tools</title>', '<title>Bedrock Toolkit</title><meta name="bt-live-test" content="old-name">'));
+    await p2.reload();
+    await p2.waitForLoadState('load');
+    check(await p2.evaluate(() => (document.querySelector('meta[name="bt-live-test"]') || {}).content === 'old-name'),
+      'a toolkit in Downloads from before the rename is used too');
     const old = new Date(Date.parse(INFO.builtAt) - 86400000);
     fs.utimesSync(live, old, old);
     await p2.reload();
@@ -447,9 +455,27 @@ async function main() {
     fs.writeFileSync(live, '<!doctype html><title>Something else</title>');
     await p2.reload();
     await p2.waitForLoadState('load');
-    check((await p2.title()).includes('Bedrock Toolkit'), 'an unrelated file with the same name is ignored');
+    check((await p2.title()).includes('Hotbar Tools'), 'an unrelated file with the same name is ignored');
   }
   await app.close();
+
+  // Without the test's own data folder, saved data goes where copies from before the rename kept it:
+  // %APPDATA%\My Bedrock Toolkit (or Bedrock Toolkit), not a new Hotbar Tools folder. Only where that can't touch
+  // a real one: on Linux (config folder moved into the test's temp folder) or on a CI machine.
+  if (process.platform === 'linux' || process.env.CI) {
+    const env = { ...process.env, BT_DOWNLOADS: downloads, BT_NO_UPDATES: '1', XDG_CONFIG_HOME: path.join(tmp, 'config') };
+    delete env.BT_USER_DATA;
+    const opts = { env, timeout: 60000 };
+    if (process.env.APP_EXE) opts.executablePath = process.env.APP_EXE;
+    else opts.args = [APP];
+    if (process.platform === 'linux') (opts.args = opts.args || []).push('--no-sandbox', '--disable-gpu');
+    const app3 = await electron.launch(opts);
+    const where = await app3.evaluate(({ app }) => ({ data: app.getPath('userData'), appData: app.getPath('appData'), name: app.getName() }));
+    check(where.data === path.join(where.appData, INFO.dataFolder) && /Bedrock Toolkit$/.test(INFO.dataFolder),
+      `saved data stays in the folder older copies used (${INFO.dataFolder})`, where.data);
+    check(where.name === INFO.productName && /Hotbar Tools$/.test(where.name), 'the app goes by its new name', where.name);
+    await app3.close();
+  }
 
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');

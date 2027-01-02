@@ -1,4 +1,4 @@
-# Bedrock Toolkit desktop app
+# Hotbar Tools desktop app
 
 The toolkit, Farm Schematics and the World Viewer as a Windows app: a desktop and Start menu
 icon, its own window, and no internet needed. It is the same pages as before, wrapped in
@@ -8,12 +8,19 @@ icon, its own window, and no internet needed. It is the same pages as before, wr
 
 | | Your copy | Shareable copy |
 |---|---|---|
-| Name in Windows | **My Bedrock Toolkit** | **Bedrock Toolkit** |
-| Installer | `My-Bedrock-Toolkit-Setup-<version>.exe` | `Bedrock-Toolkit-Setup-<version>.exe` |
+| Name in Windows | **My Hotbar Tools** | **Hotbar Tools** |
+| Installer | `My-Hotbar-Tools-Setup-<version>.exe` | `Hotbar-Tools-Setup-<version>.exe` |
 | Pages | `bedrock-toolkit/*.html` as they are, with your real portals | the public website pages from `website/build_public.py`, sample portals |
 | Saved data | `%APPDATA%\My Bedrock Toolkit` | `%APPDATA%\Bedrock Toolkit` |
 | Page updates | the newest `bedrock-toolkit/*.html` from the repo's `main` (or a newer copy in Downloads) | the newest website pages from the repo's `main` (`website/site/`) |
 | App updates | `personal.yml` in the newest release | `latest.yml` in the newest release |
+
+The app was called Bedrock Toolkit until January 2027. Copies installed back then update to Hotbar Tools by
+themselves: the app id (`dev.bedrocktoolkit.personal` / `dev.bedrocktoolkit.app`), the program file
+(`My-Bedrock-Toolkit.exe` / `Bedrock-Toolkit.exe`, so its install folder and taskbar pins stay put) and the
+saved-data folder above keep their old names, and the installer renames the desktop and Start menu shortcuts.
+A toolkit page in Downloads saved before the rename (its title still says Bedrock Toolkit) is still recognized.
+`scripts/check-update-files.js` stops the Windows build if any of those names change.
 
 Your copy holds your base coordinates. Keep it to yourself; give friends the shareable copy.
 `scripts/stage.js` and `test/smoke.js` both stop if any of `PRIVATE_STRINGS` from

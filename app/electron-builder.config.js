@@ -13,10 +13,12 @@ const info = JSON.parse(fs.readFileSync(infoFile, 'utf8'));
 module.exports = {
   appId: info.appId,
   productName: info.productName,
-  executableName: info.artifactBase,
+  // exeBase and appId keep the names from before the rename (see scripts/stage.js), so updates install in place.
+  executableName: info.exeBase,
   copyright: 'Fan-made. Not an official Minecraft product.',
   // Each copy gets its own package name, so their update downloads (%LOCALAPPDATA%\<name>-updater) never mix.
-  extraMetadata: { version: info.version, productName: info.productName, name: info.artifactBase.toLowerCase() },
+  // It also names the install folder (%LOCALAPPDATA%\Programs\<name>).
+  extraMetadata: { version: info.version, productName: info.productName, name: info.exeBase.toLowerCase() },
   directories: { output: path.join('dist', info.flavor), buildResources: 'build-resources' },
   files: ['package.json', 'src/**/*', 'stage/pages/**/*', 'stage/build-info.json'],
   asar: true,
@@ -25,7 +27,7 @@ module.exports = {
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }, { target: 'zip', arch: ['x64'] }],
     icon: 'stage/icon.png',
-    artifactName: `${info.artifactBase}-${info.version}-windows.\${ext}`,
+    artifactName: `${info.fileBase}-${info.version}-windows.\${ext}`,
   },
   nsis: {
     oneClick: true,
@@ -35,7 +37,7 @@ module.exports = {
     shortcutName: info.productName,
     runAfterFinish: true,
     deleteAppDataOnUninstall: false,
-    artifactName: `${info.artifactBase}-Setup-${info.version}.\${ext}`,
+    artifactName: `${info.fileBase}-Setup-${info.version}.\${ext}`,
   },
   linux: { target: ['dir'], icon: 'stage/icon.png', category: 'Game' },
   // For the app's own updates (src/app-updates.js): the build writes personal.yml or latest.yml next
